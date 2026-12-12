@@ -1,8 +1,8 @@
-name: Build Grimoire 1.0 identity and setup revision (preview compiler fix)
+name: Build Grimoire 1.0 (catalog, renewal and widget recovery)
 on:
   workflow_dispatch:
   push:
-    branches: [development/grimoire-1.0-unified]
+    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation]
     paths: ['.github/workflows/build.yml']
 permissions:
   contents: read

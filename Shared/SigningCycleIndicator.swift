@@ -20,7 +20,7 @@ import WidgetKit
     private static func fingerprint(_ id: String) -> UInt64 {
         var value: UInt32 = 2166136261
         for byte in id.lowercased().utf8 { value = (value ^ UInt32(byte)) &* 16777619 }
-        return UInt64(value)
+        return UInt64(value & 0x7FFFFFFF) << 1
     }
     private static func raw() -> UInt64? {
         var result: UInt64 = 0
@@ -29,7 +29,7 @@ import WidgetKit
     static func active(_ delivered: [UNNotification]) -> Bool {
         if let value = raw(), value != 0 {
             let age = Date().timeIntervalSince1970 - Double(value >> 32)
-            return age >= -1 && age < maxAge
+            return age >= -1 && age < maxAge && (value & 1) == 1
         }
         return delivered.contains {
             ConnectivityBridge.isActionRequest($0.request) &&
@@ -38,12 +38,12 @@ import WidgetKit
         }
     }
     static func begin(_ id: String) {
-        let value = (UInt64(Date().timeIntervalSince1970) << 32) | fingerprint(id)
+        let value = (UInt64(Date().timeIntervalSince1970) << 32) | fingerprint(id) | 1
         if channel >= 0 { _ = indicatorSet(channel, value) }
     }
     static func finish(_ id: String) {
-        if let value = raw(), value != 0, value & 0xFFFFFFFF == fingerprint(id) {
-            _ = indicatorSet(channel, 0)
+        if let value = raw(), value != 0, (value & 0xFFFFFFFE) == fingerprint(id) {
+            _ = indicatorSet(channel, value & ~UInt64(1))
         }
     }
 }

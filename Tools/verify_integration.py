@@ -53,6 +53,13 @@ def check_source():
     widget_page=read("Modules/HomeWidgets/App/GrimoireWidgetsPage.swift")
     assert "WidgetAppearancePanel()" not in widget_page and "Form {" not in widget_page
     assert "WidgetCatalogPreview(kind: kind)" in widget_page and ".allowsHitTesting(false)" in widget_page
+    family_body = widget_page.split("private enum WidgetCatalogFamily:",1)[1].split("var representative:",1)[0]
+    variants = re.findall(r"case \.\w+: return \[(.*?)\]",family_body)
+    members = [v.strip().removeprefix(".") for line in variants for v in line.split(",")]
+    assert len(variants)==5 and len(members)==18 and len(set(members))==18
+    assert set(members)==set(re.findall(r'case (\w+) = "GrimoireWidget[^"]*"',widget_page))
+    assert '"header-widgets"' in widget_page and 'ScrollView(.horizontal' in widget_page
+    assert "Una pantalla, a tu manera." not in widget_page and 'PlumpyIcon("widget.catalog"' not in widget_page
     widget_sources="".join(read("Modules/HomeWidgets/Widget/"+p) for p in ("GrimoireWidget.swift","Medium04Widget.swift","SmallInfoWidget.swift"))
     names=dict(re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"[\s\S]*?\.configurationDisplayName\("([^"]+)"\)',widget_sources))
     assert len(names)==18 and len(set(names.values()))==18

@@ -20,7 +20,7 @@ import os
         WidgetCenter.shared.invalidateConfigurationRecommendations()
         GWReloadOwnDescriptors(-1) { message in
             Task { @MainActor in
-                log.notice("Descriptor reload: \(message, privacy: .public)")
+                Self.log.notice("Descriptor reload: \(message, privacy: .public)")
                 // Request only the three affected variants' timelines, including
                 // the timeout/unsupported case. Leave Hello and controls alone.
                 for kind in [WidgetPreviewKind.albumGlass, .albumGlassOval, .infoGlass] {

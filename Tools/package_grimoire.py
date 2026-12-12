@@ -11,8 +11,8 @@ WT = ROOT / "Modules/HomeWidgets/Tools"
 APP = "Payload/Grimoire.app/"
 CTRL = APP + "PlugIns/GrimoireControlsExtension.appex/"
 WID = APP + "PlugIns/GrimoireWidgetsExtension.appex/"
-OLD_APP = "Payload/ClearControl.app/"
-OLD_CTRL = OLD_APP + "PlugIns/ClearControlExtension.appex/"
+OLD_APP = APP
+OLD_CTRL = CTRL
 OLD_WAPP = "Payload/ClearWidget.app/"
 OLD_WID = OLD_WAPP + "PlugIns/ClearWidgetExtension.appex/"
 ALBUM = json.loads((WT / "album_resource_hashes.json").read_text())
@@ -33,6 +33,8 @@ HEADER_FILES = ("brand-frieren.png", "header-home.jpg", "header-controls.jpg",
                 "header-grimoire.jpg", "header-help.jpg", "header-signature-crop.jpg")
 ICONS = ("GrimoireNotificationIcon.png", "GrimoireNotificationIcon@2x.png", "GrimoireNotificationIcon@3x.png")
 BRAND_SHA256 = "e111834b6cb139cabcf3c93a75168be602f9ff6374070613f4101b0e82e019a5"
+LAUNCHER_SHA256 = "33a72d9a002f8c398089e1a32ea564c23402166bf06333ef52426fbd37bc60e2"
+WIDGET_HEADER_SHA256 = "394b001340300a57deb707f5e48b030ff315a9ece91e887d967e9a7166918dea"
 def require(ok, msg):
     if not ok: raise ValueError(msg)
 def digest(data): return hashlib.sha256(data).hexdigest()
@@ -72,12 +74,12 @@ def version(z, prefix, identifier, version, build):
 def flat(z, prefix):
     return {n[len(prefix):] for n in z.namelist() if n.startswith(prefix)
             and n[len(prefix):] and "/" not in n[len(prefix):]}
-def assemble(candidate, grimoire, widgets, output):
+def assemble(candidate, grimoire, widgets, launcher, header, output):
     check_source()
     with open_candidate(candidate) as c, zipfile.ZipFile(grimoire) as g, zipfile.ZipFile(widgets) as w:
         checked(g); checked(w)
-        version(g, OLD_APP, "com.clearcontrol.app", "0.6.13", "41")
-        version(g, OLD_CTRL, "com.clearcontrol.app.controls", "0.6.13", "41")
+        version(g, OLD_APP, "com.grimoire.app", "1.0.0", "51")
+        version(g, OLD_CTRL, "com.grimoire.app.controls", "1.0.0", "51")
         version(w, OLD_WAPP, "com.clearwidget.app", "0.5.43", "49")
         version(w, OLD_WID, "com.clearwidget.app.widget", "0.5.43", "49")
         version(c, APP, "com.grimoire.app", "1.0.0", "51")
@@ -88,21 +90,30 @@ def assemble(candidate, grimoire, widgets, output):
         replacements = {}
         for n in HEADER_FILES + ("Assets.car",):
             replacements[APP+n] = read(g,OLD_APP+n)
-        appicons = {n for n in flat(g,OLD_APP) if re.fullmatch(r"(?:AppIcon|GrimoireIcon)[\w@.~+-]*\.png",n)}
-        require(bool(appicons), "Missing original launcher icon")
-        for n in appicons:
-            replacements[APP+n] = read(g, OLD_APP+n)
+        # Only the approved new icon replaces launcher and notification artwork.
+        # The original PNG (including its alpha mask) and header JPEG are unchanged.
+        launcher_bytes = launcher.read_bytes()
+        header_bytes = header.read_bytes()
+        require(digest(launcher_bytes)==LAUNCHER_SHA256,"Wrong approved launcher image")
+        require(digest(header_bytes)==WIDGET_HEADER_SHA256,"Wrong approved widget header image")
+        replacements[APP+"header-widgets.jpg"] = header_bytes
+        replacements[APP+"GrimoireIconOriginal.png"] = launcher_bytes
+        replacements[APP+"GrimoireIcon1024.png"] = launcher_bytes
         for n in flat(g,OLD_APP):
             if re.fullmatch(r"ui-[\w-]+\.png",n):
                 replacements[APP+n] = read(g,OLD_APP+n)
-        # Use the approved in-app mark, not the launcher artwork, in both extensions.
+        # Preserve the in-app mark; both extensions now use the approved launcher artwork.
         from PIL import Image
         brand = replacements[APP+"brand-frieren.png"]
         require(digest(brand)==BRAND_SHA256, "Unexpected in-app brand image")
         notification_hashes = {}
-        with Image.open(io.BytesIO(brand)) as original:
-            require(original.size==(1254,1254), "Unexpected brand dimensions")
+        with Image.open(io.BytesIO(launcher_bytes)) as original:
+            require(original.size==(1024,1024), "Unexpected launcher dimensions")
             original = original.convert("RGBA")
+            for size, suffix in ((120,"@2x"),(180,"@3x")):
+                data=io.BytesIO()
+                original.resize((size,size),Image.Resampling.LANCZOS).save(data,format="PNG")
+                replacements[APP+"GrimoireIcon60x60"+suffix+".png"]=data.getvalue()
             for name,size in zip(ICONS,(60,120,180)):
                 data=io.BytesIO()
                 original.resize((size,size),Image.Resampling.LANCZOS).save(data,format="PNG")
@@ -134,12 +145,12 @@ def assemble(candidate, grimoire, widgets, output):
             "bell","info_circle","trash","xmark","shield_checkered")}
         for name in icons:
             require(APP+name in replacements or APP+name in c.namelist(), "Missing Plumpy artwork: "+name)
-        # Preserve original icon references, not the candidate fallback artwork.
+        # Use explicit standalone icon files (as in the approved build 51),
+        # so the inherited asset catalog cannot select the previous launcher.
         new_info = plistlib.loads(read(c, APP+"Info.plist"))
-        old_info = plistlib.loads(read(g, OLD_APP+"Info.plist"))
-        for key in ("CFBundleIcons", "CFBundleIcons~ipad", "CFBundleIconFiles", "CFBundleIconFile"):
-            if key in old_info: new_info[key] = old_info[key]
-            else: new_info.pop(key, None)
+        for key in ("CFBundleIcons", "CFBundleIcons~ipad", "CFBundleIconFiles", "CFBundleIconFile", "CFBundleIconName"):
+            new_info.pop(key, None)
+        new_info["CFBundleIcons"] = {"CFBundlePrimaryIcon": {"CFBundleIconFiles": ["GrimoireIcon60x60"], "UIPrerenderedIcon": True}}
         replacements[APP+"Info.plist"] = plistlib.dumps(new_info, fmt=plistlib.FMT_BINARY)
         # Keep all newly compiled executables, metadata and control assets.
         # Validate exact inherited resources in a temporary folder, never in Git.
@@ -163,6 +174,9 @@ def assemble(candidate, grimoire, widgets, output):
         try:
             with zipfile.ZipFile(pending,"x",compression=zipfile.ZIP_DEFLATED) as out:
                 for i in c.infolist():
+                    # Remove unused candidate launcher PNGs; other assets are preserved.
+                    if i.filename.startswith(APP) and re.fullmatch(r"AppIcon[\w@.~+-]*\.png",i.filename[len(APP):]):
+                        continue
                     data=replacements.pop(i.filename,None)
                     out.writestr(i,c.read(i) if data is None else data)
                 for n,data in sorted(replacements.items()):
@@ -174,8 +188,13 @@ def assemble(candidate, grimoire, widgets, output):
                 for name,expected in notification_hashes.items():
                     require(digest(out.read(name))==expected, "Notification icon mismatch: "+name)
                 require(digest(out.read(APP+"brand-frieren.png"))==BRAND_SHA256,"In-app mark mismatch")
-                for name in appicons:
-                    require(out.read(APP+name)==read(g,OLD_APP+name), "Launcher icon changed: "+name)
+                require(out.read(APP+"GrimoireIconOriginal.png")==launcher_bytes,"Original launcher changed")
+                require(out.read(APP+"GrimoireIcon1024.png")==launcher_bytes,"Full-size launcher changed")
+                require(out.read(APP+"header-widgets.jpg")==header_bytes,"Widget header changed")
+                for size, suffix in ((120,"@2x"),(180,"@3x")):
+                    with Image.open(io.BytesIO(launcher_bytes)) as original, Image.open(io.BytesIO(out.read(APP+"GrimoireIcon60x60"+suffix+".png"))) as actual:
+                        expected = original.convert("RGBA").resize((size,size),Image.Resampling.LANCZOS)
+                        require(actual.convert("RGBA").tobytes()==expected.tobytes(),"Launcher pixels changed")
                 checked(out)
                 require(out.testzip() is None,"ZIP CRC failure")
                 for n,h in hashes.items():
@@ -191,7 +210,9 @@ if __name__=="__main__":
     p.add_argument("--candidate",type=pathlib.Path,required=True)
     p.add_argument("--grimoire-original",type=pathlib.Path,required=True)
     p.add_argument("--widgets-original",type=pathlib.Path,required=True)
+    p.add_argument("--launcher",type=pathlib.Path,required=True)
+    p.add_argument("--widget-header",type=pathlib.Path,required=True)
     p.add_argument("--output",type=pathlib.Path,required=True)
     a=p.parse_args()
     require(a.output.suffix==".ipa","Expected .ipa output")
-    assemble(a.candidate,a.grimoire_original,a.widgets_original,a.output)
+    assemble(a.candidate,a.grimoire_original,a.widgets_original,a.launcher,a.widget_header,a.output)
