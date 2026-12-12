@@ -121,53 +121,121 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     }
 }
 
+private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
+    case classic, album, hello, panorama, info
+    var id: String { rawValue }
+    var variants: [WidgetPreviewKind] {
+        switch self {
+        case .classic: return [.classic, .classicClear, .classicCrystal]
+        case .album: return [.album, .albumGlass, .albumGlassOval, .albumCrystal, .albumCrystalOval]
+        case .hello: return [.hello, .helloPastel, .helloGlass, .helloCrystal]
+        case .panorama: return [.panorama, .panoramaClear, .panoramaCrystal]
+        case .info: return [.info, .infoGlass, .infoCrystal]
+        }
+    }
+    var representative: WidgetPreviewKind { variants[0] }
+    var name: String { representative.name }
+    var isMedium: Bool { representative.isMedium }
+}
+
 @MainActor struct GrimoireWidgetsPage: View {
     @Environment(\.colorScheme) private var scheme
     private var background: Color { Color(white: scheme == .dark ? 0.07 : 0.96) }
     private var surface: Color { scheme == .dark ? Color(white: 0.14) : .white }
+    private var editorialInk: Color { scheme == .dark ? Color(white: 0.07) : .white }
+    private var editorialBackground: Color { Color(white: scheme == .dark ? 0.90 : 0.08) }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .center) {
-                    Text("Widgets.").font(.system(size: 35, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    PlumpyIcon("widget.catalog", size: 36)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Widgets.").font(.system(size: 35, weight: .bold)).accessibilityAddTraits(.isHeader)
+                editorial("Tus widgets.", subtitle: "COLECCIÓN DE DISEÑOS") { width, height in
+                    if let url = Bundle.main.url(forResource: "header-widgets", withExtension: "jpg"),
+                       let photo = UIImage(contentsOfFile: url.path) {
+                        let scale = max(width / photo.size.width, height / photo.size.height)
+                        let imageHeight = photo.size.height * scale
+                        Image(uiImage: photo).resizable().interpolation(.high)
+                            .frame(width: photo.size.width * scale, height: imageHeight)
+                            .offset(y: -max(0, imageHeight - height) * 0.25)
+                            .frame(width: width, height: height).clipped()
+                    } else { Color.clear }
                 }
-                Text("Una pantalla, a tu manera.").font(.subheadline).foregroundStyle(.secondary)
-                section("Small", count: WidgetPreviewKind.allCases.filter { !$0.isMedium }.count)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    ForEach(WidgetPreviewKind.allCases.filter { !$0.isMedium }) { kind in card(kind) }
-                }
-                section("Medium", count: WidgetPreviewKind.allCases.filter(\.isMedium).count)
-                LazyVStack(spacing: 12) {
-                    ForEach(WidgetPreviewKind.allCases.filter(\.isMedium)) { kind in card(kind) }
-                }
+                familySection("Small", medium: false)
+                familySection("Medium", medium: true)
                 Text("Vistas ilustrativas con datos de ejemplo. Los materiales de cristal se adaptan a iOS y al fondo de pantalla.")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(20)
-        }
-        .background(background)
-        .navigationBarTitleDisplayMode(.inline)
+        }.background(background).navigationBarTitleDisplayMode(.inline)
     }
-    private func section(_ name: String, count: Int) -> some View {
-        HStack {
-            Text(name).font(.headline)
-            Spacer()
-            Text("\(count) diseños").font(.caption).foregroundStyle(.secondary)
+    private func editorial<Artwork: View>(_ title: String, subtitle: String,
+                            count: Int? = nil, @ViewBuilder artwork: @escaping (CGFloat, CGFloat) -> Artwork) -> some View {
+        GeometryReader { geometry in
+            let width = geometry.size.width * 0.51
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(subtitle).font(.system(size: 10, weight: .semibold)).tracking(1.2)
+                        .foregroundStyle(editorialInk.opacity(0.72))
+                    Text(title).font(.system(size: 23, weight: .bold)).foregroundStyle(editorialInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let count { Text("\(count) variantes").font(.caption).foregroundStyle(editorialInk.opacity(0.72)) }
+                    Spacer(minLength: 0)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
+                artwork(width, geometry.size.height)
+                    .frame(width: width, height: geometry.size.height).clipped()
+                    .accessibilityHidden(true)
+            }.background(editorialBackground).clipShape(RoundedRectangle(cornerRadius: 21))
+        }.frame(height: 188)
+    }
+    private func familySection(_ title: String, medium: Bool) -> some View {
+        let families = WidgetCatalogFamily.allCases.filter { $0.isMedium == medium }
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(title).font(.headline)
+                Spacer()
+                Text(String(format: "%02d familias", families.count)).font(.caption).foregroundStyle(.secondary)
+            }
+            GeometryReader { geometry in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(families) { family in
+                            NavigationLink {
+                                variantsPage(family)
+                            } label: {
+                                editorial(family.name + ".", subtitle: medium ? "COLECCIÓN MEDIUM" : "COLECCIÓN SMALL",
+                                          count: family.variants.count) { width, height in
+                                    WidgetCatalogPreview(kind: family.representative)
+                                        .frame(width: width, height: height)
+                                }.frame(width: geometry.size.width)
+                            }.buttonStyle(.plain)
+                        }
+                    }.scrollTargetLayout()
+                }.scrollTargetBehavior(.viewAligned)
+            }.frame(height: 188)
         }
+    }
+    private func variantsPage(_ family: WidgetCatalogFamily) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(family.name + ".").font(.system(size: 35, weight: .bold)).accessibilityAddTraits(.isHeader)
+                HStack {
+                    Text("Variantes").font(.headline)
+                    Spacer()
+                    Text(String(format: "%02d diseños", family.variants.count)).font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(family.variants) { kind in card(kind) }
+            }.padding(20)
+        }.background(background).navigationBarTitleDisplayMode(.inline)
     }
     private func card(_ kind: WidgetPreviewKind) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             WidgetCatalogPreview(kind: kind)
-            Text(kind.name).font(.system(size: 15, weight: .semibold))
-                .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: kind.isMedium ? .infinity : 172)
+                .frame(maxWidth: .infinity)
+            Text(kind.name).font(.system(size: 18, weight: .semibold))
             if kind == .classic || kind == .classicClear || kind == .classicCrystal {
-                Text("4 diseños editables").font(.caption2).foregroundStyle(.secondary)
+                Text("4 diseños editables").font(.caption).foregroundStyle(.secondary)
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12).background(surface, in: RoundedRectangle(cornerRadius: 20))
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).background(surface, in: RoundedRectangle(cornerRadius: 21))
         .accessibilityElement(children: .combine)
     }
 }

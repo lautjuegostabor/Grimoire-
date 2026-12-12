@@ -72,7 +72,7 @@ struct SetupView: View {
                                 .accessibilityHidden(true)
                         }
                     }
-                    editorialCard("Tu iPhone,\na tu manera.", subtitle: "PERSONALIZACIÓN", image: "header-home")
+                    editorialCard("Personalizá tu iPhone.", subtitle: "PERSONALIZACIÓN", image: "header-home")
                     Text("Explorar").font(.headline)
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         link(.design, "Diseño", "paintpalette", false, "Packs y estilos")
