@@ -1,0 +1,70 @@
+name: Photos native routing audit
+on:
+  push:
+    branches: [research/photos-native-routing]
+    paths: ['.github/workflows/photos-routing-audit.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: xcode-27
+    timeout-minutes: 12
+    steps:
+      - name: Inspect installed Photos simulator and SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DEVELOPER_DIR=/Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+          xcrun simctl list runtimes
+          python3 - <<'PY'
+          import pathlib,subprocess,json,plistlib,re,os
+          runtime_data=json.loads(subprocess.check_output(['xcrun','simctl','list','runtimes','-j']))
+          roots=[]
+          for r in runtime_data.get('runtimes',[]):
+              if 'iOS 27' not in r.get('name',''): continue
+              for key in ('runtimeRoot','bundlePath'):
+                  if r.get(key):
+                      p=pathlib.Path(r[key])
+                      roots += [p,p/'Contents/Resources/RuntimeRoot']
+          roots.extend(pathlib.Path('/Library/Developer/CoreSimulator/Volumes').glob('*/Library/Developer/CoreSimulator/Profiles/Runtimes/*.simruntime/Contents/Resources/RuntimeRoot'))
+          roots=list(dict.fromkeys(p.resolve() for p in roots if p.is_dir()))
+          pattern=re.compile(r'photos[-:]navigation|photos://|photos-redirect|albumuuid|assetuuid|revealasset|openroutingurl|urlnavigationrequest|widgeturl|widget.*(album|asset)|(?:album|asset).*(?:deep.?link|openurl|navigation|widget)|OpenCollectionIntent|OpenAlbumIntent|LaunchAppIntent|OpenURLIntent|SystemShortcut',re.I)
+          found=0
+          for root in roots:
+              print('Runtime root:',root)
+              for apps in (root/'Applications',root/'System/Applications'):
+                  if not apps.is_dir(): continue
+                  for app in apps.iterdir():
+                      if not re.search(r'photos|mobileslideshow',app.name,re.I): continue
+                      print('Apple app:',app)
+                      for info in app.rglob('Info.plist'):
+                          try: p=plistlib.loads(info.read_bytes())
+                          except Exception: continue
+                          if not isinstance(p,dict): continue
+                          executable=p.get('CFBundleExecutable')
+                          if not executable: continue
+                          binary=info.parent/executable
+                          if not binary.is_file(): continue
+                          found+=1
+                          print('Bundle:',p.get('CFBundleIdentifier'), 'executable:',binary)
+                          for k in ('CFBundleURLTypes','NSExtension','CFBundleVersion'):
+                              if k in p: print(k, str(p[k])[:3000])
+                          for args in (['strings','-a',str(binary)],['xcrun','nm','-m',str(binary)]):
+                              proc=subprocess.run(args,capture_output=True,text=True,errors='replace')
+                              matches=list(dict.fromkeys(x.strip() for x in proc.stdout.splitlines() if pattern.search(x)))
+                              print(' '.join(args[:2]),'matches:',len(matches))
+                              for line in matches[:240]: print(line[:700])
+                          if '.appex' in str(info):
+                              metadata=info.parent/'Metadata.appintents'
+                              if metadata.is_dir():
+                                  for x in metadata.rglob('*'):
+                                      if x.is_file() and x.suffix in ('.json','.yaml','.actionsdata'):
+                                          print('Intent metadata:',x.name)
+                                          try:
+                                              for line in x.read_text(errors='replace').splitlines():
+                                                  if pattern.search(line): print(line[:1000])
+                                          except Exception: pass
+          print('Executables inspected:',found)
+          if not found: print('No Photos executable found in available iOS 27 simulator runtime; firmware inspection still required.')
+          PY
