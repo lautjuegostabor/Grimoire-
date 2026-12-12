@@ -198,16 +198,16 @@ int main(void){@autoreleasepool{
     }
     GWTestResult *clear=GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,1);
     GWTestDescriptor *c=clear.widgetDescriptors[0];
-    check(c.transparent && c.backgroundRemovable && !c.supportsVibrantContent && c.preferredBackgroundStyle==1,@"clear style");
+    check(c.transparent && c.backgroundRemovable && c.supportsVibrantContent && c.preferredBackgroundStyle==2,@"classic native glass even with legacy clear preference");
     GWTestResult *glass=GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,3);
     GWTestDescriptor *g=glass.widgetDescriptors[0];
-    check(g.transparent && g.backgroundRemovable && g.preferredBackgroundStyle==1,@"glass probe requests transparent host, not Blur");
+    check(g.transparent && g.backgroundRemovable && g.supportsVibrantContent && g.preferredBackgroundStyle==2,@"classic native glass with legacy glass preference");
     check([g class]==GWTestDescriptor.class,@"mutable subclass converted back to immutable class");
     GWTestResult *changed=patch(original);
     check(changed!=original,@"new result");
     GWTestDescriptor *d=changed.widgetDescriptors[0];
-    check(d.backgroundRemovable && d.transparent && d.preferredBackgroundStyle==1,@"retired global blur resolves to clear");
-    check(g.preferredBackgroundStyle==d.preferredBackgroundStyle,@"legacy selection does not restore Blur");
+    check(d.backgroundRemovable && d.transparent && d.supportsVibrantContent && d.preferredBackgroundStyle==2,@"classic uses fixed native glass");
+    check(g.preferredBackgroundStyle==d.preferredBackgroundStyle,@"legacy preference cannot change fixed native glass");
     check(!own.transparent && own.preferredBackgroundStyle==0,@"original unchanged");
     check(!((GWTestDescriptor*)changed.widgetDescriptors[1]).transparent,@"unrelated widget");
     check(!((GWTestDescriptor*)changed.controlDescriptors[0]).transparent,@"control unchanged");
@@ -217,7 +217,7 @@ int main(void){@autoreleasepool{
     alternate.futureField=@"compatibility field";
     GWTestAlternateResult *alt=GWTestPatchMode(alternate,GWTestAlternateResult.class,GWTestDescriptor.class,GWTestControl.class,2);
     check(alt!=alternate && [alt class]==GWTestAlternateResult.class,@"alternate schema fallback");
-    check(((GWTestDescriptor *)alt.widgetDescriptors[0]).preferredBackgroundStyle==1,@"fallback styles own widget");
+    check(((GWTestDescriptor *)alt.widgetDescriptors[0]).preferredBackgroundStyle==2,@"fallback styles own widget with native glass");
     check(!((GWTestDescriptor *)alt.widgetDescriptors[1]).transparent,@"fallback leaves other widget unchanged");
     check([alt.futureField isEqualToString:@"compatibility field"],@"fallback preserves additional fields");
     GWTestResult *noTarget=result(@[other],@[control]);
@@ -228,7 +228,7 @@ int main(void){@autoreleasepool{
     GWTestResult *noCopy=result(@[own,failed,glassAlbum,m04glass,other],@[control]);
     GWTestResult *partial=patch(noCopy);
     check(partial!=noCopy && partial.widgetDescriptors.count==5,@"independent fallback preserves collection");
-    check(((GWTestDescriptor *)partial.widgetDescriptors[0]).preferredBackgroundStyle==1,@"ordinary sibling preserved");
+    check(((GWTestDescriptor *)partial.widgetDescriptors[0]).preferredBackgroundStyle==2,@"classic native material sibling preserved");
     check(!((GWTestDescriptor *)partial.widgetDescriptors[1]).transparent,@"failed descriptor stays original");
     check(((GWTestDescriptor *)partial.widgetDescriptors[2]).preferredBackgroundStyle==2,@"album glass sibling retains native material");
     check(((GWTestDescriptor *)partial.widgetDescriptors[3]).preferredBackgroundStyle==2,@"medium glass sibling retains native material");
