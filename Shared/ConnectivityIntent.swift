@@ -224,10 +224,12 @@ enum ConnectivityBridge {
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { throw BridgeError.permission }
         let token = UUID().uuidString.lowercased()
         let signingRequest = setting == "renovar_firma" || setting == "renovar_firma_off"
+        var superseded: [String] = []
         if signingRequest {
             let delivered = await center.deliveredNotifications()
             if setting == "renovar_firma_off" {
                 guard SigningCycleIndicator.needsRecovery(delivered) else { return }
+                superseded = delivered.filter { isActionRequest($0.request) && isRenewal($0.request.content.body) }.map(\.request.identifier)
             } else {
                 guard !SigningCycleIndicator.active(delivered) else { return }
             }
@@ -254,6 +256,10 @@ enum ConnectivityBridge {
                 ControlCenter.shared.reloadControls(ofKind: ControlSpec.spec("renovar_firma").kind)
             }
             throw error
+        }
+        if !superseded.isEmpty {
+            center.removePendingNotificationRequests(withIdentifiers: superseded)
+            center.removeDeliveredNotifications(withIdentifiers: superseded)
         }
         if !signingRequest { onScheduled?() }
         // Keep QR dispatch immediate, but do not abandon its request
