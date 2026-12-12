@@ -48,11 +48,11 @@ def check_source():
     assert '"profilesVerified":false' in read("Signing/lib.rs")
     assert 'if setting == "renovar_firma"' in read("Shared/ConnectivityIntent.swift")
     bridge=read("Shared/ConnectivityIntent.swift")
-    assert 'guard vpnDisconnected else' in bridge
-    assert 'guard SigningCycleIndicator.finish(token)' in bridge
-    assert 'guard !ConnectivityBridge.isRenewal(setting)' in bridge
-    assert 'SigningCycleIndicator.needsRecovery(delivered)' in control
-    assert 'GrimoireCompleteRenewalIntent' in bridge
+    assert 'SigningCycleIndicator.finish(requestID.lowercased())' in bridge
+    assert 'GrimoireCompleteRenewalIntent' not in bridge
+    assert 'renewalNeedsVPNConfirmation' not in bridge
+    assert 'try await ConnectivityBridge.send(spec.request(true))' in control
+    assert 'age >= -1 && age < maxAge' in read("Shared/SigningCycleIndicator.swift")
     assert 'SigningCycleIndicator.active(delivered)' in control
     assert 'guard success else { throw RenewalIntentError(message) }' not in intent
     widget_page=read("Modules/HomeWidgets/App/GrimoireWidgetsPage.swift")

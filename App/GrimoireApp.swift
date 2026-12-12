@@ -320,7 +320,7 @@ struct SetupView: View {
                     if spec.id.hasPrefix("refresh_") {
                         Text("No requiere otro atajo. Consulta las fuentes disponibles y conserva los estados sin verificar.").font(.caption).foregroundStyle(.secondary)
                     } else if spec.id == "renovar_firma" {
-                        Text("En Atajos: conectá LocalDevVPN por nombre, ejecutá Renovar perfiles de Grimoire, desconectá el mismo perfil y comprobá con Obtener VPN actual que no sigue activa. Después ejecutá Finalizar renovación Grimoire con el subtítulo original y VPN desconectada = Sí. La rama renovar_firma_off solo repite la desconexión y esa comprobación.").font(.caption).foregroundStyle(.secondary)
+                        Text("En Atajos: conectá LocalDevVPN por nombre, ejecutá Renovar perfiles de Grimoire, desconectá ese mismo perfil y finalizá la solicitud con su identificador. La rama renovar_firma_off solo desconecta ese perfil y finaliza la solicitud.").font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text(spec.usesLegacyAlternation ? "Conservá la acción de alternar de tu automatización actual." : "Conservá los códigos y acciones existentes. Los sufijos _on y _off requieren activar o desactivar explícitamente.")
                             .font(.caption).foregroundStyle(.secondary)
@@ -341,7 +341,7 @@ struct SetupView: View {
         case "brillo_min": return "Establece el brillo al 0 %."
         case "chatgpt", "chatgpt_r2", "chatgpt_taco": return "Abre ChatGPT mediante la misma automatización existente."
         case "reloj": return "Abre la app Reloj. En tu automatización, añadí el código reloj y la acción Abrir app → Reloj."
-        case "renovar_firma": return "Activa LocalDevVPN y renueva los tres perfiles. Al finalizar, notifica el resultado, desconecta ese perfil de VPN y apaga el control mediante la automatización. Si iOS interrumpe Atajos, el control queda pendiente; después de cinco minutos podés pulsarlo para repetir solo la desconexión."
+        case "renovar_firma": return "Activa LocalDevVPN y renueva los tres perfiles. Al finalizar, notifica el resultado, desconecta ese perfil de VPN y apaga el control mediante la automatización. Si iOS interrumpe Atajos, desconectá la VPN manualmente."
         case "refresh_stark", "refresh_fantasy": return "Consulta los estados disponibles sin cambiar ajustes; actualiza los controles y conserva los desconocidos."
         default: return "Cambia " + spec.name + " mediante Atajos."
         }

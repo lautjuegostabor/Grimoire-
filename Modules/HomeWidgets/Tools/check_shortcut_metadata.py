@@ -68,7 +68,7 @@ print('Host registration, identical external action targets, widget navigation, 
 if len(sys.argv)>3:
     controls=pathlib.Path(sys.argv[3])
     control_actions=check_identity(controls,"com.grimoire.app.controls")
-    expected_controls={"GrimoireCompleteControlIntent","GrimoireCompleteRenewalIntent","GrimoireReloadBatteryControlIntent","GrimoireSetChargingIntent","GrimoireRefreshSystemStatesIntent","GrimoireRecordExternalStatesIntent","GrimoireRecordFocusChangeIntent"}
+    expected_controls={"GrimoireCompleteControlIntent","GrimoireReloadBatteryControlIntent","GrimoireSetChargingIntent","GrimoireRefreshSystemStatesIntent","GrimoireRecordExternalStatesIntent","GrimoireRecordFocusChangeIntent"}
     assert expected_controls <= control_actions.keys() and expected_controls <= check_identity(host,"com.grimoire.app").keys()
     assert 'RenewGrimoireSigningIntent' not in control_actions
     assert not (ids | {'GrimoireImportAppleWeatherIntent'}) & control_actions.keys(), 'Home widget actions leaked into controls'

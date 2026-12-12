@@ -52,35 +52,24 @@ import WidgetKit
         let value = latest()
         if value != 0 {
             let age = Date().timeIntervalSince1970 - Double(value >> 32)
-            if age >= -1 { return (value & 1) == 1 }
+            if age >= -1 && age < maxAge { return (value & 1) == 1 }
         }
         return delivered.contains {
             ConnectivityBridge.isActionRequest($0.request) &&
             ["renovar_firma", "renovar_firma_off"].contains($0.request.content.body) &&
-            Date().timeIntervalSince($0.date) >= 0
+            Date().timeIntervalSince($0.date) < maxAge
         }
-    }
-    static func needsRecovery(_ delivered: [UNNotification]) -> Bool {
-        guard active(delivered) else { return false }
-        let value = latest()
-        if value != 0 {
-            return Date().timeIntervalSince1970 - Double(value >> 32) >= maxAge
-        }
-        return delivered.filter {
-            ConnectivityBridge.isActionRequest($0.request) && ConnectivityBridge.isRenewal($0.request.content.body)
-        }.map(\.date).max().map { Date().timeIntervalSince($0) >= maxAge } ?? false
     }
     static func begin(_ id: String) {
         let value = (UInt64(Date().timeIntervalSince1970) << 32) | fingerprint(id) | 1
         store(value)
         if channel >= 0 { _ = indicatorSet(channel, value) }
     }
-    @discardableResult static func finish(_ id: String) -> Bool {
+    static func finish(_ id: String) {
         let value = latest()
-        guard value != 0, (value & 0xFFFFFFFE) == fingerprint(id) else { return false }
+        guard value != 0, (value & 0xFFFFFFFE) == fingerprint(id) else { return }
         let completed = value & ~UInt64(1)
         store(completed)
         if channel >= 0 { _ = indicatorSet(channel, completed) }
-        return true
     }
 }
