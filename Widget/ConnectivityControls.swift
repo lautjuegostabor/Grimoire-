@@ -62,6 +62,9 @@ struct AppearanceValueProvider: ControlValueProvider {
     static func read(_ id: String) async -> ControlSnapshot {
         let delivered = await readNotifications()
         let appearance = AppearancePreference.saved
+        if id == "renovar_firma" {
+            return .init(enabled: SigningCycleIndicator.active(delivered), charging: false, appearance: appearance)
+        }
         let charging = id == "ahorro" ? await BatteryEventState.resolve(delivered) : false
         // The same source policy used by the full state audit. Do not
         // perform every diagnostic query for each individual control.
@@ -86,6 +89,12 @@ struct GrimoireNativeToggleIntent: SetValueIntent {
     @MainActor func perform() async throws -> some IntentResult {
         guard let spec = ControlSpec.find(id), spec.isToggle else { throw BridgeError.invalidSetting }
         guard id != "grabacion" else { throw BridgeError.unsupportedRecording }
+        if id == "renovar_firma" {
+            try await ConnectivityBridge.send(spec.request(value)) {
+                ControlCenter.shared.reloadControls(ofKind: spec.kind)
+            }
+            return .result()
+        }
         // While charging the battery symbol remains visually active; the action still toggles real low-power mode.
         let requested = id == "ahorro" ? !ProcessInfo.processInfo.isLowPowerModeEnabled : value
         try await ConnectivityBridge.send(spec.request(requested)) {
@@ -102,6 +111,7 @@ private enum ControlPalette {
     static let red = Color(red: 0.79, green: 0.49, blue: 0.52)
     static let yellow = Color(red: 0.80, green: 0.69, blue: 0.42)
     static func tint(_ id: String, charging: Bool, appearance: AppearanceMode) -> Color {
+        if id == "renovar_firma" { return green }
         if appearance == .black { return .black }
         if id == "ahorro" && charging { return green }
         switch id {
@@ -128,7 +138,12 @@ private struct NativeToggle {
                 Label {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
-                    if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
+                    if id == "renovar_firma" && enabled {
+                        Image(snapshot.appearance.symbol(spec.off))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255),
+                                             Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255))
+                    } else if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
                         Image("cc_wifi_on_favorites_green")
                             .renderingMode(.original)
                             .symbolRenderingMode(.multicolor)
@@ -279,7 +294,7 @@ struct RegisteredControl28: ControlWidget {
     var body: some ControlWidgetConfiguration { NativeToggle(id: "datos_router").body }
 }
 struct RenewSigningControl: ControlWidget {
-    var body: some ControlWidgetConfiguration { NativeButton(id: "renovar_firma").body }
+    var body: some ControlWidgetConfiguration { NativeToggle(id: "renovar_firma").body }
 }
 struct SystemControlsA: WidgetBundle {
     var body: some Widget {

@@ -85,3 +85,15 @@ int32_t cc_action_ack_check(int32_t token) {
 }
 void cc_action_ack_cancel(int32_t token) { if (token >= 0) notify_cancel(token); }
 void cc_action_ack_post(const char *name) { (void)notify_post(name); }
+
+// Public Darwin Notify, device-global cosmetic indicator only.
+int32_t cc_signing_indicator_open(const char *name) {
+    int token = -1;
+    return notify_register_check(name, &token) == NOTIFY_STATUS_OK ? token : -1;
+}
+int32_t cc_signing_indicator_get(int32_t token, uint64_t *value) {
+    return (int32_t)notify_get_state(token, value);
+}
+int32_t cc_signing_indicator_set(int32_t token, uint64_t value) {
+    return (int32_t)notify_set_state(token, value);
+}

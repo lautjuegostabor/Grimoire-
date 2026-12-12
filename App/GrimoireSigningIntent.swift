@@ -3,8 +3,9 @@ import Foundation
 import UserNotifications
 import UIKit
 
-/// A one-shot action, not a toggle. The automation first connects the
-/// selected development VPN. Only the host can access its signing vault.
+/// The automation connects the selected development VPN, runs this host-only
+/// renewal, then disconnects the same profile and finalizes the request.
+/// Expected renewal failures return a message so cleanup can continue.
 struct RenewGrimoireSigningIntent: AppIntent {
     static var title: LocalizedStringResource = "Renovar perfiles de Grimoire"
     static var description = IntentDescription("Renueva y verifica los tres perfiles. Deja el resultado en el Centro de notificaciones.")
@@ -19,7 +20,7 @@ struct RenewGrimoireSigningIntent: AppIntent {
         let signing = GrimoireSigning.shared
         // A duplicate tap must not overwrite the result of the ongoing run.
         guard !Self.actionInProgress, !signing.running, !signing.setupActive else {
-            throw RenewalIntentError("Ya hay una operación de firma en curso.")
+            return .result(value: "Ya hay una operación de firma en curso.")
         }
         Self.actionInProgress = true
         defer { Self.actionInProgress = false }
@@ -27,7 +28,7 @@ struct RenewGrimoireSigningIntent: AppIntent {
         guard signing.configured else {
             let message = "Configurá primero la firma de Grimoire."
             await RenewalResultNotification.publish(success: false, message: message)
-            throw RenewalIntentError(message)
+            return .result(value: message)
         }
 
         // iOS grants only a bounded background allowance. Cancellation must
@@ -54,7 +55,6 @@ struct RenewGrimoireSigningIntent: AppIntent {
             message = work.isCancelled ? "iOS interrumpió la renovación. Comprobá el estado en Firma." : signing.status
         }
         await RenewalResultNotification.publish(success: success, message: message)
-        guard success else { throw RenewalIntentError(message) }
         return .result(value: message)
     }
 }

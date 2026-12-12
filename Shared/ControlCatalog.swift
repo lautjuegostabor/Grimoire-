@@ -37,7 +37,7 @@ struct ControlSpec: Identifiable {
         .init(id: "chatgpt_taco", name: "ChatGPT", kind: "com.grimoire.app.chatgpt_taco", on: nil, off: "cc_chatgpt_taco_off", token: "chatgpt", isToggle: false),
         .init(id: "reloj", name: "Reloj", kind: "com.grimoire.app.reloj", on: nil, off: "cc_reloj_off", token: "reloj", isToggle: false),
         .init(id: "datos_router", name: "Datos móviles", kind: "com.grimoire.app.datos_router", on: "cc_datos_router_on", off: "cc_datos_router_off", token: "datos", isToggle: true),
-        .init(id: "renovar_firma", name: "Renovar firma", kind: "com.grimoire.app.renovar_firma", on: nil, off: "cc_renew_signing_button", token: "renovar_firma", isToggle: false),
+        .init(id: "renovar_firma", name: "Renovar firma", kind: "com.grimoire.app.renovar_firma", on: "cc_renew_signing_button", off: "cc_renew_signing_button", token: "renovar_firma", isToggle: true),
     ]
     static func find(_ id: String) -> Self? { all.first { $0.id == id } }
     static func spec(_ id: String) -> Self { all.first { $0.id == id }! }
@@ -50,7 +50,8 @@ struct ControlSpec: Identifiable {
     }
     var usesLegacyAlternation: Bool { ["wifi", "datos", "bluetooth", "avion", "linterna", "rotacion", "hotspot"].contains(stateID) }
     func request(_ value: Bool) -> String {
-        usesLegacyAlternation ? token : token + (value ? "_on" : "_off")
+        if id == "renovar_firma" { return value ? token : token + "_off" }
+        return usesLegacyAlternation ? token : token + (value ? "_on" : "_off")
     }
     var requestTokens: [String] {
         if id.hasPrefix("refresh_") { return [] }

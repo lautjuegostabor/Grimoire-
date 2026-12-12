@@ -43,6 +43,9 @@ struct GrimoireCompleteControlIntent: AppIntent {
         let kinds = ControlSpec.kinds(for: setting)
         guard !kinds.isEmpty else { throw BridgeError.invalidSetting }
         guard UUID(uuidString: requestID) != nil else { throw BridgeError.invalidIdentifier }
+        if setting == "renovar_firma" || setting == "renovar_firma_off" {
+            SigningCycleIndicator.finish(requestID.lowercased())
+        }
         ConnectivityBridge.acknowledge(requestID.lowercased())
         let identifier = "grimoire." + requestID.lowercased()
         let center = UNUserNotificationCenter.current()
@@ -192,6 +195,9 @@ enum ConnectivityBridge {
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { throw BridgeError.permission }
         let token = UUID().uuidString.lowercased()
+        let signingRequest = setting == "renovar_firma" || setting == "renovar_firma_off"
+        if setting == "renovar_firma", SigningCycleIndicator.active(await center.deliveredNotifications()) { return }
+        if signingRequest { SigningCycleIndicator.begin(token) }
         // Register before dispatch: even a very fast completion is observable.
         // If Darwin registration is denied, the original cleanup path remains.
         let ackToken = ActionCompletionSignal.register(token)
@@ -203,7 +209,12 @@ enum ConnectivityBridge {
         content.sound = nil
         content.interruptionLevel = .timeSensitive
         let identifier = "grimoire." + token
-        try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+        do {
+            try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+        } catch {
+            if signingRequest { SigningCycleIndicator.finish(token) }
+            throw error
+        }
         onScheduled?()
         // Keep QR dispatch immediate, but do not abandon its request
         // without the same bounded cleanup used by other actions.
@@ -233,7 +244,7 @@ enum ConnectivityBridge {
         }
         // Renewal uses a longer automation. The acknowledgement is receipt only;
         // never remove its request merely because the short control wait expired.
-        if setting == "renovar_firma" {
+        if setting == "renovar_firma" || setting == "renovar_firma_off" {
             removeStaleRequests(await center.deliveredNotifications())
             return
         }
@@ -258,7 +269,7 @@ enum ConnectivityBridge {
     }
     @MainActor static func removeStaleRequests(_ delivered: [UNNotification]) {
         let expired = delivered.filter {
-            isActionRequest($0.request) && Date().timeIntervalSince($0.date) > staleAge
+            isActionRequest($0.request) && Date().timeIntervalSince($0.date) > (["renovar_firma", "renovar_firma_off"].contains($0.request.content.body) ? SigningCycleIndicator.maxAge : staleAge)
         }.map { $0.request.identifier }
         if !expired.isEmpty {
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: expired)

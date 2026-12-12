@@ -28,8 +28,8 @@ def check_source():
     assert 'identifier = "grimoire.signing.result.latest"' in intent
     assert "await RenewalResultNotification.publish(success: success" in intent
     assert 'id: "renovar_firma", name: "Renovar firma"' in registry
-    assert re.search(r'id: "renovar_firma"[^\n]+isToggle: false', registry)
-    assert 'NativeButton(id: "renovar_firma")' in control
+    assert re.search(r'id: "renovar_firma"[^\n]+isToggle: true', registry)
+    assert 'NativeToggle(id: "renovar_firma")' in control
     assert "GlobalStateStore.run(" not in read("App/GrimoireDiagnosticView.swift")
     assert "renovar_firma" in registry
     assert "GrimoirePermissionsPanel()" in read("App/GrimoireApp.swift")
@@ -47,6 +47,9 @@ def check_source():
     assert '"profilesVerified":true' in read("Signing/lib.rs")
     assert '"profilesVerified":false' in read("Signing/lib.rs")
     assert 'if setting == "renovar_firma"' in read("Shared/ConnectivityIntent.swift")
+    assert 'SigningCycleIndicator.finish(requestID.lowercased())' in read("Shared/ConnectivityIntent.swift")
+    assert 'SigningCycleIndicator.active(delivered)' in control
+    assert 'guard success else { throw RenewalIntentError(message) }' not in intent
     widget_page=read("Modules/HomeWidgets/App/GrimoireWidgetsPage.swift")
     assert "WidgetAppearancePanel()" not in widget_page and "Form {" not in widget_page
     assert "WidgetCatalogPreview(kind: kind)" in widget_page and ".allowsHitTesting(false)" in widget_page
