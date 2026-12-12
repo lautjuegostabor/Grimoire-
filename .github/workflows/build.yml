@@ -94,6 +94,8 @@ jobs:
           grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryFQOMQ' native-abi/probe-symbols.txt
           otool -L native-abi/probe.dylib | tee native-abi/probe-loads.txt
           grep -F '/System/Library/Frameworks/WidgetKit.framework/WidgetKit' native-abi/probe-loads.txt
+      - name: Stage and verify canonical artwork
+        run: python3 Tools/approved_artwork.py stage
       - name: Verify source and widget regression suites
         run: |
           python3 Tools/verify_integration.py
@@ -104,8 +106,6 @@ jobs:
           command -v xcodegen || brew install xcodegen
           command -v swiftdraw || brew install swiftdraw
           python3 Tools/symbols.py
-          python3 Tools/design_assets.py
-          python3 Tools/ui_icons.py
       - name: Audit bundled design resources and compatibility
         run: |
           set -euo pipefail
@@ -152,16 +152,7 @@ jobs:
           python3 Modules/HomeWidgets/Tools/check_shortcut_metadata.py "$app" "$widgets" "$ext"
           python3 Tools/verify_integration.py --bundle "$app"
           test -s "$app/ui-icons-audit.json"
-          for image in App/ui-*.png; do cp "$image" "$app/$(basename "$image")"; done
-          for image in header-home.jpg header-controls.jpg header-signature.jpg preview-pastel.png preview-negro.png preview-colorido-small.png preview-favorites-green.png preview-colorido-small-green.png; do
-            test -s "$app/$image"
-            # Xcode can optimize standalone PNG resources. Preserve approved bytes in the unsigned bundle.
-            if ! cmp -s "App/$image" "$app/$image"; then
-              echo "Restoring original resource: $image"
-              cp "App/$image" "$app/$image"
-            fi
-            cmp "App/$image" "$app/$image"
-          done
+          python3 Tools/approved_artwork.py verify "$app"
           test -s "$ext/GrimoireControlsExtension"
           nm -u "$ext/GrimoireControlsExtension" > build/native-cache-symbols.txt
           grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryF' build/native-cache-symbols.txt
@@ -200,15 +191,14 @@ jobs:
           done
           test -s "$app/Metadata.appintents/extract.actionsdata"
           test -s "$ext/Metadata.appintents/extract.actionsdata"
-          # Candidate is deliberately not a final IPA. Private artwork must be
-          # restored from the two approved original installations on the local packager.
+          # All artwork is already part of the verified Xcode product.
           mkdir -p Payload
           cp -R "$app" Payload/
-          zip -qry Grimoire-v1.1.0-private-packaging-required.zip Payload
-          unzip -t Grimoire-v1.1.0-private-packaging-required.zip
-          shasum -a 256 Grimoire-v1.1.0-private-packaging-required.zip
+          zip -qry Grimoire-v1.1.0.ipa Payload
+          unzip -t Grimoire-v1.1.0.ipa
+          shasum -a 256 Grimoire-v1.1.0.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-v1.1.0-private-packaging-required
-          path: Grimoire-v1.1.0-private-packaging-required.zip
+          name: Grimoire-v1.1.0
+          path: Grimoire-v1.1.0.ipa
           if-no-files-found: error
