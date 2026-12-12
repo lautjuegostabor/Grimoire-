@@ -196,7 +196,7 @@ enum ConnectivityBridge {
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { throw BridgeError.permission }
         let token = UUID().uuidString.lowercased()
         let signingRequest = setting == "renovar_firma" || setting == "renovar_firma_off"
-        if setting == "renovar_firma", SigningCycleIndicator.active(await center.deliveredNotifications()) { return }
+        if signingRequest, SigningCycleIndicator.active(await center.deliveredNotifications()) { return }
         if signingRequest { SigningCycleIndicator.begin(token) }
         // Register before dispatch: even a very fast completion is observable.
         // If Darwin registration is denied, the original cleanup path remains.

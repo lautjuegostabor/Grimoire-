@@ -11,6 +11,8 @@ import pathlib
 import plistlib
 import re
 import shutil
+import struct
+import subprocess
 import tempfile
 import zipfile
 
@@ -99,6 +101,25 @@ def migrate(ipa, pack):
         stage.rename(pack)
     print("Imported", len(entries), "reference resources without modification.")
 
+def notification_artwork(entries):
+    """Generate extension notification icons solely from the approved launcher.
+    The historical PNGs are retained in the pinned archive as reference only.
+    Their dimensions are retained; their artwork is not reused.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        source = pathlib.Path(tmp) / "launcher.png"
+        source.write_bytes(entries["Host/GrimoireIconOriginal.png"])
+        for name in NOTIFICATIONS:
+            old = entries["Notifications/" + name]
+            require(old[:8] == b"\\x89PNG\\r\\n\\x1a\\n" and old[12:16] == b"IHDR", "Invalid reference notification PNG")
+            width, height = struct.unpack(">II", old[16:24])
+            require(0 < width <= 1024 and 0 < height <= 1024, "Unexpected notification icon size")
+            target = pathlib.Path(tmp) / name.replace("GrimoireNotificationIcon", "GrimoireNotificationIconV2")
+            subprocess.run(["sips", "-z", str(height), str(width), str(source), "--out", str(target)], check=True, stdout=subprocess.DEVNULL)
+            data = target.read_bytes()
+            require(data[:8] == old[:8] and struct.unpack(">II", data[16:24]) == (width, height), "Generated notification icon has unexpected dimensions")
+            yield target.name, data
+
 def destinations(entries, root):
     app = root / "App"
     widget = root / "Modules/HomeWidgets/Widget"
@@ -110,8 +131,10 @@ def destinations(entries, root):
         elif family == "Widgets":
             yield widget / name, data
         elif family == "Notifications":
-            yield controls / name, data
-            yield widget / name, data
+            continue
+    for name, data in notification_artwork(entries):
+        yield controls / name, data
+        yield widget / name, data
     icon = app / "DesignAssets.xcassets" / "AppIcon.appiconset"
     info = {"author": "xcode", "version": 1}
     yield icon.parent / "Contents.json", json.dumps({"info": info}).encode()
@@ -142,15 +165,17 @@ def verify_bundle(pack, app):
             expected[app / name] = data
         elif family == "Widgets":
             expected[widget / name] = data
-        else:
-            expected[widget / name] = expected[controls / name] = data
+        elif family == "Notifications":
+            continue
+    for name, data in notification_artwork(entries):
+        expected[widget / name] = expected[controls / name] = data
     for path, data in expected.items():
         require(path.is_file() and sha(path.read_bytes()) == sha(data), "Missing or changed artwork: " + str(path))
     host = plistlib.loads((app / "Info.plist").read_bytes())
     require(host["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconName"] == "AppIcon", "Wrong host icon reference")
     for extension in (widget, controls):
         metadata = plistlib.loads((extension / "Info.plist").read_bytes())
-        require(metadata["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconFiles"] == ["GrimoireNotificationIcon"], "Wrong extension icon reference")
+        require(metadata["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconFiles"] == ["GrimoireNotificationIconV2"], "Wrong extension icon reference")
     require((widget / "LegacyArtwork.bundle/Info.plist").is_file(), "Missing legacy artwork bundle metadata")
     require(not (widget / "Assets.car").exists(), "Unexpected root widget catalog")
     print("Artwork verified in all three bundles; nothing was rewritten.")

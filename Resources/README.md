@@ -12,7 +12,7 @@ python3 Tools/approved_artwork.py stage
 The import checks the exact IPA hash and all 233 resource hashes as a deterministic inventory. It rejects an existing destination instead of silently replacing it. Keep the approved source files private and respect their original licenses; never commit the IPA or credentials.
 
 - Host: approved icon, navigation images, headers, previews.
-- Notifications: one shared set of original launcher-derived images, used by both extensions.
+- Notifications: the historical files remain in the immutable reference archive. Both extensions use the same newly generated V2 notification images, derived directly from the approved host launcher at the original dimensions; the build verifies them without altering the archive.
 - Widgets: original standalone artwork and font resources, plus the immutable legacy catalog in its own resource bundle. This catalog is not a substitute for the host AppIcon catalog.
 - Control symbols: existing SVG source paths in Artwork and their registry in controls.json remain the canonical vector source. Update approved icon variants deliberately, never by downloading alternatives during packaging.
 

@@ -102,10 +102,10 @@ targets:
       properties:
         CFBundleDisplayName: Grimoire
         CFBundleName: Grimoire
-        CFBundleIconFiles: [GrimoireNotificationIcon]
+        CFBundleIconFiles: [GrimoireNotificationIconV2]
         CFBundleIcons:
           CFBundlePrimaryIcon:
-            CFBundleIconFiles: [GrimoireNotificationIcon]
+            CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
         CFBundleShortVersionString: '1.1.0'
         CFBundleVersion: '52'
@@ -138,10 +138,10 @@ targets:
       properties:
         CFBundleDisplayName: Grimoire
         CFBundleName: Grimoire
-        CFBundleIconFiles: [GrimoireNotificationIcon]
+        CFBundleIconFiles: [GrimoireNotificationIconV2]
         CFBundleIcons:
           CFBundlePrimaryIcon:
-            CFBundleIconFiles: [GrimoireNotificationIcon]
+            CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
         CFBundleShortVersionString: '1.1.0'
         CFBundleVersion: '52'

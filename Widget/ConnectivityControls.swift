@@ -90,7 +90,14 @@ struct GrimoireNativeToggleIntent: SetValueIntent {
         guard let spec = ControlSpec.find(id), spec.isToggle else { throw BridgeError.invalidSetting }
         guard id != "grabacion" else { throw BridgeError.unsupportedRecording }
         if id == "renovar_firma" {
-            try await ConnectivityBridge.send(spec.request(value)) {
+            // A renewal is one transaction, not an on/off VPN switch.
+            // A second tap while it is active must not disconnect the tunnel.
+            let delivered = await UNUserNotificationCenter.current().deliveredNotifications()
+            if SigningCycleIndicator.active(delivered) {
+                ControlCenter.shared.reloadControls(ofKind: spec.kind)
+                return .result()
+            }
+            try await ConnectivityBridge.send(spec.request(true)) {
                 ControlCenter.shared.reloadControls(ofKind: spec.kind)
             }
             return .result()
