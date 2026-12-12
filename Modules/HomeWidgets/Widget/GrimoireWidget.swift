@@ -334,7 +334,7 @@ struct OriginalImage: View {
     let name: String
     var alpha: Double = 1
     private var rendered: Image {
-        guard alpha < 1, let image = UIImage(named: name, in: WidgetArtwork.bundle, compatibleWith: nil) else { return Image(name, bundle: WidgetArtwork.bundle) }
+        guard alpha < 1, let image = UIImage(named: name, in: WidgetArtwork.catalogBundle, compatibleWith: nil) else { return Image(name, bundle: WidgetArtwork.catalogBundle) }
         let format = UIGraphicsImageRendererFormat()
         format.opaque = false
         format.scale = image.scale
