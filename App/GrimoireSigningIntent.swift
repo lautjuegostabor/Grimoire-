@@ -6,10 +6,11 @@ import UIKit
 /// The automation connects the selected development VPN, runs this host-only
 /// renewal, then disconnects the same profile and finalizes the request.
 /// Expected renewal failures return a message so cleanup can continue.
-struct RenewGrimoireSigningIntent: AppIntent {
+struct RenewGrimoireSigningIntent: LongRunningIntent, CancellableIntent {
     static var title: LocalizedStringResource = "Renovar perfiles de Grimoire"
     static var description = IntentDescription("Renueva y verifica los tres perfiles. Deja el resultado en el Centro de notificaciones.")
     static var openAppWhenRun = false
+    static var allowedExecutionTargets: ExecutionTargets { .main }
     @MainActor private static var actionInProgress = false
 
     @MainActor
@@ -33,30 +34,34 @@ struct RenewGrimoireSigningIntent: AppIntent {
             return .result(value: message)
         }
 
-        // iOS grants only a bounded background allowance. Cancellation must
-        // not be interpreted as successful renewal.
-        let work = Task { @MainActor in
-            guard !Task.isCancelled else { return false }
-            return await signing.renew()
+        // iOS 27 grants extended background execution to LongRunningIntent.
+        // Keep the original action identifier and return type for installed shortcuts.
+        // Progress measures actual checkpoints, not an estimated timer.
+        progress.totalUnitCount = 2
+        progress.completedUnitCount = 1 // session/configuration preflight completed
+        let success: Bool
+        var interrupted = false
+        do {
+            success = try await performBackgroundTask {
+                try Task.checkCancellation()
+                return await signing.renew()
+            } onCancel: { _ in
+                Task { @MainActor in signing.cancelCurrentRenewal() }
+            }
+            interrupted = Task.isCancelled
+        } catch {
+            interrupted = true
+            signing.cancelCurrentRenewal()
+            success = false
         }
-        let background = UIApplication.shared.beginBackgroundTask(withName: "Grimoire · Firma") {
-            work.cancel()
-            Task { @MainActor in signing.cancelCurrentRenewal() }
-        }
-        defer { if background != .invalid { UIApplication.shared.endBackgroundTask(background) } }
-        let success = await withTaskCancellationHandler(operation: {
-            await work.value
-        }, onCancel: {
-            work.cancel()
-            Task { @MainActor in signing.cancelCurrentRenewal() }
-        })
+        progress.completedUnitCount = 2 // engine returned; success is determined separately
         let message: String
-        if success, let expiry = signing.expiry {
+        if success && !interrupted, let expiry = signing.expiry {
             message = "Tres perfiles renovados y verificados. Vencimiento: " + expiry.formatted(date: .abbreviated, time: .shortened) + "."
         } else {
-            message = work.isCancelled ? "iOS interrumpió la renovación. Comprobá el estado en Firma." : signing.status
+            message = interrupted ? "iOS interrumpió la renovación. Comprobá el estado en Firma." : signing.status
         }
-        await RenewalResultNotification.publish(success: success, message: message)
+        await RenewalResultNotification.publish(success: success && !interrupted, message: message)
         return .result(value: message)
     }
 }

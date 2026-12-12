@@ -24,7 +24,9 @@ def check_source():
     assert "GrimoireWidgetsExtension.appex" in read("App/GrimoireSigning.swift")
     assert "REQUIRED_PROFILE_COUNT: usize = 3" in read("Signing/lib.rs")
     intent=read("App/GrimoireSigningIntent.swift")
-    assert "RenewGrimoireSigningIntent" in intent
+    assert "RenewGrimoireSigningIntent: LongRunningIntent, CancellableIntent" in intent
+    assert "performBackgroundTask {" in intent and "allowedExecutionTargets: ExecutionTargets { .main }" in intent
+    assert "beginBackgroundTask" not in intent
     assert 'identifier = "grimoire.signing.result.latest"' in intent
     assert "await RenewalResultNotification.publish(success: success" in intent
     assert 'id: "renovar_firma", name: "Renovar firma"' in registry

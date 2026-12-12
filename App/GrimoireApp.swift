@@ -320,7 +320,7 @@ struct SetupView: View {
                     if spec.id.hasPrefix("refresh_") {
                         Text("No requiere otro atajo. Consulta las fuentes disponibles y conserva los estados sin verificar.").font(.caption).foregroundStyle(.secondary)
                     } else if spec.id == "renovar_firma" {
-                        Text("En Atajos: conectá LocalDevVPN por nombre, ejecutá Renovar perfiles de Grimoire, desconectá ese mismo perfil y finalizá la solicitud con su identificador. La rama renovar_firma_off solo desconecta ese perfil y finaliza la solicitud.").font(.caption).foregroundStyle(.secondary)
+                        Text("En Atajos: conectá LocalDevVPN por nombre, ejecutá Renovar perfiles de Grimoire, desconectá ese mismo perfil y comprobá la desconexión con Buscar VPN (nombre LocalDevVPN) y finalizá la solicitud con su identificador. La rama renovar_firma_off solo desconecta ese perfil y finaliza la solicitud.").font(.caption).foregroundStyle(.secondary)
                     } else {
                         Text(spec.usesLegacyAlternation ? "Conservá la acción de alternar de tu automatización actual." : "Conservá los códigos y acciones existentes. Los sufijos _on y _off requieren activar o desactivar explícitamente.")
                             .font(.caption).foregroundStyle(.secondary)
