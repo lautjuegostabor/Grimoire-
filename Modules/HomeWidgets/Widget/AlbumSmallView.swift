@@ -7,8 +7,36 @@ import AppIntents
 
 // No app-group entitlement, no access to another app's sandbox, no system mutation.
 // PhotoKit reads the authorized album in the extension itself.
+struct AlbumPhotoSelection {
+    let image: UIImage
+    let assetID: String
+}
+
+// Only identifiers travel in the deep link, not image bytes.
+enum AlbumPhotoRoute {
+    static func makeURL(albumID: String, assetID: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "grimoire"
+        components.host = "album"
+        components.queryItems = [URLQueryItem(name: "collection", value: albumID), URLQueryItem(name: "photo", value: assetID)]
+        return components.url
+    }
+    static func identifiers(_ url: URL) -> (album: String, asset: String)? {
+        guard url.scheme == "grimoire", url.host == "album",
+              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+              items.count == 2,
+              let a = items.first(where: { $0.name == "collection" })?.value,
+              let p = items.first(where: { $0.name == "photo" })?.value,
+              !a.isEmpty, !p.isEmpty, a.count < 512, p.count < 512 else { return nil }
+        return (a,p)
+    }
+}
+
 enum AlbumPhotoSource {
     static func image(album: AlbumEntity?, date: Date, rotation: AlbumRotation, order: AlbumOrder) async -> UIImage? {
+        await selection(album: album, date: date, rotation: rotation, order: order)?.image
+    }
+    static func selection(album: AlbumEntity?, date: Date, rotation: AlbumRotation, order: AlbumOrder) async -> AlbumPhotoSelection? {
         guard AlbumLibrary.authorized, let album,
               let collection = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [album.id], options: nil).firstObject else { return nil }
         let options = PHFetchOptions()
@@ -23,9 +51,10 @@ enum AlbumPhotoSource {
         request.isNetworkAccessAllowed = true
         request.isSynchronous = false
         // Bound the whole request. iCloud-only images must not stall WidgetKit.
-        return await withCheckedContinuation { continuation in
+        let asset = assets.object(at: selected)
+        let image: UIImage? = await withCheckedContinuation { continuation in
             let pending = AlbumImageRequest(continuation: continuation)
-            let id = PHImageManager.default().requestImage(for: assets.object(at: selected),
+            let id = PHImageManager.default().requestImage(for: asset,
                 targetSize: CGSize(width: 512, height: 512), contentMode: .aspectFill, options: request) { image, info in
                 if (info?[PHImageResultIsDegradedKey] as? Bool) == true {
                     pending.remember(image)
@@ -36,6 +65,8 @@ enum AlbumPhotoSource {
             pending.setID(id)
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 3) { pending.finish(nil) }
         }
+        guard let image else { return nil }
+        return AlbumPhotoSelection(image: image, assetID: asset.localIdentifier)
     }
 }
 
@@ -161,6 +192,9 @@ struct AlbumSmallView: View {
     let outerOpacity: Double
     let innerOpacity: Double
     var clockOval = false
+    var showClock = true
+    var showWeather = true
+    var photoURL: URL? = nil
 
     var body: some View {
         GeometryReader { g in
@@ -176,7 +210,13 @@ struct AlbumSmallView: View {
     private func action<V: View>(_ shortcut: SystemShortcut?, label: String,
                                  @ViewBuilder content: () -> V) -> some View {
         Group {
-            if let shortcut {
+            if label == "Abrir Fotos", let photoURL {
+                #if GRIMOIRE_HOST
+                content().contentShape(.interaction, Rectangle())
+                #else
+                Link(destination: photoURL) { content().contentShape(.interaction, Rectangle()) }
+                #endif
+            } else if let shortcut {
                 #if GRIMOIRE_HOST
                 content().contentShape(.interaction, Rectangle())
                 #else
@@ -196,7 +236,7 @@ struct AlbumSmallView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityHint(shortcut == nil ? "Elegí la aplicación en Editar widget" : "Abrir aplicación configurada")
+        .accessibilityHint(label == "Abrir Fotos" && photoURL != nil ? "Ver la foto del álbum" : (shortcut == nil ? "Elegí la aplicación en Editar widget" : "Abrir aplicación configurada"))
     }
 
     private func artwork(_ s: CGFloat) -> some View {
@@ -260,7 +300,7 @@ struct AlbumSmallView: View {
             // photo zone and the gap between the labels both open Photos.
             // No nested buttons or shared default widget URL.
             VStack(spacing: 0) {
-                if clockOval {
+                if clockOval && showClock {
                     HStack(spacing: 0) {
                         action(clockShortcut, label: "Abrir Reloj") {
                             ZStack {
@@ -301,11 +341,11 @@ struct AlbumSmallView: View {
                     }
                 }
                 HStack(spacing: 0) {
-                    if clockOval {
+                    if clockOval && showClock {
                         action(shortcut, label: "Abrir Fotos") {
                             Color.clear.frame(width: 112*s, height: 86*s)
                         }
-                    } else {
+                    } else if showClock {
                         action(clockShortcut, label: "Abrir Reloj") {
                             ZStack {
                                 Color.clear
@@ -321,11 +361,13 @@ struct AlbumSmallView: View {
                             }
                             .frame(width: 112*s, height: 86*s)
                         }
+                    } else {
+                        action(shortcut, label: "Abrir Fotos") { Color.clear.frame(width: 112*s, height: 86*s) }
                     }
                     action(shortcut, label: "Abrir Fotos") {
                         Color.clear.frame(width: 54*s, height: 86*s)
                     }
-                    if weather.current != nil {
+                    if showWeather && weather.current != nil {
                         action(weatherShortcut, label: "Abrir Clima") {
                             VStack(spacing: 1*s) {
                                 weatherIcon.frame(width: 35*s, height: 35*s)

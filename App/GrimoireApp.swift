@@ -50,6 +50,7 @@ struct SetupView: View {
     @State private var controlStatus = ""
     @State private var copied: String?
     @State private var cleaning = false
+    @State private var albumRoute: AlbumViewerRoute?
 
     private enum Page: String, Hashable { case design, controls, widgets, signature, help }
     @Environment(\.colorScheme) private var colorScheme
@@ -97,6 +98,12 @@ struct SetupView: View {
                 }
             }
         }
+        .onOpenURL { url in
+            if let ids = AlbumPhotoRoute.identifiers(url) {
+                albumRoute = AlbumViewerRoute(album: ids.album, asset: ids.asset)
+            }
+        }
+        .fullScreenCover(item: $albumRoute) { route in GrimoireAlbumViewer(route: route) }
         .font(.system(.body, design: .default))
         .tint(ink)
         .toggleStyle(GrimoireToggleStyle())

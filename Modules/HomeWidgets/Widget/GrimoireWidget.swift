@@ -99,6 +99,9 @@ struct ClearConfiguration {
     var albumAction: SystemShortcut? = nil
     var albumClockAction: SystemShortcut? = nil
     var albumWeatherAction: SystemShortcut? = nil
+    var albumShowClock = true
+    var albumShowWeather = true
+    var albumOpenPhoto = true
     var albumRotation: AlbumRotation = .halfHour
     var albumOpacity: AlbumOpacity = .ninetyFive
     var albumOuterOpacity: AlbumOpacity = .ninety
@@ -123,6 +126,9 @@ struct ClearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
+    @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
+    @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
+    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde exterior", default: .ninety) var albumOuterOpacity: AlbumOpacity
@@ -155,6 +161,9 @@ struct ClearConfiguration: WidgetConfigurationIntent {
                         \.$albumAction
                         \.$albumClockAction
                         \.$albumWeatherAction
+                         \.$albumShowClock
+                         \.$albumShowWeather
+                         \.$albumOpenPhoto
                     }
                 } otherwise: {
                     Summary {
@@ -192,6 +201,11 @@ private struct Entry: TimelineEntry {
     var displayedWeatherFetchedAt: Date? = nil
     var appearanceRecord: AppearanceRecord? = nil
     var albumPhoto: UIImage? = nil
+    var albumPhotoID: String? = nil
+    var albumPhotoURL: URL? {
+        guard configuration.albumOpenPhoto, let album = configuration.album, let asset = albumPhotoID, albumPhoto != nil else { return nil }
+        return AlbumPhotoRoute.makeURL(albumID: album.id, assetID: asset)
+    }
     var forceNativeClear = false
     var appearance: WidgetAppearance { forceNativeClear ? .clear : (appearanceRecord?.selection ?? .system) }
 }
@@ -234,7 +248,9 @@ private struct Provider: AppIntentTimelineProvider {
         let now = Date()
         var result = entry(at: now, configuration: configuration, family: context.family, cache: ForecastDisk.cached(at: now), battery: battery)
         if context.family == .systemSmall && configuration.design == .album && !context.isPreview {
-            result.albumPhoto = AlbumPhotoAlpha.apply(await AlbumPhotoSource.image(album: configuration.album, date: now, rotation: configuration.albumRotation, order: configuration.albumOrder), opacity: configuration.albumOpacity.fraction)
+            let selected = await AlbumPhotoSource.selection(album: configuration.album, date: now, rotation: configuration.albumRotation, order: configuration.albumOrder)
+            result.albumPhoto = AlbumPhotoAlpha.apply(selected?.image, opacity: configuration.albumOpacity.fraction)
+            result.albumPhotoID = result.albumPhoto == nil ? nil : selected?.assetID
         }
         return result
     }
@@ -265,19 +281,25 @@ private struct Provider: AppIntentTimelineProvider {
         var entries: [Entry] = []
         var deadline = next
         if context.family == .systemSmall && configuration.design == .album && !context.isPreview {
-            currentEntry.albumPhoto = AlbumPhotoAlpha.apply(await AlbumPhotoSource.image(album: configuration.album, date: date, rotation: configuration.albumRotation, order: configuration.albumOrder), opacity: configuration.albumOpacity.fraction)
+            let selected = await AlbumPhotoSource.selection(album: configuration.album, date: date, rotation: configuration.albumRotation, order: configuration.albumOrder)
+            currentEntry.albumPhoto = AlbumPhotoAlpha.apply(selected?.image, opacity: configuration.albumOpacity.fraction)
+            currentEntry.albumPhotoID = currentEntry.albumPhoto == nil ? nil : selected?.assetID
             entries.append(currentEntry)
             var boundary = AlbumSchedule.nextDate(date, seconds: configuration.albumRotation.seconds)
             // A short precomputed timeline rotates even when the host app is closed.
             // Keep at most two additional small images per timeline.
             var previous = currentEntry.albumPhoto
+            var previousID = currentEntry.albumPhotoID
             if configuration.album != nil && AlbumLibrary.authorized {
                 for _ in 0..<2 {
                     if boundary >= next { break }
                     var future = entry(at: boundary, configuration: configuration, family: context.family, cache: cache)
-                    let loaded = AlbumPhotoAlpha.apply(await AlbumPhotoSource.image(album: configuration.album, date: boundary, rotation: configuration.albumRotation, order: configuration.albumOrder), opacity: configuration.albumOpacity.fraction)
+                    let selected = await AlbumPhotoSource.selection(album: configuration.album, date: boundary, rotation: configuration.albumRotation, order: configuration.albumOrder)
+                    let loaded = AlbumPhotoAlpha.apply(selected?.image, opacity: configuration.albumOpacity.fraction)
                     future.albumPhoto = loaded ?? previous
+                    future.albumPhotoID = loaded == nil ? previousID : selected?.assetID
                     previous = future.albumPhoto
+                    previousID = future.albumPhotoID
                     entries.append(future)
                     boundary = boundary.addingTimeInterval(configuration.albumRotation.seconds)
                 }
@@ -672,7 +694,9 @@ private struct FamilyRoot: View {
                     clockShortcut: entry.configuration.albumClockAction,
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
-                    innerOpacity: entry.configuration.albumInnerOpacity.fraction)
+                    innerOpacity: entry.configuration.albumInnerOpacity.fraction,
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
+                     photoURL: entry.albumPhotoURL)
             case .animated:
                 ClearSmall21View(date: entry.date, page: entry.smallPage, weather: entry.glass.current,
                     todayLow: entry.todayLow, battery: entry.battery, activity: entry.activity,
@@ -722,6 +746,9 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
+    @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
+    @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
+    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde exterior", default: .ninety) var albumOuterOpacity: AlbumOpacity
@@ -738,6 +765,9 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
             \.$albumAction
                         \.$albumClockAction
                         \.$albumWeatherAction
+                         \.$albumShowClock
+                         \.$albumShowWeather
+                         \.$albumOpenPhoto
         }
     }
     init() {}
@@ -748,6 +778,9 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
         c.albumAction = albumAction
         c.albumClockAction = albumClockAction
         c.albumWeatherAction = albumWeatherAction
+        c.albumShowClock = albumShowClock
+        c.albumShowWeather = albumShowWeather
+        c.albumOpenPhoto = albumOpenPhoto
         c.albumRotation = albumRotation
         c.albumOpacity = albumOpacity
         c.albumOuterOpacity = albumOuterOpacity
@@ -779,7 +812,9 @@ private struct DedicatedAlbumWidget: Widget {
                     clockShortcut: entry.configuration.albumClockAction,
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
-                    innerOpacity: entry.configuration.albumInnerOpacity.fraction)
+                    innerOpacity: entry.configuration.albumInnerOpacity.fraction,
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
+                     photoURL: entry.albumPhotoURL)
         }
         .configurationDisplayName("Álbum")
         .description("Fotos, reloj y clima. Fondo transparente solicitado de forma independiente.")
@@ -796,6 +831,9 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
+    @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
+    @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
+    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde interior", default: .full) var albumInnerOpacity: AlbumOpacity
@@ -810,6 +848,9 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
             \.$albumAction
                         \.$albumClockAction
                         \.$albumWeatherAction
+                         \.$albumShowClock
+                         \.$albumShowWeather
+                         \.$albumOpenPhoto
         }
     }
     init() {}
@@ -820,6 +861,9 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
         c.albumAction = albumAction
         c.albumClockAction = albumClockAction
         c.albumWeatherAction = albumWeatherAction
+        c.albumShowClock = albumShowClock
+        c.albumShowWeather = albumShowWeather
+        c.albumOpenPhoto = albumOpenPhoto
         c.albumRotation = albumRotation
         c.albumOpacity = albumOpacity
         c.albumOuterOpacity = .zero
@@ -851,7 +895,9 @@ private struct AlbumGlassWidget: Widget {
                     clockShortcut: entry.configuration.albumClockAction,
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: 0,
-                    innerOpacity: entry.configuration.albumInnerOpacity.fraction)
+                    innerOpacity: entry.configuration.albumInnerOpacity.fraction,
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
+                     photoURL: entry.albumPhotoURL)
         }
         .configurationDisplayName("Álbum Glass")
         .description("Fotos, reloj y clima. Material de fondo nativo de iOS, sin marco exterior dibujado.")
@@ -871,7 +917,8 @@ private struct AlbumGlassOvalWidget: Widget {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: 0,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                    clockOval: true)
+                    clockOval: true, showClock: entry.configuration.albumShowClock,
+                     showWeather: entry.configuration.albumShowWeather, photoURL: entry.albumPhotoURL)
         }
         .configurationDisplayName("Álbum Glass Oval")
         .description("Fotos, reloj en cápsula interior y clima. Material de fondo nativo de iOS.")
@@ -967,7 +1014,8 @@ private struct SurfaceAlbumRoot: View {
                        weatherShortcut: c.albumWeatherAction,
                        outerOpacity: 0,
                        innerOpacity: c.albumInnerOpacity.fraction,
-                       clockOval: oval)
+                       clockOval: oval, showClock: c.albumShowClock, showWeather: c.albumShowWeather,
+                        photoURL: entry.albumPhotoURL)
             .background { WidgetSurfaceLayer(surface: surface) }
     }
 }
