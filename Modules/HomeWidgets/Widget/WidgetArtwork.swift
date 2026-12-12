@@ -10,4 +10,13 @@ enum WidgetArtwork {
         #endif
         return .main
     }()
+    // Legacy rendition names live in an immutable resource bundle. Its exact
+    // catalogue is shipped alongside, not substituted for any target's catalogue.
+    static let catalogBundle: Bundle = {
+        guard let url = bundle.url(forResource: "LegacyArtwork", withExtension: "bundle"),
+              let artwork = Bundle(url: url) else {
+            return bundle // Release verification rejects a missing resource bundle.
+        }
+        return artwork
+    }()
 }
