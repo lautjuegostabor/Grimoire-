@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
 <style>.monochrome-0 {fill:#000000;} .multicolor-0:custom {fill:#666666;} .hierarchical-0:secondary {fill:#000000;} .monochrome-1 {fill:#000000;} .multicolor-1:custom {fill:#FFFFFF;} .hierarchical-1:primary {fill:#000000;}</style>
-<path class="monochrome-0 multicolor-0:custom hierarchical-0:secondary" fill="#666666" d="M 48 7 C 59 15 72 19 84 21 L 84 44 C 84 65 70 80 48 90 C 26 80 12 65 12 44 L 12 21 C 24 19 37 15 48 7 Z"/>
-<path class="monochrome-1 multicolor-1:custom hierarchical-1:primary" fill="#FFFFFF" d="M 30 44 C 32.5 41.5 36.5 41.5 39 44 L 44 49 L 59.5 33.5 C 62 31 66 31 68.5 33.5 C 71 36 71 40 68.5 42.5 L 48.5 62.5 C 46 65 42 65 39.5 62.5 L 30 53 C 27.5 50.5 27.5 46.5 30 44 Z"/>
+<path class="monochrome-0 multicolor-0:custom hierarchical-0:secondary" fill="#666666" fill-rule="nonzero" d="M 48 7 C 59 15 72 19 84 21 L 84 44 C 84 65 70 80 48 90 C 26 80 12 65 12 44 L 12 21 C 24 19 37 15 48 7 Z M 30 44 C 27.5 46.5 27.5 50.5 30 53 L 39.5 62.5 C 42 65 46 65 48.5 62.5 L 68.5 42.5 C 71 40 71 36 68.5 33.5 C 66 31 62 31 59.5 33.5 L 44 49 L 39 44 C 36.5 41.5 32.5 41.5 30 44 Z"/>
+<path class="monochrome-1 multicolor-1:custom hierarchical-1:primary" fill="#FFFFFF" fill-rule="nonzero" d="M 30 44 C 32.5 41.5 36.5 41.5 39 44 L 44 49 L 59.5 33.5 C 62 31 66 31 68.5 33.5 C 71 36 71 40 68.5 42.5 L 48.5 62.5 C 46 65 42 65 39.5 62.5 L 30 53 C 27.5 50.5 27.5 46.5 30 44 Z"/>
 </svg>

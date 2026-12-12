@@ -84,11 +84,13 @@ def check_source():
         assert classic.count("c."+name+" = "+name)==2
     assert "future.albumPhotoID = loaded == nil ? previousID : selected?.assetID" in classic
     assert "if clockOval && showClock" in album and "if showWeather && weather.current != nil" in album
-    assert ".widgetURL(photoURL)" in album
-    assert 'components.scheme = "photos-navigation"' in album
-    assert 'URLQueryItem(name: "uuid"' in album
-    assert 'UIApplication.shared.open(destination' in read("App/GrimoireApp.swift")
+    assert ".widgetURL(" not in album
+    assert "RunSystemShortcutIntent(shortcut: shortcut)" in album
+    assert "action(shortcut, label:" in album
+    assert "AlbumPhotoRoute" not in album + classic + read("App/GrimoireApp.swift")
+    assert "UIApplication.shared.open(destination" not in read("App/GrimoireApp.swift")
     assert 'GrimoireAlbumViewer' not in read("App/GrimoireApp.swift")
+    assert classic.count('Abrir álbum en Fotos (atajo)') == 3
     assert 'CFBundleURLSchemes: [grimoire]' in project
     assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
     assert 'Image(enabled ? (spec.on ?? spec.off) : spec.off)' in control

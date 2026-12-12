@@ -132,23 +132,23 @@ def make_anchored(name,spec,scale):
                 node.set('class',update_hierarchy(node.get('class')))
         print(name,'explicit hierarchy',layer_levels,'monochrome lens cutout',eye_index)
     if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small', 'cc_renew_signing_active', 'cc_renew_signing_active_small'):
+        # Same disjoint geometry and hierarchy as the working Plumpy clock.
+        # No clear-behind hack: the shield's first path has a physical hole.
+        assert len(visible) == 2 and visible[0].attrib['d'].count('M') == 2
+        assert visible[1].attrib['d'].count('M') == 1
         levels={}
-        for color,level in zip((c.lower() for c in spec['colors']), ('primary','secondary')):
+        for color,level in zip((c.lower() for c in spec['colors']), ('secondary','primary')):
             hits=[m.group(1) for m in matches if color in m.group(2).lower()]
             assert len(hits)==1,(name,color,hits)
             levels[hits[0]]=level
-        assert len(levels)==2
         def shield_hierarchy(value):
             return re.sub(r'hierarchical-(\d+):(?:primary|secondary|tertiary)',lambda m:'hierarchical-'+m.group(1)+':'+levels.get(m.group(1),m.group(0).split(':')[-1]),value)
         for node in tree.iter():
             if node.tag.endswith('style') and node.text:
                 node.text=shield_hierarchy(node.text)
-                check_index=next(k for k,v in levels.items() if v=='secondary')
-                # A forced monochrome rendering still needs a visible check.
-                node.text=re.sub(r'(\.monochrome-'+check_index+r'\s*\{)([^}]*)(\})',lambda m:m.group(1)+m.group(2).rstrip().rstrip(';')+'; -sfsymbols-clear-behind:true; '+m.group(3),node.text)
             if 'class' in node.attrib:
                 node.set('class',shield_hierarchy(node.get('class')))
-        print(name,'explicit shield hierarchy',levels)
+        print(name,'disjoint shield/check geometry, explicit hierarchy',levels)
     anchor_nodes=0
     for node in tree.iter():
         classes=node.attrib.get('class','').split()

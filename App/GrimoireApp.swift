@@ -50,7 +50,6 @@ struct SetupView: View {
     @State private var controlStatus = ""
     @State private var copied: String?
     @State private var cleaning = false
-    @State private var albumOpenFailed = false
 
     private enum Page: String, Hashable { case design, controls, widgets, signature, help }
     @Environment(\.colorScheme) private var colorScheme
@@ -97,21 +96,6 @@ struct SetupView: View {
                 case .help: helpPage
                 }
             }
-        }
-        .onOpenURL { url in
-            if let ids = AlbumPhotoRoute.identifiers(url),
-               let destination = AlbumPhotoRoute.nativeAlbumURL(albumID: ids.album) {
-                UIApplication.shared.open(destination, options: [:]) { accepted in
-                    if !accepted { DispatchQueue.main.async { albumOpenFailed = true } }
-                }
-            } else if url.scheme == "grimoire", url.host == "album" {
-                albumOpenFailed = true
-            }
-        }
-        .alert("No se pudo abrir el álbum en Fotos", isPresented: $albumOpenFailed) {
-            Button("Aceptar", role: .cancel) {}
-        } message: {
-            Text("iOS no aceptó el enlace al álbum.")
         }
         .font(.system(.body, design: .default))
         .tint(ink)

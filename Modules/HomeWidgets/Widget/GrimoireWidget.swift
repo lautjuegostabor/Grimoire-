@@ -123,7 +123,7 @@ struct ClearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Calendario") var calendar: SystemShortcut?
     @Parameter(title: "Diseño", default: .glass) var design: SmallDesign
     @Parameter(title: "Álbum de Fotos") var album: AlbumEntity?
-    @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
+    @Parameter(title: "Abrir álbum en Fotos (atajo)") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
@@ -163,7 +163,7 @@ struct ClearConfiguration: WidgetConfigurationIntent {
                         \.$albumWeatherAction
                          \.$albumShowClock
                          \.$albumShowWeather
-                         \.$albumOpenPhoto
+
                     }
                 } otherwise: {
                     Summary {
@@ -202,10 +202,6 @@ private struct Entry: TimelineEntry {
     var appearanceRecord: AppearanceRecord? = nil
     var albumPhoto: UIImage? = nil
     var albumPhotoID: String? = nil
-    var albumPhotoURL: URL? {
-        guard configuration.albumOpenPhoto, let album = configuration.album, let asset = albumPhotoID, albumPhoto != nil else { return nil }
-        return AlbumPhotoRoute.makeURL(albumID: album.id, assetID: asset)
-    }
     var forceNativeClear = false
     var appearance: WidgetAppearance { forceNativeClear ? .clear : (appearanceRecord?.selection ?? .system) }
 }
@@ -695,8 +691,7 @@ private struct FamilyRoot: View {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
-                     photoURL: entry.albumPhotoURL)
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
             case .animated:
                 ClearSmall21View(date: entry.date, page: entry.smallPage, weather: entry.glass.current,
                     todayLow: entry.todayLow, battery: entry.battery, activity: entry.activity,
@@ -743,7 +738,7 @@ private struct GrimoireMediumWidget: Widget {
 struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Álbum"
     @Parameter(title: "Álbum de Fotos") var album: AlbumEntity?
-    @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
+    @Parameter(title: "Abrir álbum en Fotos (atajo)") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
@@ -767,7 +762,7 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
                         \.$albumWeatherAction
                          \.$albumShowClock
                          \.$albumShowWeather
-                         \.$albumOpenPhoto
+
         }
     }
     init() {}
@@ -813,8 +808,7 @@ private struct DedicatedAlbumWidget: Widget {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
-                     photoURL: entry.albumPhotoURL)
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
         }
         .configurationDisplayName("Álbum")
         .description("Fotos, reloj y clima. Fondo transparente solicitado de forma independiente.")
@@ -828,7 +822,7 @@ private struct DedicatedAlbumWidget: Widget {
 struct AlbumGlassConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Álbum Liquid Glass"
     @Parameter(title: "Álbum de Fotos") var album: AlbumEntity?
-    @Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?
+    @Parameter(title: "Abrir álbum en Fotos (atajo)") var albumAction: SystemShortcut?
     @Parameter(title: "Abrir Reloj") var albumClockAction: SystemShortcut?
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
@@ -850,7 +844,7 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
                         \.$albumWeatherAction
                          \.$albumShowClock
                          \.$albumShowWeather
-                         \.$albumOpenPhoto
+
         }
     }
     init() {}
@@ -896,8 +890,7 @@ private struct AlbumGlassWidget: Widget {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: 0,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather,
-                     photoURL: entry.albumPhotoURL)
+                     showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
         }
         .configurationDisplayName("Álbum Glass")
         .description("Fotos, reloj y clima. Material de fondo nativo de iOS, sin marco exterior dibujado.")
@@ -918,7 +911,7 @@ private struct AlbumGlassOvalWidget: Widget {
                     outerOpacity: 0,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
                     clockOval: true, showClock: entry.configuration.albumShowClock,
-                     showWeather: entry.configuration.albumShowWeather, photoURL: entry.albumPhotoURL)
+                     showWeather: entry.configuration.albumShowWeather)
         }
         .configurationDisplayName("Álbum Glass Oval")
         .description("Fotos, reloj en cápsula interior y clima. Material de fondo nativo de iOS.")
@@ -1014,8 +1007,7 @@ private struct SurfaceAlbumRoot: View {
                        weatherShortcut: c.albumWeatherAction,
                        outerOpacity: 0,
                        innerOpacity: c.albumInnerOpacity.fraction,
-                       clockOval: oval, showClock: c.albumShowClock, showWeather: c.albumShowWeather,
-                        photoURL: entry.albumPhotoURL)
+                       clockOval: oval, showClock: c.albumShowClock, showWeather: c.albumShowWeather)
             .background { WidgetSurfaceLayer(surface: surface) }
     }
 }

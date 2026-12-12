@@ -12,47 +12,6 @@ struct AlbumPhotoSelection {
     let assetID: String
 }
 
-// Only identifiers travel in the deep link, not image bytes.
-enum AlbumPhotoRoute {
-    static func makeURL(albumID: String, assetID: String) -> URL? {
-        var components = URLComponents()
-        components.scheme = "grimoire"
-        components.host = "album"
-        components.queryItems = [URLQueryItem(name: "collection", value: albumID), URLQueryItem(name: "photo", value: assetID)]
-        return components.url
-    }
-    // Photos' undocumented native album route. UUID routing for custom albums
-    // still requires verification on the target iOS; an accepted URL is not
-    // proof that Photos selected that collection.
-    static func nativeAlbumURL(albumID: String) -> URL? {
-        guard AlbumLibrary.authorized,
-              let collection = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else { return nil }
-        var components = URLComponents()
-        components.scheme = "photos-navigation"
-        components.host = "album"
-        switch collection.assetCollectionSubtype {
-        case .smartAlbumFavorites:
-            components.queryItems = [URLQueryItem(name: "name", value: "favorites")]
-        case .smartAlbumUserLibrary:
-            components.queryItems = [URLQueryItem(name: "name", value: "photo-library")]
-        default:
-            guard let first = collection.localIdentifier.split(separator: "/").first,
-                  let uuid = UUID(uuidString: String(first)) else { return nil }
-            components.queryItems = [URLQueryItem(name: "uuid", value: uuid.uuidString)]
-        }
-        return components.url
-    }
-    static func identifiers(_ url: URL) -> (album: String, asset: String)? {
-        guard url.scheme == "grimoire", url.host == "album",
-              let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
-              items.count == 2,
-              let a = items.first(where: { $0.name == "collection" })?.value,
-              let p = items.first(where: { $0.name == "photo" })?.value,
-              !a.isEmpty, !p.isEmpty, a.count < 512, p.count < 512 else { return nil }
-        return (a,p)
-    }
-}
-
 enum AlbumPhotoSource {
     static func image(album: AlbumEntity?, date: Date, rotation: AlbumRotation, order: AlbumOrder) async -> UIImage? {
         await selection(album: album, date: date, rotation: rotation, order: order)?.image
@@ -215,7 +174,6 @@ struct AlbumSmallView: View {
     var clockOval = false
     var showClock = true
     var showWeather = true
-    var photoURL: URL? = nil
 
     var body: some View {
         GeometryReader { g in
@@ -225,20 +183,13 @@ struct AlbumSmallView: View {
         }
         .foregroundStyle(.white)
         .containerBackground(for: .widget) { Color.clear }
-        #if !GRIMOIRE_HOST
-        .widgetURL(photoURL)
-        #endif
     }
 
     @ViewBuilder
     private func action<V: View>(_ shortcut: SystemShortcut?, label: String,
                                  @ViewBuilder content: () -> V) -> some View {
         Group {
-            if label == "Abrir Fotos", photoURL != nil {
-                // The small widget's root URL handles this zone; only clock
-                // and weather keep their own interactive AppIntent buttons.
-                content().contentShape(.interaction, Rectangle())
-            } else if let shortcut {
+            if let shortcut {
                 #if GRIMOIRE_HOST
                 content().contentShape(.interaction, Rectangle())
                 #else
@@ -258,7 +209,7 @@ struct AlbumSmallView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityHint(label == "Abrir Fotos" && photoURL != nil ? "Abrir el álbum en Fotos" : (shortcut == nil ? "Elegí la aplicación en Editar widget" : "Abrir aplicación configurada"))
+        .accessibilityHint(shortcut == nil ? "Elegí la acción en Editar widget" : "Ejecutar acción configurada")
     }
 
     private func artwork(_ s: CGFloat) -> some View {
