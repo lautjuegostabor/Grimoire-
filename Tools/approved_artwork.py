@@ -52,7 +52,16 @@ def validate(entries):
     require(sha(entries["Widgets/LegacyArtwork.bundle/Assets.car"]) == LEGACY_CATALOG_SHA256, "Wrong legacy widget catalog")
 
 def read_pack(pack):
-    require(pack.is_dir(), "Missing Resources/Approved. Import the reference artwork once before using this branch.")
+    archive = pack.parent / "Grimoire-Approved-Artwork.zip"
+    if not pack.exists() and archive.is_file():
+        with zipfile.ZipFile(archive) as z:
+            names = z.namelist()
+            require(len(names) == len(set(names)), "Duplicate artwork entries")
+            require(all(not pathlib.PurePosixPath(n).is_absolute() and ".." not in pathlib.PurePosixPath(n).parts and "\\" not in n and not n.endswith("/") for n in names), "Unsafe artwork entry")
+            entries = {n: z.read(n) for n in names}
+        validate(entries)
+        return entries
+    require(pack.is_dir(), "Missing Resources/Approved or Grimoire-Approved-Artwork.zip. Import approved resources first.")
     files = [p for p in pack.rglob("*") if p.is_file()]
     require(not any(p.is_symlink() for p in pack.rglob("*")), "Symlinks are not permitted in artwork")
     entries = {p.relative_to(pack).as_posix(): p.read_bytes() for p in files}
