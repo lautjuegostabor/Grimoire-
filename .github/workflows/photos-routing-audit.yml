@@ -81,9 +81,24 @@ jobs:
           python3 - <<'PY'
           import json,subprocess,os
           info=json.loads(subprocess.check_output(['xcrun','simctl','list','-j']))
-          runtime=next(x['identifier'] for x in info['runtimes'] if x.get('isAvailable') and x['name']=='iOS 27.2')
-          device=next(x['identifier'] for x in info['devicetypes'] if x['name']=='iPhone 17 Pro')
-          udid=subprocess.check_output(['xcrun','simctl','create','Photos Route Audit',device,runtime],text=True).strip()
+          runtimes=[r for r in info['runtimes'] if r.get('isAvailable') and r['name']=='iOS 27.2']
+          devices=[d for d in info['devicetypes'] if 'iPhone' in d['name']]
+          candidates=[]
+          for r in runtimes:
+              supported=r.get('supportedDeviceTypes',[])
+              allowed={d['identifier'] for d in supported if isinstance(d,dict) and 'identifier' in d}
+              print('Runtime:',r['identifier'],'supported:',sorted(allowed),flush=True)
+              for d in devices:
+                  if allowed and d['identifier'] not in allowed: continue
+                  candidates.append((r['identifier'],d['identifier']))
+          udid=None
+          for runtime,device in candidates:
+              p=subprocess.run(['xcrun','simctl','create','Photos Route Audit',device,runtime],capture_output=True,text=True)
+              print(runtime,device,p.returncode,p.stderr.strip(),flush=True)
+              if p.returncode==0:
+                  udid=p.stdout.strip()
+                  break
+          if not udid: raise SystemExit('No compatible iOS 27.2 simulator device/runtime pair found')
           with open(os.environ['GITHUB_ENV'],'a') as f: f.write('PROBE_UDID='+udid+'\nDEVELOPER_DIR='+os.environ['DEVELOPER_DIR']+'\n')
           print('Disposable simulator:',udid,runtime)
           PY
