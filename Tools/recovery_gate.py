@@ -16,7 +16,9 @@ print('Regression gates passed; runtime validation still required.')
 assert 'ActionCompletionSignal.register(token)' in b
 assert 'ActionCompletionSignal.post(requestID)' in b
 assert 'ccActionAckCheck(ackToken)' in b
-assert b.index('ActionCompletionSignal.register(token)') < b.index('identifier = "grimoire." + token')
+# Check ordering within dispatch, not within the separate completion intent.
+dispatch = b.split('static func send(_ setting:', 1)[1].split('static func isActionRequest(', 1)[0]
+assert dispatch.index('ActionCompletionSignal.register(token)') < dispatch.index('identifier = "grimoire." + token') < dispatch.index('try await center.add(')
 
 # New theme must not replace or mutate the previous two modes.
 a=pathlib.Path('Shared/AppearancePreference.swift').read_text()
