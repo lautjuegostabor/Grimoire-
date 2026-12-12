@@ -25,7 +25,7 @@ def check_source():
     assert "REQUIRED_PROFILE_COUNT: usize = 3" in read("Signing/lib.rs")
     intent=read("App/GrimoireSigningIntent.swift")
     assert "RenewGrimoireSigningIntent: LongRunningIntent, CancellableIntent" in intent
-    assert "performBackgroundTask {" in intent and "allowedExecutionTargets: ExecutionTargets { .main }" in intent
+    assert "performBackgroundTask {" in intent and "allowedExecutionTargets: IntentExecutionTargets { .main }" in intent
     assert "beginBackgroundTask" not in intent
     assert 'identifier = "grimoire.signing.result.latest"' in intent
     assert "await RenewalResultNotification.publish(success: success" in intent
@@ -50,7 +50,8 @@ def check_source():
     assert '"profilesVerified":false' in read("Signing/lib.rs")
     assert 'if setting == "renovar_firma"' in read("Shared/ConnectivityIntent.swift")
     bridge=read("Shared/ConnectivityIntent.swift")
-    assert 'SigningCycleIndicator.finish(requestID.lowercased())' in bridge
+    assert 'SigningCycleIndicator.finish(requestID.lowercased(), delivered:' in bridge
+    assert 'if signingRequest { SigningCycleIndicator.finish(token) }' in bridge
     assert 'GrimoireCompleteRenewalIntent' not in bridge
     assert 'renewalNeedsVPNConfirmation' not in bridge
     assert 'try await ConnectivityBridge.send(spec.request(true))' in control
@@ -81,10 +82,11 @@ def check_source():
     assert 'requested == GWAppearanceBlur ? GWAppearanceClear' not in read("Modules/HomeWidgets/Widget/GlassDescriptorHook.m")
     assert "variants.count * 4" in widget_page
     assert "ForEach([SmallDesign.glass, .clear, .animated, .album]" in widget_page
-    for name in ("albumShowClock","albumShowWeather","albumOpenPhoto"):
+    for name in ("albumShowClock","albumShowWeather"):
         assert classic.count("var "+name+": Bool")==3
         assert classic.count("c."+name+" = "+name)==2
-    assert "future.albumPhotoID = loaded == nil ? previousID : selected?.assetID" in classic
+    assert "future.albumPhoto = loaded ?? previous" in classic
+    assert "albumOpenPhoto" not in classic and "albumPhotoID" not in classic
     assert "if clockOval && showClock" in album and "if showWeather && weather.current != nil" in album
     assert ".widgetURL(" not in album
     assert "RunSystemShortcutIntent(shortcut: shortcut)" in album
@@ -92,10 +94,11 @@ def check_source():
     assert "AlbumPhotoRoute" not in album + classic + read("App/GrimoireApp.swift")
     assert "UIApplication.shared.open(destination" not in read("App/GrimoireApp.swift")
     assert 'GrimoireAlbumViewer' not in read("App/GrimoireApp.swift")
-    assert classic.count('Abrir álbum en Fotos (atajo)') == 3
-    assert 'CFBundleURLSchemes: [grimoire]' in project
+    assert classic.count('@Parameter(title: "Abrir Fotos") var albumAction: SystemShortcut?') == 3
+    assert 'com.grimoire.app.album' not in project
     assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
     assert 'Image(enabled ? (spec.on ?? spec.off) : spec.off)' in control
+    assert 'enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white' in control
     renewal = next(c for c in json.loads(read("controls.json")) if c["id"] == "renovar_firma")
     assert renewal["on"]["file"] == renewal["off"]["file"]
     assert renewal["on"]["source_colors"] == renewal["off"]["colors"]
@@ -129,7 +132,7 @@ def check_bundle(app):
             assert info["CFBundleDisplayName"]=="Grimoire"
         else:
             assert info["CFBundleDisplayName"]=="\u2800"
-            assert any("grimoire" in x.get("CFBundleURLSchemes",[]) for x in info.get("CFBundleURLTypes",[]))
+            assert not any(x.get("CFBundleURLName") == "com.grimoire.app.album" for x in info.get("CFBundleURLTypes",[]))
     print("Three unsigned bundle identities and executable inventory verified.")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--bundle",type=pathlib.Path);args=p.parse_args()

@@ -10,7 +10,7 @@ struct RenewGrimoireSigningIntent: LongRunningIntent, CancellableIntent {
     static var title: LocalizedStringResource = "Renovar perfiles de Grimoire"
     static var description = IntentDescription("Renueva y verifica los tres perfiles. Deja el resultado en el Centro de notificaciones.")
     static var openAppWhenRun = false
-    static var allowedExecutionTargets: ExecutionTargets { .main }
+    static var allowedExecutionTargets: IntentExecutionTargets { .main }
     @MainActor private static var actionInProgress = false
 
     @MainActor

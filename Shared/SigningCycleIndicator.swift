@@ -65,10 +65,22 @@ import WidgetKit
         store(value)
         if channel >= 0 { _ = indicatorSet(channel, value) }
     }
-    static func finish(_ id: String) {
+    static func finish(_ id: String, delivered: [UNNotification] = []) {
+        let key = fingerprint(id)
         let value = latest()
-        guard value != 0, (value & 0xFFFFFFFE) == fingerprint(id) else { return }
-        let completed = value & ~UInt64(1)
+        let completed: UInt64
+        if value != 0, (value & 0xFFFFFFFE) == key {
+            completed = value & ~UInt64(1)
+        } else {
+            guard let request = delivered.first(where: {
+                ConnectivityBridge.isActionRequest($0.request) &&
+                ["renovar_firma", "renovar_firma_off"].contains($0.request.content.body) &&
+                $0.request.content.subtitle.lowercased() == id.lowercased()
+            }) else { return }
+            let timestamp = UInt64(max(0, request.date.timeIntervalSince1970))
+            guard timestamp > value >> 32 || value == 0 else { return }
+            completed = (timestamp << 32) | key
+        }
         store(completed)
         if channel >= 0 { _ = indicatorSet(channel, completed) }
     }

@@ -43,12 +43,12 @@ struct GrimoireCompleteControlIntent: AppIntent {
         let kinds = ControlSpec.kinds(for: setting)
         guard !kinds.isEmpty else { throw BridgeError.invalidSetting }
         guard UUID(uuidString: requestID) != nil else { throw BridgeError.invalidIdentifier }
+        let center = UNUserNotificationCenter.current()
         if setting == "renovar_firma" || setting == "renovar_firma_off" {
-            SigningCycleIndicator.finish(requestID.lowercased())
+            SigningCycleIndicator.finish(requestID.lowercased(), delivered: await center.deliveredNotifications())
         }
         ConnectivityBridge.acknowledge(requestID.lowercased())
         let identifier = "grimoire." + requestID.lowercased()
-        let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
         ActionCompletionSignal.post(requestID)
@@ -229,6 +229,7 @@ enum ConnectivityBridge {
             let localAck = acknowledgements.removeValue(forKey: token) != nil
             let crossProcessAck = ackToken >= 0 && ccActionAckCheck(ackToken) != 0
             if localAck || crossProcessAck {
+                if signingRequest { SigningCycleIndicator.finish(token) }
                 // Remove from the originating notification center as well.
                 // A completion in the containing app may have a distinct center.
                 center.removeDeliveredNotifications(withIdentifiers: [identifier])

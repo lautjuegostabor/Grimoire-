@@ -145,8 +145,11 @@ private struct NativeToggle {
                 } icon: {
                     if id == "renovar_firma" {
                         Image(enabled ? (spec.on ?? spec.off) : spec.off)
-                            .renderingMode(.original)
-                            .symbolRenderingMode(.multicolor)
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(
+                                enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white,
+                                enabled ? Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255) : Color(white: 0.40)
+                            )
                     } else if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
                         Image("cc_wifi_on_favorites_green")
                             .renderingMode(.original)

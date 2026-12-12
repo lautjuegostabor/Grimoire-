@@ -63,9 +63,6 @@ targets:
         CFBundleShortVersionString: '1.1.1'
         CFBundleVersion: '53'
         CFBundleSpokenName: Grimoire
-        CFBundleURLTypes:
-          - CFBundleURLName: com.grimoire.app.album
-            CFBundleURLSchemes: [grimoire]
         INAlternativeAppNames:
           - INAlternativeAppName: Grimoire
         NSLocationWhenInUseUsageDescription: "Grimoire consulta el clima del lugar donde estés."
