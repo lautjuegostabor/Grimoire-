@@ -83,7 +83,12 @@ def check_source():
     assert "options.isNetworkAccessAllowed = false" in viewer
     assert "result.index(of: selected)" in viewer
     assert 'CFBundleURLSchemes: [grimoire]' in project
-    assert 'Image("cc_renew_signing_button")' in control
+    assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
+    assert 'Image(enabled ? (spec.on ?? spec.off) : spec.off)' in control
+    renewal = next(c for c in json.loads(read("controls.json")) if c["id"] == "renovar_firma")
+    assert renewal["on"]["file"] == renewal["off"]["file"]
+    assert renewal["on"]["source_colors"] == renewal["off"]["colors"]
+    assert renewal["on"]["colors"] == ["#6CAF86", "#A7CCB5"]
     for base in ("App","Shared","Widget","Modules/HomeWidgets/App","Modules/HomeWidgets/Widget"):
         for path in (ROOT/base).rglob("*.swift"):
             assert not re.search(r"clearwidget|clearsign|clearcontrol",path.read_text(),re.I), path

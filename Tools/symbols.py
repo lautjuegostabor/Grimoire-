@@ -7,7 +7,7 @@ info={'author':'xcode','version':1}
 controls=json.loads((root/'controls.json').read_text())
 assert len(controls)==29 and len({x['id'] for x in controls})==29
 expected={s['asset']:s for c in controls for s in [c.get('on'),c.get('off'),c.get('charging')] if s}
-assert len(expected)==49
+assert len(expected)==50
 import tempfile
 ET.register_namespace('', 'http://www.w3.org/2000/svg')
 
@@ -50,6 +50,14 @@ def make_anchored(name,spec,scale):
     original=root/spec['file']
     xml=ET.parse(original).getroot()
     visible=list(xml.findall('{*}path'))
+    # Derived state colors only: preserve every path in the approved source.
+    if 'source_colors' in spec:
+        assert [p.attrib['fill'].upper() for p in visible] == spec['source_colors'], name
+        mapping = dict(zip(spec['source_colors'], spec['colors']))
+        for p in visible:
+            p.set('fill', mapping[p.attrib['fill'].upper()])
+        for style in xml.findall('{*}style'):
+            style.text = re.sub(r'#[0-9a-fA-F]{6}', lambda m: mapping.get(m.group(0).upper(), m.group(0)), style.text or '')
     count=len(visible)
     assert visible and [p.attrib['fill'].upper() for p in visible]==spec['colors'], name
     assert not any('opacity' in attr for p in visible for attr in p.attrib), name
@@ -123,9 +131,9 @@ def make_anchored(name,spec,scale):
             if 'class' in node.attrib:
                 node.set('class',update_hierarchy(node.get('class')))
         print(name,'explicit hierarchy',layer_levels,'monochrome lens cutout',eye_index)
-    if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small'):
+    if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small', 'cc_renew_signing_active', 'cc_renew_signing_active_small'):
         levels={}
-        for color,level in (('#666666','primary'),('#ffffff','secondary')):
+        for color,level in zip((c.lower() for c in spec['colors']), ('primary','secondary')):
             hits=[m.group(1) for m in matches if color in m.group(2).lower()]
             assert len(hits)==1,(name,color,hits)
             levels[hits[0]]=level
@@ -135,6 +143,9 @@ def make_anchored(name,spec,scale):
         for node in tree.iter():
             if node.tag.endswith('style') and node.text:
                 node.text=shield_hierarchy(node.text)
+                check_index=next(k for k,v in levels.items() if v=='secondary')
+                # A forced monochrome rendering still needs a visible check.
+                node.text=re.sub(r'(\.monochrome-'+check_index+r'\s*\{)([^}]*)(\})',lambda m:m.group(1)+m.group(2).rstrip().rstrip(';')+'; -sfsymbols-clear-behind:true; '+m.group(3),node.text)
             if 'class' in node.attrib:
                 node.set('class',shield_hierarchy(node.get('class')))
         print(name,'explicit shield hierarchy',levels)
@@ -172,6 +183,6 @@ for name,spec in expected.items():
 for spec in list(theme['overrides'].values()) + theme['additional']:
     make_anchored(spec['asset'],spec,SCALE)
 required = set(expected) | {n+'_small' for n in expected} | {s['asset'] for s in list(theme['overrides'].values()) + theme['additional']}
-assert len(required)==119
+assert len(required)==121
 assert all((assets/(n+'.symbolset')/'Contents.json').exists() for n in required)
 print(f'Validated {len(required)} symbols at unified visible scale {SCALE:.3f}%')

@@ -643,15 +643,13 @@
     "id": "renovar_firma",
     "name": "Renovar firma",
     "type": "toggle",
-    "action": "Conectar LocalDevVPN, renovar y verificar los perfiles, desconectar y finalizar; apagar solo desconecta",
+    "action": "Conectar LocalDevVPN, renovar y verificar los perfiles, desconectar y finalizar; una segunda pulsación no interrumpe la renovación",
     "on": {
-      "asset": "cc_renew_signing_button",
+      "asset": "cc_renew_signing_active",
       "file": "Artwork/cc_renew_signing_button.svg",
-      "source": "Grimoire · escudo original de dos capas",
-      "colors": [
-        "#666666",
-        "#FFFFFF"
-      ]
+      "source": "Grimoire · mismo escudo original de dos capas, colores activos derivados",
+      "source_colors": ["#666666", "#FFFFFF"],
+      "colors": ["#6CAF86", "#A7CCB5"]
     },
     "off": {
       "asset": "cc_renew_signing_button",

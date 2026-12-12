@@ -146,10 +146,9 @@ private struct NativeToggle {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
                     if id == "renovar_firma" {
-                        Image("cc_renew_signing_button")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(enabled ? Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255) : Color(white: 0.40),
-                                             enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white)
+                        Image(enabled ? (spec.on ?? spec.off) : spec.off)
+                            .renderingMode(.original)
+                            .symbolRenderingMode(.multicolor)
                     } else if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
                         Image("cc_wifi_on_favorites_green")
                             .renderingMode(.original)
