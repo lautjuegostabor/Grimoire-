@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '1.1.0'
-    CURRENT_PROJECT_VERSION: '52'
+    MARKETING_VERSION: '1.1.1'
+    CURRENT_PROJECT_VERSION: '53'
     CODE_SIGNING_ALLOWED: 'NO'
 targets:
   Grimoire:
@@ -60,8 +60,8 @@ targets:
       properties:
         CFBundleDisplayName: "\u2800"
         CFBundleName: Grimoire
-        CFBundleShortVersionString: '1.1.0'
-        CFBundleVersion: '52'
+        CFBundleShortVersionString: '1.1.1'
+        CFBundleVersion: '53'
         CFBundleSpokenName: Grimoire
         CFBundleURLTypes:
           - CFBundleURLName: com.grimoire.app.album
@@ -107,8 +107,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.0'
-        CFBundleVersion: '52'
+        CFBundleShortVersionString: '1.1.1'
+        CFBundleVersion: '53'
         NSBluetoothAlwaysUsageDescription: "Grimoire consulta el estado del adaptador Bluetooth sin buscar ni conectar dispositivos."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -143,8 +143,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.0'
-        CFBundleVersion: '52'
+        CFBundleShortVersionString: '1.1.1'
+        CFBundleVersion: '53'
         NSCalendarsFullAccessUsageDescription: "Grimoire lee el próximo evento para Hello. Los datos permanecen en tu dispositivo."
         NSCalendarsUsageDescription: "Grimoire lee el próximo evento para Hello."
         NSPhotoLibraryUsageDescription: "El widget muestra las fotos del álbum que elegiste."

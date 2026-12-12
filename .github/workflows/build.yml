@@ -1,8 +1,8 @@
-name: Build Grimoire 1.1.0
+name: Build Grimoire 1.1.1
 on:
   workflow_dispatch:
   push:
-    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation]
+    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit]
     paths: ['.github/workflows/build.yml']
 permissions:
   contents: read
@@ -167,8 +167,8 @@ jobs:
           python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==50; t=json.load(open("theme-assets.json")); expected=e|{n+"_small" for n in e}|{s["asset"] for s in list(t["overrides"].values())+t["additional"]}; assert len(expected)==121 and expected<=a, expected-a'
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$ext/Info.plist" | grep -Fx com.apple.widgetkit-extension
           for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.0
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" | grep -Fx 52
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.1
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" | grep -Fx 53
           done
           /usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$app/Info.plist" | grep -Fx com.grimoire.app.signing
           test -s Signing/Native/libgrimoire_signing.a
@@ -194,11 +194,11 @@ jobs:
           # All artwork is already part of the verified Xcode product.
           mkdir -p Payload
           cp -R "$app" Payload/
-          zip -qry Grimoire-v1.1.0.ipa Payload
-          unzip -t Grimoire-v1.1.0.ipa
-          shasum -a 256 Grimoire-v1.1.0.ipa
+          zip -qry Grimoire-v1.1.1.ipa Payload
+          unzip -t Grimoire-v1.1.1.ipa
+          shasum -a 256 Grimoire-v1.1.1.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-v1.1.0
-          path: Grimoire-v1.1.0.ipa
+          name: Grimoire-v1.1.1
+          path: Grimoire-v1.1.1.ipa
           if-no-files-found: error

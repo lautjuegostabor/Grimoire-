@@ -111,7 +111,7 @@ def notification_artwork(entries):
         source.write_bytes(entries["Host/GrimoireIconOriginal.png"])
         for name in NOTIFICATIONS:
             old = entries["Notifications/" + name]
-            require(old[:8] == b"\\x89PNG\\r\\n\\x1a\\n" and old[12:16] == b"IHDR", "Invalid reference notification PNG")
+            require(old[:8] == bytes.fromhex("89504e470d0a1a0a") and old[12:16] == b"IHDR", "Invalid reference notification PNG")
             width, height = struct.unpack(">II", old[16:24])
             require(0 < width <= 1024 and 0 < height <= 1024, "Unexpected notification icon size")
             target = pathlib.Path(tmp) / name.replace("GrimoireNotificationIcon", "GrimoireNotificationIconV2")
