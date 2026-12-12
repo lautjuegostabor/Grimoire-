@@ -72,7 +72,8 @@ static NSInteger GWDescriptorMode(id obj, Class descriptorClass, Class controlCl
     if ([value isEqualToString:@"GrimoireWidgetSmallInfoGlass"] ||
         [value isEqualToString:@"GrimoireWidgetAlbumGlass"] ||
         [value isEqualToString:@"GrimoireWidgetAlbumGlassOval"] ||
-        [value isEqualToString:@"GrimoireWidgetMedium04Glass"]) return GWAppearanceBlur;
+        [value isEqualToString:@"GrimoireWidgetMedium04Glass"] ||
+        [value isEqualToString:GWKind] || [value isEqualToString:@"GrimoireWidgetMedium"]) return GWAppearanceBlur;
     if ([value isEqualToString:@"GrimoireWidgetSmallInfoCrystal"] ||
         [value isEqualToString:@"GrimoireWidgetMedium04Clear"] ||
         [value isEqualToString:@"GrimoireWidgetCrystalMedium"] ||
@@ -82,8 +83,6 @@ static NSInteger GWDescriptorMode(id obj, Class descriptorClass, Class controlCl
         [value isEqualToString:@"GrimoireWidgetMedium04Crystal"]) return GWAppearanceClear;
     if ([value isEqualToString:GWAlbumKind] || [value isEqualToString:@"GrimoireWidgetNative"] ||
         [value isEqualToString:@"GrimoireWidgetNativeMedium"]) return GWAppearanceClear;
-    if ([value isEqualToString:GWKind] || [value isEqualToString:@"GrimoireWidgetMedium"])
-        return requested == GWAppearanceBlur ? GWAppearanceClear : requested; // legacy selection only
     return GWAppearanceSystem;
 }
 

@@ -54,7 +54,7 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     }
     var nativeMaterial: Bool {
         switch self {
-        case .helloGlass, .albumGlass, .albumGlassOval, .infoGlass: return true
+        case .classic, .panorama, .helloGlass, .albumGlass, .albumGlassOval, .infoGlass: return true
         default: return false
         }
     }
@@ -87,6 +87,9 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
 
 @MainActor private struct WidgetCatalogPreview: View {
     let kind: WidgetPreviewKind
+    var design: SmallDesign = .glass
+    var page: Page = .home
+    var activityPage: Small21Page = .calendar
     var body: some View {
         GeometryReader { geometry in
             let radius = min(geometry.size.width, geometry.size.height)*0.19
@@ -107,7 +110,7 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
                 case .info, .infoGlass, .infoCrystal:
                     InfoWidgetPreview.render(kind)
                 default:
-                    ClassicWidgetPreview.render(kind)
+                    ClassicWidgetPreview.render(kind, design: design, page: page, activityPage: activityPage)
                 }
             }
             .containerShape(RoundedRectangle(cornerRadius: radius))
@@ -133,6 +136,7 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
         case .info: return [.info, .infoGlass, .infoCrystal]
         }
     }
+    var designCount: Int { self == .classic ? variants.count * 4 : variants.count }
     var representative: WidgetPreviewKind { variants[0] }
     var name: String { representative.name }
     var isMedium: Bool { representative.isMedium }
@@ -141,9 +145,8 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
 @MainActor struct GrimoireWidgetsPage: View {
     @Environment(\.colorScheme) private var scheme
     private var background: Color { Color(white: scheme == .dark ? 0.07 : 0.96) }
-    private var surface: Color { scheme == .dark ? Color(white: 0.14) : .white }
-    private var editorialInk: Color { scheme == .dark ? Color(white: 0.07) : .white }
-    private var editorialBackground: Color { Color(white: scheme == .dark ? 0.90 : 0.08) }
+    private var editorialInk: Color { scheme == .dark ? .white : Color(white: 0.07) }
+    private var editorialBackground: Color { .clear }
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -201,7 +204,7 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
                                 variantsPage(family)
                             } label: {
                                 editorial(family.name + ".", subtitle: medium ? "COLECCIÓN MEDIUM" : "COLECCIÓN SMALL",
-                                          count: family.variants.count) { width, height in
+                                          count: family.designCount) { width, height in
                                     WidgetCatalogPreview(kind: family.representative)
                                         .frame(width: width, height: height)
                                 }.frame(width: geometry.size.width)
@@ -219,23 +222,52 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
                 HStack {
                     Text("Variantes").font(.headline)
                     Spacer()
-                    Text(String(format: "%02d diseños", family.variants.count)).font(.caption).foregroundStyle(.secondary)
+                    Text(String(format: "%02d diseños", family.designCount)).font(.caption).foregroundStyle(.secondary)
                 }
-                ForEach(family.variants) { kind in card(kind) }
+                ForEach(family.variants) { kind in
+                    if family == .classic {
+                        ForEach([SmallDesign.glass, .clear, .animated, .album], id: \.rawValue) { design in
+                            card(kind, design: design)
+                        }
+                    } else {
+                        card(kind)
+                    }
+                }
             }.padding(20)
         }.background(background).navigationBarTitleDisplayMode(.inline)
     }
-    private func card(_ kind: WidgetPreviewKind) -> some View {
+    private func designName(_ design: SmallDesign) -> String {
+        switch design {
+        case .glass: return "Pronóstico"
+        case .clear: return "Fecha y clima"
+        case .animated: return "Actividad"
+        case .album: return "Álbum"
+        }
+    }
+    private func card(_ kind: WidgetPreviewKind, design: SmallDesign? = nil) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            WidgetCatalogPreview(kind: kind)
-                .frame(maxWidth: kind.isMedium ? .infinity : 172)
-                .frame(maxWidth: .infinity)
-            Text(kind.name).font(.system(size: 18, weight: .semibold))
-            if kind == .classic || kind == .classicClear || kind == .classicCrystal {
-                Text("4 diseños editables").font(.caption).foregroundStyle(.secondary)
+            if let design, design == .animated {
+                ForEach(Small21Page.allCases, id: \.rawValue) { page in
+                    WidgetCatalogPreview(kind: kind, design: design, activityPage: page)
+                        .frame(maxWidth: 172).frame(maxWidth: .infinity)
+                }
+            } else if kind == .panorama || kind == .panoramaClear || kind == .panoramaCrystal {
+                ForEach([Page.home, .calendar, .weather], id: \.rawValue) { page in
+                    WidgetCatalogPreview(kind: kind, page: page)
+                        .frame(maxWidth: .infinity)
+                }
+            } else if let design {
+                WidgetCatalogPreview(kind: kind, design: design)
+                    .frame(maxWidth: 172).frame(maxWidth: .infinity)
+            } else {
+                WidgetCatalogPreview(kind: kind)
+                    .frame(maxWidth: kind.isMedium ? .infinity : 172)
+                    .frame(maxWidth: .infinity)
             }
+            Text(kind.name + (design.map { " · " + designName($0) } ?? ""))
+                .font(.system(size: 18, weight: .semibold)).foregroundStyle(editorialInk)
         }.frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16).background(surface, in: RoundedRectangle(cornerRadius: 21))
+        .padding(16)
         .accessibilityElement(children: .combine)
     }
 }

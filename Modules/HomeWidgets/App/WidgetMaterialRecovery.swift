@@ -21,9 +21,9 @@ import os
         GWReloadOwnDescriptors(-1) { message in
             Task { @MainActor in
                 Self.log.notice("Descriptor reload: \(message, privacy: .public)")
-                // Request only the three affected variants' timelines, including
+                // Request only the two affected families' timelines, including
                 // the timeout/unsupported case. Leave Hello and controls alone.
-                for kind in [WidgetPreviewKind.albumGlass, .albumGlassOval, .infoGlass] {
+                for kind in [WidgetPreviewKind.classic, .panorama] {
                     WidgetCenter.shared.reloadTimelines(ofKind: kind.rawValue)
                 }
             }

@@ -137,8 +137,8 @@ int main(void){@autoreleasepool{
     GWTestDescriptor *other=descriptor(GWTestDescriptor.class,@"OtherWidget");
     GWTestDescriptor *control=descriptor(GWTestControl.class,@"GrimoireWidget");
     GWTestResult *original=result(@[own,other],@[control]);
-    check(GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,0)==original,@"system returns identical result");
-    check(GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,99)==original,@"unknown mode returns identical result");
+    check(((GWTestDescriptor *)((GWTestResult *)GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,0)).widgetDescriptors[0]).preferredBackgroundStyle==2,@"classic fixed native glass");
+    check(((GWTestDescriptor *)((GWTestResult *)GWTestPatchMode(original,GWTestResult.class,GWTestDescriptor.class,GWTestControl.class,99)).widgetDescriptors[0]).preferredBackgroundStyle==2,@"classic independent of retired selection");
     GWTestDescriptor *album=descriptor(GWTestDescriptor.class,@"GrimoireWidgetAlbum");
     GWTestDescriptor *native=descriptor(GWTestDescriptor.class,@"GrimoireWidgetNative");
     GWTestDescriptor *glassAlbum=descriptor(GWTestDescriptor.class,@"GrimoireWidgetAlbumGlass");
@@ -155,7 +155,7 @@ int main(void){@autoreleasepool{
         GWTestDescriptor *n=styled.widgetDescriptors[2];
         check(a.transparent && a.backgroundRemovable && a.preferredBackgroundStyle==1,@"album fixed clear in all modes");
         check(n.transparent && n.backgroundRemovable && n.preferredBackgroundStyle==1,@"native fixed clear in all modes");
-        check(old.preferredBackgroundStyle==(mode==0?0:1),@"original appearance selection retained");
+        check(old.preferredBackgroundStyle==2,@"classic fixed native glass");
         check(!((GWTestDescriptor *)styled.widgetDescriptors[3]).transparent,@"foreign unchanged");
         GWTestDescriptor *ga=styled.widgetDescriptors[4];
         check(ga.transparent && ga.backgroundRemovable && ga.supportsVibrantContent && ga.preferredBackgroundStyle==2,@"glass album uses native material regardless of global selection");
@@ -165,7 +165,7 @@ int main(void){@autoreleasepool{
             check(!((GWTestDescriptor *)mixed.widgetDescriptors[i]).transparent,@"new input descriptors unchanged");
         }
         GWTestDescriptor *md=styled.widgetDescriptors[8];
-        check(md.preferredBackgroundStyle==(mode==0?0:1),@"Medium uses same global appearance as Small");
+        check(md.preferredBackgroundStyle==2,@"panorama fixed native glass");
         GWTestDescriptor *cm=styled.widgetDescriptors[9];
         check(cm.transparent && cm.backgroundRemovable && cm.preferredBackgroundStyle==1,@"Crystal fixed Clear in every global mode");
         check(!crystal.transparent,@"Crystal input descriptor unchanged");

@@ -690,7 +690,7 @@ struct GrimoireWidget: Widget {
     init() { GWInstallGlassDescriptorHook() }
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "GrimoireWidget", intent: ClearConfiguration.self, provider: Provider()) { entry in
-            FamilyRoot(entry: entry)
+            FamilyRoot(entry: fixedSurfaceEntry(entry))
         }
         .configurationDisplayName("Clásico")
         .description("Cuatro diseños pequeños configurables, incluido Álbum.")
@@ -703,10 +703,10 @@ struct GrimoireWidget: Widget {
 private struct GrimoireMediumWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "GrimoireWidgetMedium", intent: ClearConfiguration.self, provider: Provider()) { entry in
-            FamilyRoot(entry: entry)
+            FamilyRoot(entry: fixedSurfaceEntry(entry))
         }
         .configurationDisplayName("Panorama")
-        .description("Medium original con apariencia global configurable.")
+        .description("Medium original con Liquid Glass nativo.")
         .supportedFamilies([.systemMedium])
         .contentMarginsDisabled()
         .containerBackgroundRemovable(true)
@@ -1053,12 +1053,8 @@ struct GrimoireWidgetsBundle: WidgetBundle {
 /// Uses the production widget views and bundled artwork, never its provider,
 /// permissions, network, persistent navigation, or live photo library.
 @MainActor enum ClassicWidgetPreview {
-    @ViewBuilder static func render(_ kind: WidgetPreviewKind) -> some View {
-        let sample = WidgetPreviewSample.now
-        let config = ClearConfiguration()
-        let original = Entry(date: sample, page: .home, weather: WidgetPreviewSample.weather,
-                             glass: WidgetPreviewSample.forecast, configuration: config,
-                             forceNativeClear: kind == .classicClear || kind == .panoramaClear || kind == .classicCrystal || kind == .panoramaCrystal)
+    @ViewBuilder static func render(_ kind: WidgetPreviewKind, design: SmallDesign = .glass, page: Page = .home, activityPage: Small21Page = .calendar) -> some View {
+        let original = previewEntry(design: design, page: page, activityPage: activityPage)
         switch kind {
         case .classic, .classicClear, .classicCrystal:
             FamilyRoot(entry: original, surface: kind == .classicCrystal ? .crystal : .original, previewFamily: .systemSmall)
@@ -1078,5 +1074,17 @@ struct GrimoireWidgetsBundle: WidgetBundle {
         default: Color.clear
         }
     }
+    private static func previewEntry(design: SmallDesign, page: Page, activityPage: Small21Page) -> Entry {
+        var config = ClearConfiguration()
+        config.design = design
+        var entry = Entry(date: WidgetPreviewSample.now, page: page, weather: WidgetPreviewSample.weather,
+                          glass: WidgetPreviewSample.forecast, configuration: config,
+                          smallPage: activityPage, battery: 76,
+                          activity: ActivityReading(source: "Vista previa", steps: 6250, activeKcal: 290, fetchedAt: WidgetPreviewSample.now), todayLow: 18,
+                          forceNativeClear: true)
+        entry.albumPhoto = WidgetPreviewSample.photo
+        return entry
+    }
+
 }
 #endif
