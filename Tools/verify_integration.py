@@ -41,8 +41,8 @@ def check_source():
     assert "Emparejamiento conservado" in read("App/GrimoireSigningSetup.swift")
     assert "requestAuthorization" not in read("Modules/HomeWidgets/App/GrimoireWidgetsPage.swift")
     assert "ShortcutBridge.receiptReport()" in read("App/GrimoireDiagnosticView.swift")
-    assert "BRAND_SHA256" in read("Tools/package_grimoire.py")
-    assert "notification_hashes" in read("Tools/package_grimoire.py")
+    assert "INVENTORY_SHA256" in read("Tools/approved_artwork.py")
+    assert "LEGACY_CATALOG_SHA256" in read("Tools/approved_artwork.py")
     assert "response.result.profilesVerified == true" in read("App/GrimoireSigning.swift")
     assert '"profilesVerified":true' in read("Signing/lib.rs")
     assert '"profilesVerified":false' in read("Signing/lib.rs")
@@ -91,7 +91,10 @@ def check_source():
     assert "struct SelectWidgetAppearance:" not in read("Modules/HomeWidgets/Widget/WidgetAppearancePreference.swift")
     assert "LegacyManualPDF" not in read("App/GrimoireManualView.swift")
     assert "GrimoireImportAppleWeatherIntent" in read("Modules/HomeWidgets/App/AppleWeatherIntent.swift")
-    assert "ui-widget_catalog-" in read("Tools/ui_icons.py")
+    assert (ROOT / "App/ui-widget_catalog-black.png").is_file()
+    assert (ROOT / "App/ui-widget_catalog-white.png").is_file()
+    assert "LegacyArtwork.bundle" in project
+    assert "WidgetArtwork.catalogBundle" in classic
     subprocess.run(["python3",str(ROOT/"Modules/HomeWidgets/Tools/audit_widget_catalog.py")],check=True)
     print("Source catalogs and integration contracts verified.")
 def check_bundle(app):
