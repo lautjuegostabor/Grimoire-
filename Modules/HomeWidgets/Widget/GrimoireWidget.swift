@@ -128,7 +128,7 @@ struct ClearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
-    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
+    @Parameter(title: "Abrir álbum en Fotos", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde exterior", default: .ninety) var albumOuterOpacity: AlbumOpacity
@@ -748,7 +748,7 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
-    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
+    @Parameter(title: "Abrir álbum en Fotos", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde exterior", default: .ninety) var albumOuterOpacity: AlbumOpacity
@@ -833,7 +833,7 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
-    @Parameter(title: "Abrir foto exacta", default: true) var albumOpenPhoto: Bool
+    @Parameter(title: "Abrir álbum en Fotos", default: true) var albumOpenPhoto: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
     @Parameter(title: "Opacidad de foto", default: .ninetyFive) var albumOpacity: AlbumOpacity
     @Parameter(title: "Opacidad del borde interior", default: .full) var albumInnerOpacity: AlbumOpacity

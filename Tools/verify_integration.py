@@ -47,7 +47,12 @@ def check_source():
     assert '"profilesVerified":true' in read("Signing/lib.rs")
     assert '"profilesVerified":false' in read("Signing/lib.rs")
     assert 'if setting == "renovar_firma"' in read("Shared/ConnectivityIntent.swift")
-    assert 'SigningCycleIndicator.finish(requestID.lowercased())' in read("Shared/ConnectivityIntent.swift")
+    bridge=read("Shared/ConnectivityIntent.swift")
+    assert 'guard vpnDisconnected else' in bridge
+    assert 'guard SigningCycleIndicator.finish(token)' in bridge
+    assert 'guard !ConnectivityBridge.isRenewal(setting)' in bridge
+    assert 'SigningCycleIndicator.needsRecovery(delivered)' in control
+    assert 'GrimoireCompleteRenewalIntent' in bridge
     assert 'SigningCycleIndicator.active(delivered)' in control
     assert 'guard success else { throw RenewalIntentError(message) }' not in intent
     widget_page=read("Modules/HomeWidgets/App/GrimoireWidgetsPage.swift")
@@ -69,7 +74,7 @@ def check_source():
     assert "widget.catalog" in read("App/GrimoireApp.swift")
     classic=read("Modules/HomeWidgets/Widget/GrimoireWidget.swift")
     album=read("Modules/HomeWidgets/Widget/AlbumSmallView.swift")
-    viewer=read("Modules/HomeWidgets/App/GrimoireAlbumViewer.swift")
+    assert not (ROOT/"Modules/HomeWidgets/App/GrimoireAlbumViewer.swift").exists()
     assert "FamilyRoot(entry: fixedSurfaceEntry(entry))" in classic
     assert 'requested == GWAppearanceBlur ? GWAppearanceClear' not in read("Modules/HomeWidgets/Widget/GlassDescriptorHook.m")
     assert "variants.count * 4" in widget_page
@@ -80,8 +85,10 @@ def check_source():
     assert "future.albumPhotoID = loaded == nil ? previousID : selected?.assetID" in classic
     assert "if clockOval && showClock" in album and "if showWeather && weather.current != nil" in album
     assert ".widgetURL(photoURL)" in album
-    assert "options.isNetworkAccessAllowed = false" in viewer
-    assert "result.index(of: selected)" in viewer
+    assert 'components.scheme = "photos-navigation"' in album
+    assert 'URLQueryItem(name: "uuid"' in album
+    assert 'UIApplication.shared.open(destination' in read("App/GrimoireApp.swift")
+    assert 'GrimoireAlbumViewer' not in read("App/GrimoireApp.swift")
     assert 'CFBundleURLSchemes: [grimoire]' in project
     assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
     assert 'Image(enabled ? (spec.on ?? spec.off) : spec.off)' in control

@@ -93,11 +93,13 @@ struct GrimoireNativeToggleIntent: SetValueIntent {
             // A renewal is one transaction, not an on/off VPN switch.
             // A second tap while it is active must not disconnect the tunnel.
             let delivered = await UNUserNotificationCenter.current().deliveredNotifications()
-            if SigningCycleIndicator.active(delivered) {
+            let active = SigningCycleIndicator.active(delivered)
+            if active && !SigningCycleIndicator.needsRecovery(delivered) {
                 ControlCenter.shared.reloadControls(ofKind: spec.kind)
                 return .result()
             }
-            try await ConnectivityBridge.send(spec.request(true)) {
+            // After the bounded renewal window, a tap retries VPN cleanup only.
+            try await ConnectivityBridge.send(spec.request(!active)) {
                 ControlCenter.shared.reloadControls(ofKind: spec.kind)
             }
             return .result()

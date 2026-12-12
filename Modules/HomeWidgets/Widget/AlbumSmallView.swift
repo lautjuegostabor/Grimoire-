@@ -21,6 +21,27 @@ enum AlbumPhotoRoute {
         components.queryItems = [URLQueryItem(name: "collection", value: albumID), URLQueryItem(name: "photo", value: assetID)]
         return components.url
     }
+    // Photos' undocumented native album route. UUID routing for custom albums
+    // still requires verification on the target iOS; an accepted URL is not
+    // proof that Photos selected that collection.
+    static func nativeAlbumURL(albumID: String) -> URL? {
+        guard AlbumLibrary.authorized,
+              let collection = PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: [albumID], options: nil).firstObject else { return nil }
+        var components = URLComponents()
+        components.scheme = "photos-navigation"
+        components.host = "album"
+        switch collection.assetCollectionSubtype {
+        case .smartAlbumFavorites:
+            components.queryItems = [URLQueryItem(name: "name", value: "favorites")]
+        case .smartAlbumUserLibrary:
+            components.queryItems = [URLQueryItem(name: "name", value: "photo-library")]
+        default:
+            guard let first = collection.localIdentifier.split(separator: "/").first,
+                  let uuid = UUID(uuidString: String(first)) else { return nil }
+            components.queryItems = [URLQueryItem(name: "uuid", value: uuid.uuidString)]
+        }
+        return components.url
+    }
     static func identifiers(_ url: URL) -> (album: String, asset: String)? {
         guard url.scheme == "grimoire", url.host == "album",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
@@ -237,7 +258,7 @@ struct AlbumSmallView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityHint(label == "Abrir Fotos" && photoURL != nil ? "Ver la foto del álbum" : (shortcut == nil ? "Elegí la aplicación en Editar widget" : "Abrir aplicación configurada"))
+        .accessibilityHint(label == "Abrir Fotos" && photoURL != nil ? "Abrir el álbum en Fotos" : (shortcut == nil ? "Elegí la aplicación en Editar widget" : "Abrir aplicación configurada"))
     }
 
     private func artwork(_ s: CGFloat) -> some View {

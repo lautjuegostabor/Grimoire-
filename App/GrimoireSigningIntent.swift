@@ -15,7 +15,9 @@ struct RenewGrimoireSigningIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
         guard Bundle.main.bundleURL.pathExtension == "app" else {
-            throw RenewalIntentError("La firma debe ejecutarse en Grimoire.")
+            let message = "La firma debe ejecutarse en Grimoire."
+            await RenewalResultNotification.publish(success: false, message: message)
+            return .result(value: message)
         }
         let signing = GrimoireSigning.shared
         // A duplicate tap must not overwrite the result of the ongoing run.

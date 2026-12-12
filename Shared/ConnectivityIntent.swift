@@ -43,9 +43,7 @@ struct GrimoireCompleteControlIntent: AppIntent {
         let kinds = ControlSpec.kinds(for: setting)
         guard !kinds.isEmpty else { throw BridgeError.invalidSetting }
         guard UUID(uuidString: requestID) != nil else { throw BridgeError.invalidIdentifier }
-        if setting == "renovar_firma" || setting == "renovar_firma_off" {
-            SigningCycleIndicator.finish(requestID.lowercased())
-        }
+        guard !ConnectivityBridge.isRenewal(setting) else { throw BridgeError.renewalNeedsVPNConfirmation }
         ConnectivityBridge.acknowledge(requestID.lowercased())
         let identifier = "grimoire." + requestID.lowercased()
         let center = UNUserNotificationCenter.current()
@@ -53,6 +51,33 @@ struct GrimoireCompleteControlIntent: AppIntent {
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
         ActionCompletionSignal.post(requestID)
         for kind in kinds { ControlCenter.shared.reloadControls(ofKind: kind) }
+        return .result()
+    }
+}
+
+// Separate from generic acknowledgements: the shortcut checks the selected VPN
+// using Get Current VPN after disconnecting it, then passes the verified result.
+struct GrimoireCompleteRenewalIntent: AppIntent {
+    static let title: LocalizedStringResource = "Finalizar renovación Grimoire"
+    static let description = IntentDescription("Finaliza únicamente después de comprobar que LocalDevVPN está desconectada.")
+    static var openAppWhenRun: Bool = false
+    @Parameter(title: "Identificador (subtítulo)") var requestID: String
+    @Parameter(title: "LocalDevVPN desconectada", default: false) var vpnDisconnected: Bool
+    static var parameterSummary: some ParameterSummary {
+        Summary("Finalizar renovación \(\.$requestID) con VPN desconectada: \(\.$vpnDisconnected)")
+    }
+    @MainActor func perform() async throws -> some IntentResult {
+        guard UUID(uuidString: requestID) != nil else { throw BridgeError.invalidIdentifier }
+        guard vpnDisconnected else { throw BridgeError.renewalNeedsVPNConfirmation }
+        let token = requestID.lowercased()
+        guard SigningCycleIndicator.finish(token) else { throw BridgeError.invalidIdentifier }
+        ConnectivityBridge.acknowledge(token)
+        let identifier = "grimoire." + token
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
+        ActionCompletionSignal.post(token)
+        ControlCenter.shared.reloadControls(ofKind: ControlSpec.spec("renovar_firma").kind)
         return .result()
     }
 }
@@ -184,6 +209,9 @@ struct GrimoireSetChargingIntent: AppIntent {
 
 enum ConnectivityBridge {
     static let staleAge: TimeInterval = 60
+    static func isRenewal(_ setting: String) -> Bool {
+        setting == "renovar_firma" || setting == "renovar_firma_off"
+    }
     @MainActor private static var acknowledgements: [String: Date] = [:]
     @MainActor static func acknowledge(_ token: String) {
         acknowledgements = acknowledgements.filter { Date().timeIntervalSince($0.value) < staleAge }
@@ -196,8 +224,17 @@ enum ConnectivityBridge {
         guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { throw BridgeError.permission }
         let token = UUID().uuidString.lowercased()
         let signingRequest = setting == "renovar_firma" || setting == "renovar_firma_off"
-        if signingRequest, SigningCycleIndicator.active(await center.deliveredNotifications()) { return }
-        if signingRequest { SigningCycleIndicator.begin(token) }
+        if signingRequest {
+            let delivered = await center.deliveredNotifications()
+            if setting == "renovar_firma_off" {
+                guard SigningCycleIndicator.needsRecovery(delivered) else { return }
+            } else {
+                guard !SigningCycleIndicator.active(delivered) else { return }
+            }
+            SigningCycleIndicator.begin(token)
+            // Refresh as soon as the transaction is reserved, not after delivery.
+            onScheduled?()
+        }
         // Register before dispatch: even a very fast completion is observable.
         // If Darwin registration is denied, the original cleanup path remains.
         let ackToken = ActionCompletionSignal.register(token)
@@ -212,10 +249,13 @@ enum ConnectivityBridge {
         do {
             try await center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
         } catch {
-            if signingRequest { SigningCycleIndicator.finish(token) }
+            if signingRequest {
+                if setting == "renovar_firma" { _ = SigningCycleIndicator.finish(token) }
+                ControlCenter.shared.reloadControls(ofKind: ControlSpec.spec("renovar_firma").kind)
+            }
             throw error
         }
-        onScheduled?()
+        if !signingRequest { onScheduled?() }
         // Keep QR dispatch immediate, but do not abandon its request
         // without the same bounded cleanup used by other actions.
         // The notification is already scheduled before any wait.
@@ -269,7 +309,8 @@ enum ConnectivityBridge {
     }
     @MainActor static func removeStaleRequests(_ delivered: [UNNotification]) {
         let expired = delivered.filter {
-            isActionRequest($0.request) && Date().timeIntervalSince($0.date) > (["renovar_firma", "renovar_firma_off"].contains($0.request.content.body) ? SigningCycleIndicator.maxAge : staleAge)
+            isActionRequest($0.request) && !isRenewal($0.request.content.body) &&
+            Date().timeIntervalSince($0.date) > staleAge
         }.map { $0.request.identifier }
         if !expired.isEmpty {
             UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: expired)
@@ -278,18 +319,19 @@ enum ConnectivityBridge {
     @MainActor static func clearDeliveredRequests() async {
         let center = UNUserNotificationCenter.current()
         let ids = await center.deliveredNotifications().filter {
-            isActionRequest($0.request)
+            isActionRequest($0.request) && !isRenewal($0.request.content.body)
         }.map { $0.request.identifier }
         if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
     }
 }
 
 enum BridgeError: LocalizedError {
-    case invalidSetting, invalidIdentifier, permission, unsupportedRecording
+    case invalidSetting, invalidIdentifier, permission, unsupportedRecording, renewalNeedsVPNConfirmation
     var errorDescription: String? {
         switch self {
         case .invalidSetting: return "Ajuste desconocido."
         case .invalidIdentifier: return "El identificador debe ser el subtítulo de la notificación."
+        case .renewalNeedsVPNConfirmation: return "Desconectá LocalDevVPN, comprobá su estado en Atajos y ejecutá Finalizar renovación Grimoire."
         case .permission: return "Abrí Grimoire y autorizá las notificaciones."
         case .unsupportedRecording: return "Usá el control original de iOS. No hay una acción de grabación del sistema verificada en Atajos."
         }
