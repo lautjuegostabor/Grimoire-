@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private, fail-closed assembly of the unsigned Grimoire 1.0 IPA.
+"""Private, fail-closed assembly of the unsigned Grimoire 1.1.0 IPA.
 Only artwork/resources are transferred from the two approved prior IPAs.
 Run locally: never commit the originals or the resulting IPA to Git.
 """
@@ -33,7 +33,7 @@ HEADER_FILES = ("brand-frieren.png", "header-home.jpg", "header-controls.jpg",
                 "header-grimoire.jpg", "header-help.jpg", "header-signature-crop.jpg")
 ICONS = ("GrimoireNotificationIcon.png", "GrimoireNotificationIcon@2x.png", "GrimoireNotificationIcon@3x.png")
 BRAND_SHA256 = "e111834b6cb139cabcf3c93a75168be602f9ff6374070613f4101b0e82e019a5"
-LAUNCHER_SHA256 = "33a72d9a002f8c398089e1a32ea564c23402166bf06333ef52426fbd37bc60e2"
+LAUNCHER_SHA256 = "0202980da9d7fdc80fbfa23fc49780552e80e2e35209453cc5153d515dcaa502"
 WIDGET_HEADER_SHA256 = "394b001340300a57deb707f5e48b030ff315a9ece91e887d967e9a7166918dea"
 def require(ok, msg):
     if not ok: raise ValueError(msg)
@@ -82,9 +82,9 @@ def assemble(candidate, grimoire, widgets, launcher, header, output):
         version(g, OLD_CTRL, "com.grimoire.app.controls", "1.0.0", "51")
         version(w, OLD_WAPP, "com.clearwidget.app", "0.5.43", "49")
         version(w, OLD_WID, "com.clearwidget.app.widget", "0.5.43", "49")
-        version(c, APP, "com.grimoire.app", "1.0.0", "51")
-        version(c, CTRL, "com.grimoire.app.controls", "1.0.0", "51")
-        version(c, WID, "com.grimoire.app.widgets", "1.0.0", "51")
+        version(c, APP, "com.grimoire.app", "1.1.0", "52")
+        version(c, CTRL, "com.grimoire.app.controls", "1.1.0", "52")
+        version(c, WID, "com.grimoire.app.widgets", "1.1.0", "52")
         require(not any("embedded.mobileprovision" in n or "_CodeSignature/" in n
                         for n in c.namelist()), "Candidate must be unsigned")
         replacements = {}

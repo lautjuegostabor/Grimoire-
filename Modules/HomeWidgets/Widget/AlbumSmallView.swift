@@ -204,18 +204,19 @@ struct AlbumSmallView: View {
         }
         .foregroundStyle(.white)
         .containerBackground(for: .widget) { Color.clear }
+        #if !GRIMOIRE_HOST
+        .widgetURL(photoURL)
+        #endif
     }
 
     @ViewBuilder
     private func action<V: View>(_ shortcut: SystemShortcut?, label: String,
                                  @ViewBuilder content: () -> V) -> some View {
         Group {
-            if label == "Abrir Fotos", let photoURL {
-                #if GRIMOIRE_HOST
+            if label == "Abrir Fotos", photoURL != nil {
+                // The small widget's root URL handles this zone; only clock
+                // and weather keep their own interactive AppIntent buttons.
                 content().contentShape(.interaction, Rectangle())
-                #else
-                Link(destination: photoURL) { content().contentShape(.interaction, Rectangle()) }
-                #endif
             } else if let shortcut {
                 #if GRIMOIRE_HOST
                 content().contentShape(.interaction, Rectangle())

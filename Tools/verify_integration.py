@@ -67,6 +67,23 @@ def check_source():
     labels=dict(re.findall(r'case \.(\w+): return "([^"]+)"',widget_page))
     assert {v:labels[k] for k,v in kinds.items()}==names
     assert "widget.catalog" in read("App/GrimoireApp.swift")
+    classic=read("Modules/HomeWidgets/Widget/GrimoireWidget.swift")
+    album=read("Modules/HomeWidgets/Widget/AlbumSmallView.swift")
+    viewer=read("Modules/HomeWidgets/App/GrimoireAlbumViewer.swift")
+    assert "FamilyRoot(entry: fixedSurfaceEntry(entry))" in classic
+    assert 'requested == GWAppearanceBlur ? GWAppearanceClear' not in read("Modules/HomeWidgets/Widget/GlassDescriptorHook.m")
+    assert "variants.count * 4" in widget_page
+    assert "ForEach([SmallDesign.glass, .clear, .animated, .album]" in widget_page
+    for name in ("albumShowClock","albumShowWeather","albumOpenPhoto"):
+        assert classic.count("var "+name+": Bool")==3
+        assert classic.count("c."+name+" = "+name)==2
+    assert "future.albumPhotoID = loaded == nil ? previousID : selected?.assetID" in classic
+    assert "if clockOval && showClock" in album and "if showWeather && weather.current != nil" in album
+    assert ".widgetURL(photoURL)" in album
+    assert "options.isNetworkAccessAllowed = false" in viewer
+    assert "result.index(of: selected)" in viewer
+    assert 'CFBundleURLSchemes: [grimoire]' in project
+    assert 'Image("cc_renew_signing_button")' in control
     for base in ("App","Shared","Widget","Modules/HomeWidgets/App","Modules/HomeWidgets/Widget"):
         for path in (ROOT/base).rglob("*.swift"):
             assert not re.search(r"clearwidget|clearsign|clearcontrol",path.read_text(),re.I), path
@@ -85,7 +102,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.0.0" and info["CFBundleVersion"]=="51"
+        assert info["CFBundleShortVersionString"]=="1.1.0" and info["CFBundleVersion"]=="52"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
@@ -93,6 +110,7 @@ def check_bundle(app):
             assert info["CFBundleDisplayName"]=="Grimoire"
         else:
             assert info["CFBundleDisplayName"]=="\u2800"
+            assert any("grimoire" in x.get("CFBundleURLSchemes",[]) for x in info.get("CFBundleURLTypes",[]))
     print("Three unsigned bundle identities and executable inventory verified.")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--bundle",type=pathlib.Path);args=p.parse_args()

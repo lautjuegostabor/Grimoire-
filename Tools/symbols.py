@@ -123,6 +123,21 @@ def make_anchored(name,spec,scale):
             if 'class' in node.attrib:
                 node.set('class',update_hierarchy(node.get('class')))
         print(name,'explicit hierarchy',layer_levels,'monochrome lens cutout',eye_index)
+    if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small'):
+        levels={}
+        for color,level in (('#666666','primary'),('#ffffff','secondary')):
+            hits=[m.group(1) for m in matches if color in m.group(2).lower()]
+            assert len(hits)==1,(name,color,hits)
+            levels[hits[0]]=level
+        assert len(levels)==2
+        def shield_hierarchy(value):
+            return re.sub(r'hierarchical-(\d+):(?:primary|secondary|tertiary)',lambda m:'hierarchical-'+m.group(1)+':'+levels.get(m.group(1),m.group(0).split(':')[-1]),value)
+        for node in tree.iter():
+            if node.tag.endswith('style') and node.text:
+                node.text=shield_hierarchy(node.text)
+            if 'class' in node.attrib:
+                node.set('class',shield_hierarchy(node.get('class')))
+        print(name,'explicit shield hierarchy',levels)
     anchor_nodes=0
     for node in tree.iter():
         classes=node.attrib.get('class','').split()
