@@ -92,6 +92,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.grimoire.app.controls
+        COMPRESS_PNG_FILES: 'NO'
+        STRIP_PNG_TEXT: 'NO'
         APPLICATION_EXTENSION_API_ONLY: 'YES'
         SKIP_INSTALL: 'YES'
         TARGETED_DEVICE_FAMILY: '1'
@@ -115,10 +117,16 @@ targets:
     platform: iOS
     sources:
       - path: Modules/HomeWidgets/Widget
+        excludes: [LegacyArtwork.bundle]
+      - path: Modules/HomeWidgets/Widget/LegacyArtwork.bundle
+        type: folder
+        buildPhase: resources
       - path: Modules/HomeWidgets/App/AppleWeatherIntent.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.grimoire.app.widgets
+        COMPRESS_PNG_FILES: 'NO'
+        STRIP_PNG_TEXT: 'NO'
         APPLICATION_EXTENSION_API_ONLY: 'YES'
         SKIP_INSTALL: 'YES'
         TARGETED_DEVICE_FAMILY: '1'
