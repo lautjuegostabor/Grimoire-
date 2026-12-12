@@ -186,7 +186,7 @@ struct ClearSmall21View: View {
             }
             .frame(width: 1600*s,height: height*s)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: page)
-            Image("Small21Navigator" + suffix, bundle: WidgetArtwork.bundle).resizable().widgetAccentedRenderingMode(.fullColor)
+            Image("Small21Navigator" + suffix, bundle: WidgetArtwork.catalogBundle).resizable().widgetAccentedRenderingMode(.fullColor)
                 .frame(width: 1600*s,height: height*s).accessibilityHidden(true)
         }.frame(width: 1600*s,height: height*s)
     }
