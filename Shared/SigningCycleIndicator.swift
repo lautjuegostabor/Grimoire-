@@ -11,6 +11,7 @@ import WidgetKit
 
 @MainActor enum SigningCycleIndicator {
     nonisolated static let maxAge: TimeInterval = 300
+    private static let localKey = "grimoire.signing.indicator.local.v2"
     private static let channel: Int32 = {
         let bundle = Bundle.main.bundleURL
         let host = bundle.pathExtension == "appex" ? Bundle(url: bundle.deletingLastPathComponent().deletingLastPathComponent()) : Bundle.main
@@ -26,10 +27,32 @@ import WidgetKit
         var result: UInt64 = 0
         return channel >= 0 && indicatorGet(channel, &result) == 0 ? result : nil
     }
+    private static func local() -> UInt64 {
+        (UserDefaults.standard.object(forKey: localKey) as? NSNumber)?.uint64Value ?? 0
+    }
+    private static func store(_ value: UInt64) {
+        UserDefaults.standard.set(NSNumber(value: value), forKey: localKey)
+    }
+    private static func latest() -> UInt64 {
+        let saved = local()
+        guard let shared = raw(), shared != 0 else { return saved }
+        // For a matching cycle, a terminal state must win over a cached active state.
+        if (shared & ~UInt64(1)) == (saved & ~UInt64(1)) {
+            let value = shared & saved
+            store(value)
+            return value
+        }
+        if shared >> 32 >= saved >> 32 {
+            store(shared)
+            return shared
+        }
+        return saved
+    }
     static func active(_ delivered: [UNNotification]) -> Bool {
-        if let value = raw(), value != 0 {
+        let value = latest()
+        if value != 0 {
             let age = Date().timeIntervalSince1970 - Double(value >> 32)
-            return age >= -1 && age < maxAge && (value & 1) == 1
+            if age >= -1 && age < maxAge { return (value & 1) == 1 }
         }
         return delivered.contains {
             ConnectivityBridge.isActionRequest($0.request) &&
@@ -39,11 +62,14 @@ import WidgetKit
     }
     static func begin(_ id: String) {
         let value = (UInt64(Date().timeIntervalSince1970) << 32) | fingerprint(id) | 1
+        store(value)
         if channel >= 0 { _ = indicatorSet(channel, value) }
     }
     static func finish(_ id: String) {
-        if let value = raw(), value != 0, (value & 0xFFFFFFFE) == fingerprint(id) {
-            _ = indicatorSet(channel, value & ~UInt64(1))
-        }
+        let value = latest()
+        guard value != 0, (value & 0xFFFFFFFE) == fingerprint(id) else { return }
+        let completed = value & ~UInt64(1)
+        store(completed)
+        if channel >= 0 { _ = indicatorSet(channel, completed) }
     }
 }
