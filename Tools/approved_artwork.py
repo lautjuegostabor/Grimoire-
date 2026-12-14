@@ -177,7 +177,13 @@ def verify_bundle(pack, app):
         metadata = plistlib.loads((extension / "Info.plist").read_bytes())
         require(metadata["CFBundleIcons"]["CFBundlePrimaryIcon"]["CFBundleIconFiles"] == ["GrimoireNotificationIconV2"], "Wrong extension icon reference")
     require((widget / "LegacyArtwork.bundle/Info.plist").is_file(), "Missing legacy artwork bundle metadata")
-    require(not (widget / "Assets.car").exists(), "Unexpected root widget catalog")
+    # The new star is the only allowed asset in the extension's root catalog.
+    # The pinned legacy catalog remains unchanged in LegacyArtwork.bundle.
+    new_catalog = widget / "Assets.car"
+    require(new_catalog.is_file(), "Missing Calendar/Year vector catalog")
+    info = json.loads(subprocess.check_output(["xcrun", "assetutil", "--info", str(new_catalog)]))
+    names = {entry["Name"] for entry in info if entry.get("Name")}
+    require(names == {"CalendarYearStar"}, "Unexpected root widget catalog names: " + repr(names))
     print("Artwork verified in all three bundles; nothing was rewritten.")
 
 def main():

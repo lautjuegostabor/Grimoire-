@@ -71,6 +71,11 @@ def check_source():
     widget_sources="".join(read("Modules/HomeWidgets/Widget/"+p) for p in ("GrimoireWidget.swift","Medium04Widget.swift","SmallInfoWidget.swift","CalendarYearWidget.swift"))
     names=dict(re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"[\s\S]*?\.configurationDisplayName\("([^"]+)"\)',widget_sources))
     assert len(names)==22 and len(set(names.values()))==22
+    year=read("Modules/HomeWidgets/Widget/CalendarYearWidget.swift")
+    assert all(x in year for x in ('CalendarYearHeading.font','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
+    assert '0.065 + 0.87*fill' in year
+    assert 'CalendarYearStar' in read("Tools/stage_calendar_year_assets.py")
+    assert 'no substitute shipped' in read("Tools/stage_calendar_year_assets.py")
     kinds=dict(re.findall(r'case (\w+) = "(GrimoireWidget[^"]*)"',widget_page))
     labels=dict(re.findall(r'case \.(\w+): return "([^"]+)"',widget_page))
     assert {v:labels[k] for k,v in kinds.items()}==names

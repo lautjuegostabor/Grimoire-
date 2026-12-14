@@ -4,7 +4,7 @@ import EventKit
 actor HelloCalendarSource {
     static let shared = HelloCalendarSource()
     private let store = EKEventStore()
-    private var yearCache: (windowStart: Date, fetched: Date, value: CalendarYearReading)?
+    private var yearCache: (today: Date, fetched: Date, value: CalendarYearReading)?
     // Reuse the existing EventKit store without changing Hello's query.
     func readCalendarYear(at now: Date, useCached: Bool) -> CalendarYearReading {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
@@ -12,7 +12,7 @@ actor HelloCalendarSource {
             return .init(daysWithEvents: [], next: .permission)
         }
         let window = CalendarYearPolicy(at: now)
-        if useCached, let cached = yearCache, cached.windowStart == window.weekStart,
+        if useCached, let cached = yearCache, cached.today == window.today,
            (0...900).contains(now.timeIntervalSince(cached.fetched)) {
             return cached.value
         }
@@ -29,7 +29,7 @@ actor HelloCalendarSource {
             return .init(title: name.isEmpty ? "Evento" : name, start: start, allDay: item.isAllDay, end: end)
         }
         let result = window.reading(events: events, now: now)
-        yearCache = (window.weekStart, now, result)
+        yearCache = (window.today, now, result)
         return result
     }
 
