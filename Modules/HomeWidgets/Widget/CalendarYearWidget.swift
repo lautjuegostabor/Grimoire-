@@ -167,7 +167,6 @@ private enum CalendarYearHeading {
     private var policy: CalendarYearPolicy { CalendarYearPolicy(at: entry.date) }
     private let green = Color(red: 157/255, green: 204/255, blue: 173/255)
     private let violet = Color(red: 190/255, green: 166/255, blue: 238/255)
-    private var iconColor: Color { config.pastelIcons ? green : .white }
     private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }
     private var inner: Double { config.inner?.fraction ?? finish.defaultInner }
     private func format(_ date: Date, _ pattern: String) -> String {
@@ -179,9 +178,14 @@ private enum CalendarYearHeading {
         return f.string(from: date)
     }
     @ViewBuilder private func originalIcon(_ name: String) -> some View {
-        if let url = WidgetArtwork.bundle.url(forResource: name, withExtension: "png"),
+        let theme = config.pastelIcons ? "Grimoire" : "White"
+        let asset = name == "CalendarYearCalendar" ? "Hello\(theme)-SmallInfoCalendar" : "CalendarYear\(theme)Back"
+        plumpyImage(asset)
+    }
+    @ViewBuilder private func plumpyImage(_ asset: String) -> some View {
+        if let url = WidgetArtwork.bundle.url(forResource: asset, withExtension: "png"),
            let image = UIImage(contentsOfFile: url.path) {
-            Image(uiImage: image).renderingMode(.template).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit().foregroundStyle(iconColor)
+            Image(uiImage: image).renderingMode(.original).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
         } else { Color.clear }
     }
     @ViewBuilder private func action<V: View>(_ shortcut: SystemShortcut?, label: String, @ViewBuilder content: () -> V) -> some View {
@@ -313,12 +317,14 @@ private enum CalendarYearHeading {
     }
     private func star(_ month: Int, _ size: CGFloat) -> some View {
         let fill = policy.fraction(month: month)
-        let image = Image("CalendarYearStar", bundle: WidgetArtwork.bundle).renderingMode(.template).resizable().scaledToFit()
-        // The original vector's horizontal margins are accounted for, not filled as elapsed time.
-        let extent = fill == 0 ? 0 : fill == 1 ? 1 : 0.065 + 0.87*fill
+        let asset = config.pastelIcons ? "CalendarYearGrimoireStar" : "CalendarYearWhiteStar"
+        // Exact owner PNG bounds: x=6...89 of 96; preserve the Plumpy 35% unelapsed layer.
+        let extent = fill == 0 ? 0 : fill == 1 ? 1 : 0.0625 + 0.875*fill
         return ZStack(alignment: .leading) {
-            image.foregroundStyle(.white.opacity(0.20))
-            image.foregroundStyle(iconColor)
+            plumpyImage(asset).frame(width: size, height: size)
+                .opacity(89.0 / 255.0)
+                .mask(alignment: .trailing) { Rectangle().frame(width: size * CGFloat(1 - extent)) }
+            plumpyImage(asset).frame(width: size, height: size)
                 .mask(alignment: .leading) { Rectangle().frame(width: size * CGFloat(extent)) }
         }.frame(width: size, height: size)
             .accessibilityLabel("Mes \(month), \(Int(fill * 100)) por ciento")
