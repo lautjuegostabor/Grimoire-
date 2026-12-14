@@ -173,15 +173,17 @@ private enum CalendarYearHeading {
         static let side: CGFloat = 240
         static let center: CGFloat = 120
         static let headerY: CGFloat = 19.5
-        static let textInset: CGFloat = 27
+        static let textInset: CGFloat = 29
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
-        static let monthInkHeight: CGFloat = 16
-        static let monthInkWidth: CGFloat = 88
+        static let monthInkHeight: CGFloat = 15
+        static let monthInkWidth: CGFloat = 82.5
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
-        static let calendarIconX: CGFloat = 200
-        static let calendarIconY: CGFloat = 19.5
+        static let calendarIconX: CGFloat = 198
+        // The approved 96px PNG has alpha centroid y=41.4 vs center 47.5.
+        // At 21 design points, shift down 1.33 points for optical centering.
+        static let calendarIconY: CGFloat = 20.83
         static let iconX: CGFloat = 205
         static let footerY: CGFloat = 207
         static let starsWidth: CGFloat = 199
@@ -296,8 +298,8 @@ private enum CalendarYearHeading {
             }
             if config.language != .spanish {
                 inkHeading((config.language == .bilingual ? "- " : "") + "\(policy.month)月",
-                           width: config.language == .japanese ? 88 : 61,
-                           height: config.language == .japanese ? 16 : 11,
+                           width: config.language == .japanese ? Layout.monthInkWidth : 61,
+                           height: config.language == .japanese ? Layout.monthInkHeight : 11,
                            s: s, japanese: true)
             }
             Spacer(minLength: 0)
@@ -378,7 +380,7 @@ private enum CalendarYearHeading {
     private func calendarPage(_ s: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
             monthHeading(s).position(x: (Layout.textInset + 80)*s, y: Layout.headerY*s)
-            pageButton(true, icon: "CalendarYearCalendar", size: 22*s)
+            pageButton(true, icon: "CalendarYearCalendar", size: 21*s)
                 .position(x: Layout.calendarIconX*s, y: Layout.calendarIconY*s)
             action(config.calendar, label: "Abrir Calendario") { calendarGrid(s) }
                 .position(x: Layout.center*s, y: Layout.calendarY*s)
@@ -467,7 +469,7 @@ private enum CalendarYearHeading {
                 }
                 .frame(width: Layout.side*s, height: Layout.side*s)
                 .clipped()
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: entry.progress)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: entry.progress)
             }
             .frame(width: 240*s, height: 240*s)
             .foregroundStyle(.white)
