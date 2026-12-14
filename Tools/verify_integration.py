@@ -72,7 +72,7 @@ def check_source():
     names=dict(re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"[\s\S]*?\.configurationDisplayName\("([^"]+)"\)',widget_sources))
     assert len(names)==22 and len(set(names.values()))==22
     year=read("Modules/HomeWidgets/Widget/CalendarYearWidget.swift")
-    assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','transition(.blurReplace)','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
+    assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','AnyTransition.asymmetric','NavigationPressStyle','Layout.calendarIconX','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
     assert '0.0625 + 0.875*fill' in year
     assert 'Owner star identity mismatch' in read("Tools/stage_calendar_year_assets.py")
     assert 'Hello calendar differs from approved source' in read("Tools/stage_calendar_year_assets.py")
@@ -129,7 +129,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.4" and info["CFBundleVersion"]=="57"
+        assert info["CFBundleShortVersionString"]=="1.1.5" and info["CFBundleVersion"]=="58"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":

@@ -176,10 +176,12 @@ private enum CalendarYearHeading {
         static let textInset: CGFloat = 27
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
-        static let monthInkHeight: CGFloat = 19
-        static let monthInkWidth: CGFloat = 105
+        static let monthInkHeight: CGFloat = 16
+        static let monthInkWidth: CGFloat = 88
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
+        static let calendarIconX: CGFloat = 200
+        static let calendarIconY: CGFloat = 19.5
         static let iconX: CGFloat = 205
         static let footerY: CGFloat = 207
         static let starsWidth: CGFloat = 199
@@ -227,6 +229,15 @@ private enum CalendarYearHeading {
         }
         #endif
     }
+    private struct NavigationPressStyle: ButtonStyle {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.93 : 1)
+                .opacity(configuration.isPressed ? 0.70 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: configuration.isPressed)
+        }
+    }
     @ViewBuilder private func pageButton(_ showProgress: Bool, icon: String, size: CGFloat) -> some View {
         #if GRIMOIRE_HOST
         originalIcon(icon).frame(width: size, height: size)
@@ -235,18 +246,30 @@ private enum CalendarYearHeading {
             originalIcon(icon).frame(width: size, height: size)
                 .frame(width: size * 1.45, height: size * 1.45)
                 .contentShape(Rectangle())
-        }.buttonStyle(.plain)
+        }.buttonStyle(NavigationPressStyle())
             .accessibilityLabel(showProgress ? "Mostrar progreso del año" : "Volver al calendario")
         #endif
     }
     // Render the exact Macintosh font with measured glyph bounds. The ink itself
     // is centered vertically, with a hard maximum width and height.
-    private func inkHeading(_ text: String, width: CGFloat, height: CGFloat, s: CGFloat) -> some View {
+    private func inkHeading(_ text: String, width: CGFloat, height: CGFloat, s: CGFloat, japanese: Bool = false) -> some View {
         let font = CTFontCreateWithName((CalendarYearHeading.postScriptName ?? "HelveticaNeue-Bold") as CFString, 100, nil)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(
+        let attributes = NSMutableAttributedString(
             string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
-                                       NSAttributedString.Key(kCTForegroundColorAttributeName as String): UIColor.white.cgColor]
-        ) as CFAttributedString)
+                                       NSAttributedString.Key(kCTForegroundColorAttributeName as String): (japanese ? UIColor(red: 157/255, green: 204/255, blue: 173/255, alpha: 1) : UIColor.white).cgColor]
+        )
+        if japanese {
+            // The bundled Macintosh face includes digits, but not U+6708.
+            // Use a handwritten CJK face for that single character when available.
+            let range = (text as NSString).range(of: "月")
+            if range.location != NSNotFound {
+                let fallbackName = ["HannotateSC-W5", "HannotateTC-W5", "HiraginoSans-W4"]
+                    .first { UIFont(name: $0, size: 100) != nil } ?? "HiraginoSans-W4"
+                let fallback = CTFontCreateWithName(fallbackName as CFString, 88, nil)
+                attributes.addAttribute(NSAttributedString.Key(kCTFontAttributeName as String), value: fallback, range: range)
+            }
+        }
+        let line = CTLineCreateWithAttributedString(attributes as CFAttributedString)
         let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let valid = !ink.isNull && !ink.isEmpty && ink.width.isFinite && ink.height.isFinite
         let scale = valid ? min(width*s/ink.width, height*s/ink.height) : 0
@@ -272,10 +295,10 @@ private enum CalendarYearHeading {
                 inkHeading(month, width: Layout.monthInkWidth, height: Layout.monthInkHeight, s: s)
             }
             if config.language != .spanish {
-                Text((config.language == .bilingual ? "- " : "") + "\(policy.month)月")
-                    .font(.system(size: (config.language == .japanese ? 19 : 13)*s, weight: .bold, design: .rounded))
-                    .foregroundStyle(green)
-                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                inkHeading((config.language == .bilingual ? "- " : "") + "\(policy.month)月",
+                           width: config.language == .japanese ? 88 : 61,
+                           height: config.language == .japanese ? 16 : 11,
+                           s: s, japanese: true)
             }
             Spacer(minLength: 0)
         }.frame(width: 160*s, height: 39*s, alignment: .leading)
@@ -356,7 +379,7 @@ private enum CalendarYearHeading {
         ZStack(alignment: .topLeading) {
             monthHeading(s).position(x: (Layout.textInset + 80)*s, y: Layout.headerY*s)
             pageButton(true, icon: "CalendarYearCalendar", size: 22*s)
-                .position(x: Layout.iconX*s, y: Layout.headerY*s)
+                .position(x: Layout.calendarIconX*s, y: Layout.calendarIconY*s)
             action(config.calendar, label: "Abrir Calendario") { calendarGrid(s) }
                 .position(x: Layout.center*s, y: Layout.calendarY*s)
             action(config.event, label: "Abrir próximo evento") { eventCard(s) }
@@ -437,7 +460,10 @@ private enum CalendarYearHeading {
                 ZStack {
                     pageContent(s)
                         .id(entry.progress)
-                        .transition(.blurReplace)
+                        .transition(AnyTransition.asymmetric(
+                            insertion: .offset(x: 0, y: 8*s).combined(with: .opacity),
+                            removal: .offset(x: 0, y: -8*s).combined(with: .opacity)
+                        ))
                 }
                 .frame(width: Layout.side*s, height: Layout.side*s)
                 .clipped()
