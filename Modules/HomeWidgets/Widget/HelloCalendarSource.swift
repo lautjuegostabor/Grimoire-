@@ -4,6 +4,35 @@ import EventKit
 actor HelloCalendarSource {
     static let shared = HelloCalendarSource()
     private let store = EKEventStore()
+    private var yearCache: (windowStart: Date, fetched: Date, value: CalendarYearReading)?
+    // Reuse the existing EventKit store without changing Hello's query.
+    func readCalendarYear(at now: Date, useCached: Bool) -> CalendarYearReading {
+        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else {
+            yearCache = nil
+            return .init(daysWithEvents: [], next: .permission)
+        }
+        let window = CalendarYearPolicy(at: now)
+        if useCached, let cached = yearCache, cached.windowStart == window.weekStart,
+           (0...900).contains(now.timeIntervalSince(cached.fetched)) {
+            return cached.value
+        }
+        store.reset()
+        let calendars = store.calendars(for: .event)
+        guard !calendars.isEmpty else { return .empty }
+        guard let end = window.calendar.date(byAdding: .day, value: 60, to: window.today) else {
+            return .init(daysWithEvents: [], next: .unavailable)
+        }
+        let predicate = store.predicateForEvents(withStart: window.weekStart, end: end, calendars: calendars)
+        let events = store.events(matching: predicate).compactMap { item -> HelloCalendarEvent? in
+            guard item.status != .canceled, let start = item.startDate, let end = item.endDate else { return nil }
+            let name = (item.title ?? "").split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+            return .init(title: name.isEmpty ? "Evento" : name, start: start, allDay: item.isAllDay, end: end)
+        }
+        let result = window.reading(events: events, now: now)
+        yearCache = (window.weekStart, now, result)
+        return result
+    }
+
     func read(at now: Date) -> HelloEventReading {
         guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return .permission }
         store.reset()
