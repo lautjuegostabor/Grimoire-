@@ -185,7 +185,8 @@ private enum CalendarYearHeading {
         static let starsWidth: CGFloat = 199
         static let eventWidth: CGFloat = 202
         static let eventHeight: CGFloat = 46
-        static let eventY: CGFloat = 199
+        // Lift the event card: 16 points clear of the inner surface's bottom.
+        static let eventY: CGFloat = 193
         static let calendarY: CGFloat = 107
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
