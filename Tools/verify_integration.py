@@ -129,7 +129,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.2" and info["CFBundleVersion"]=="54"
+        assert info["CFBundleShortVersionString"]=="1.1.3" and info["CFBundleVersion"]=="55"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":

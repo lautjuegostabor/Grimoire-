@@ -167,6 +167,23 @@ private enum CalendarYearHeading {
     private var policy: CalendarYearPolicy { CalendarYearPolicy(at: entry.date) }
     private let green = Color(red: 157/255, green: 204/255, blue: 173/255)
     private let violet = Color(red: 190/255, green: 166/255, blue: 238/255)
+    // All coordinates are in the same 240-point design space. The header band
+    // ends at the unchanged inner surface's upper edge (y = 39).
+    private enum Layout {
+        static let side: CGFloat = 240
+        static let center: CGFloat = 120
+        static let headerY: CGFloat = 19.5
+        static let textInset: CGFloat = 27
+        static let contentWidth: CGFloat = 186
+        static let iconX: CGFloat = 205
+        static let footerY: CGFloat = 207
+        static let starsWidth: CGFloat = 199
+        static let eventWidth: CGFloat = 202
+        static let eventHeight: CGFloat = 46
+        static let eventY: CGFloat = 199
+        static let calendarY: CGFloat = 107
+    }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }
     private var inner: Double { config.inner?.fraction ?? finish.defaultInner }
     private func format(_ date: Date, _ pattern: String) -> String {
@@ -216,12 +233,28 @@ private enum CalendarYearHeading {
             .accessibilityLabel(showProgress ? "Mostrar progreso del año" : "Volver al calendario")
         #endif
     }
+    // Center the visible glyphs, not the nominal line box. Macintosh has
+    // notably different ascenders/descenders for different month names.
+    private func opticalY(_ text: String, font: UIFont?) -> CGFloat {
+        guard let font else { return 0 }
+        let line = CTLineCreateWithAttributedString(
+            NSAttributedString(string: text, attributes: [.font: font]) as CFAttributedString
+        )
+        let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        guard !ink.isNull, !ink.isEmpty else { return 0 }
+        return ink.midY - (font.ascender + font.descender) / 2
+    }
     private func monthHeading(_ s: CGFloat) -> some View {
+        let month = format(entry.date, "MMMM").lowercased()
+        let size = 26.35*s
+        let face = CalendarYearHeading.postScriptName.flatMap { UIFont(name: $0, size: size) }
+        return
         HStack(spacing: 4*s) {
             if config.language != .japanese {
-                Text(format(entry.date, "MMMM").lowercased())
-                    .font(CalendarYearHeading.font(31*s))
+                Text(month)
+                    .font(CalendarYearHeading.font(size))
                     .lineLimit(1).minimumScaleFactor(0.55)
+                    .offset(y: opticalY(month, font: face))
             }
             if config.language != .spanish {
                 Text((config.language == .bilingual ? "- " : "") + "\(policy.month)月")
@@ -230,7 +263,7 @@ private enum CalendarYearHeading {
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
             }
             Spacer(minLength: 0)
-        }.frame(width: 163*s, height: 35*s, alignment: .leading)
+        }.frame(width: 160*s, height: 39*s, alignment: .leading)
     }
     private func calendarGrid(_ s: CGFloat) -> some View {
         VStack(spacing: 5*s) {
@@ -249,7 +282,7 @@ private enum CalendarYearHeading {
                         let past = day < policy.today
                         VStack(spacing: 1*s) {
                             Text("\(policy.calendar.component(.day, from: day))")
-                                .font(InfoTypography.font(16*s))
+                                .font(InfoTypography.font(15.2*s))
                                 .foregroundStyle(.white.opacity(past ? 0.40 : 1))
                                 .frame(width: 25*s, height: 25*s)
                                 .background {
@@ -297,7 +330,7 @@ private enum CalendarYearHeading {
                 Text(eventTime).font(InfoTypography.font(11.5*s)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
             }
         }.padding(.horizontal, 10*s)
-            .frame(width: 212*s, height: 49*s)
+            .frame(width: Layout.eventWidth*s, height: Layout.eventHeight*s)
             .background {
                 RoundedRectangle(cornerRadius: 14*s, style: .continuous)
                     .fill(.white.opacity(finish == .pastel ? 0.055 : 0.10))
@@ -306,13 +339,13 @@ private enum CalendarYearHeading {
     }
     private func calendarPage(_ s: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            monthHeading(s).position(x: 101.5*s, y: 27*s)
-            pageButton(true, icon: "CalendarYearCalendar", size: 23*s)
-                .position(x: 211*s, y: 27*s)
+            monthHeading(s).position(x: (Layout.textInset + 80)*s, y: Layout.headerY*s)
+            pageButton(true, icon: "CalendarYearCalendar", size: 22*s)
+                .position(x: Layout.iconX*s, y: Layout.headerY*s)
             action(config.calendar, label: "Abrir Calendario") { calendarGrid(s) }
-                .position(x: 120*s, y: 105*s)
+                .position(x: Layout.center*s, y: Layout.calendarY*s)
             action(config.event, label: "Abrir próximo evento") { eventCard(s) }
-                .position(x: 120*s, y: 197*s)
+                .position(x: Layout.center*s, y: Layout.eventY*s)
         }.frame(width: 240*s, height: 240*s)
     }
     private func star(_ month: Int, _ size: CGFloat) -> some View {
@@ -337,36 +370,44 @@ private enum CalendarYearHeading {
         return f.string(from: NSNumber(value: policy.percent)) ?? "—"
     }
     private func progressPage(_ s: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+        let heading = String(policy.year) + " – Progreso del año"
+        let headingSize = 16*s
+        let headingFont = InfoTypography.fontAvailable ? UIFont(name: "VolteRounded-Bold", size: headingSize) : nil
+        return ZStack(alignment: .topLeading) {
             action(config.progress, label: "Acción progreso del año") {
-                VStack(alignment: .leading, spacing: 6*s) {
-                    Text("\(policy.year) – Progreso del año")
-                        .font(CalendarYearHeading.font(21*s))
-                        .lineLimit(1).minimumScaleFactor(0.60)
-                        .frame(width: 199*s, alignment: .leading)
+                ZStack(alignment: .topLeading) {
+                    Text(verbatim: heading)
+                        .font(InfoTypography.font(headingSize))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .offset(y: opticalY(heading, font: headingFont))
+                        .frame(width: Layout.contentWidth*s, height: 39*s, alignment: .leading)
+                        .position(x: Layout.center*s, y: Layout.headerY*s)
                     HStack(alignment: .firstTextBaseline, spacing: 2*s) {
                         Text(percentage).font(InfoTypography.font(23*s))
                         Text("%").font(InfoTypography.font(14*s)).foregroundStyle(green)
-                        Spacer(minLength: 0)
                     }
+                    .frame(width: Layout.contentWidth*s, height: 32*s, alignment: .leading)
+                    .position(x: Layout.center*s, y: 62*s)
                     VStack(spacing: 6*s) {
                         ForEach(0..<3, id: \.self) { row in
                             HStack(spacing: 0) {
                                 ForEach(0..<4, id: \.self) { column in
-                                    star(row*4+column+1, 27*s).frame(width: 49.75*s, height: 29*s)
+                                    star(row*4+column+1, 27*s)
+                                        .frame(width: Layout.starsWidth/4*s, height: 29*s)
                                 }
                             }
                         }
-                    }.frame(width: 199*s)
-                }.frame(width: 199*s, height: 177*s, alignment: .topLeading)
-            }.position(x: 120*s, y: 108*s)
+                    }.frame(width: Layout.starsWidth*s)
+                        .position(x: Layout.center*s, y: 135*s)
+                }.frame(width: Layout.side*s, height: 190*s)
+            }.position(x: Layout.center*s, y: 95*s)
             Text(policy.remaining == 1 ? "1 día restante" : "\(policy.remaining) días restantes")
                 .font(InfoTypography.font(11*s)).foregroundStyle(.white.opacity(0.72))
-                .frame(width: 161*s, height: 19*s, alignment: .leading)
-                .position(x: 101*s, y: 207*s)
+                .frame(width: 160*s, height: 19*s, alignment: .leading)
+                .position(x: (Layout.textInset + 80)*s, y: Layout.footerY*s)
             pageButton(false, icon: "CalendarYearBack", size: 21*s)
-                .position(x: 211*s, y: 207*s)
-        }.frame(width: 240*s, height: 240*s)
+                .position(x: Layout.iconX*s, y: Layout.footerY*s)
+        }.frame(width: Layout.side*s, height: Layout.side*s)
     }
     var body: some View {
         GeometryReader { geometry in
@@ -379,10 +420,13 @@ private enum CalendarYearHeading {
                     .frame(width: 224*s, height: 193*s)
                     .position(x: 120*s, y: 135.5*s)
                     .allowsHitTesting(false)
-                Group {
-                    if entry.progress { progressPage(s) }
-                    else { calendarPage(s) }
-                }.id(entry.progress).transition(.opacity)
+                ZStack {
+                    Group {
+                        if entry.progress { progressPage(s) }
+                        else { calendarPage(s) }
+                    }.id(entry.progress).transition(.opacity)
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: entry.progress)
             }
             .frame(width: 240*s, height: 240*s)
             .foregroundStyle(.white)
