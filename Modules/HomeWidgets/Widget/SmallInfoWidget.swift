@@ -4,8 +4,10 @@ import AppIntents
 import UIKit
 import CoreText
 
-private enum InfoFinish {
+enum InfoFinish {
     case color, pastel, liquid, crystal
+    var outerColor: Color { self == .pastel ? Color(red: 45/255, green: 44/255, blue: 50/255) : Color(red: 57/255, green: 64/255, blue: 80/255) }
+    var innerColor: Color { self == .pastel ? Color(red: 51/255, green: 51/255, blue: 63/255) : Color(red: 70/255, green: 77/255, blue: 95/255) }
     var defaultOuter: Double {
         switch self { case .color: return 0.85; case .pastel: return 1; case .liquid: return 0.45; case .crystal: return 0.15 }
     }
@@ -91,7 +93,7 @@ private struct SmallInfoProvider: AppIntentTimelineProvider {
 }
 #endif
 
-private enum InfoTypography {
+enum InfoTypography {
     static let fontAvailable: Bool = {
         guard let url = WidgetArtwork.bundle.url(forResource: "VolteRounded-Bold", withExtension: "ttf") else { return false }
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
@@ -108,8 +110,8 @@ private struct SmallInfoView: View {
     private let locale = Locale(identifier: "es_AR")
     // New palette sampled from the supplied icon screenshot: outer border
     // RGB 45/44/50, central panel RGB 51/51/63. Preserve the old palette.
-    private var outerColor: Color { finish == .pastel ? Color(red: 45/255, green: 44/255, blue: 50/255) : Color(red: 57/255, green: 64/255, blue: 80/255) }
-    private var innerColor: Color { finish == .pastel ? Color(red: 51/255, green: 51/255, blue: 63/255) : Color(red: 70/255, green: 77/255, blue: 95/255) }
+    private var outerColor: Color { finish.outerColor }
+    private var innerColor: Color { finish.innerColor }
     private let japaneseColor = Color(red: 157/255, green: 204/255, blue: 173/255)
     private var config: SmallInfoConfiguration { entry.configuration }
     private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }

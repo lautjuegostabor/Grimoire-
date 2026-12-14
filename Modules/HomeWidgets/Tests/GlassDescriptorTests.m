@@ -172,8 +172,8 @@ int main(void){@autoreleasepool{
         check(!album.transparent && !native.transparent && !glassAlbum.transparent,@"original descriptors not mutated");
     }
     // Each added kind is independent of the global selection.
-    NSArray *newCrystalKinds=@[@"GrimoireWidgetCrystalSmall",@"GrimoireWidgetAlbumCrystal",@"GrimoireWidgetAlbumCrystalOval",@"GrimoireWidgetMedium04Crystal",@"GrimoireWidgetSmallInfoCrystal",@"GrimoireWidgetNativeMedium"];
-    NSArray *nativeMaterialKinds=@[@"GrimoireWidgetSmallInfoGlass",@"GrimoireWidgetAlbumGlass",@"GrimoireWidgetAlbumGlassOval",@"GrimoireWidgetMedium04Glass"];
+    NSArray *newCrystalKinds=@[@"GrimoireWidgetCalendarYearCrystal",@"GrimoireWidgetCrystalSmall",@"GrimoireWidgetAlbumCrystal",@"GrimoireWidgetAlbumCrystalOval",@"GrimoireWidgetMedium04Crystal",@"GrimoireWidgetSmallInfoCrystal",@"GrimoireWidgetNativeMedium"];
+    NSArray *nativeMaterialKinds=@[@"GrimoireWidgetCalendarYearGlass",@"GrimoireWidgetSmallInfoGlass",@"GrimoireWidgetAlbumGlass",@"GrimoireWidgetAlbumGlassOval",@"GrimoireWidgetMedium04Glass"];
     for (NSArray *kinds in @[newCrystalKinds,nativeMaterialKinds]) {
         NSInteger expected = kinds == newCrystalKinds ? 1 : 2;
         for (NSString *kind in kinds) {
@@ -188,7 +188,7 @@ int main(void){@autoreleasepool{
             }
         }
     }
-    for (NSString *kind in @[@"GrimoireWidgetSmallInfoColor",@"GrimoireWidgetSmallInfoPastel"]) {
+    for (NSString *kind in @[@"GrimoireWidgetSmallInfoColor",@"GrimoireWidgetSmallInfoPastel",@"GrimoireWidgetCalendarYearColor",@"GrimoireWidgetCalendarYearPastel"]) {
         GWTestDescriptor *helloColor=descriptor(GWTestDescriptor.class,kind);
         for (NSInteger mode=0;mode<=3;mode++) {
             GWTestResult *colorResult=result(@[helloColor],@[]);

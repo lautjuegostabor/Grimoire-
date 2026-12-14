@@ -3,7 +3,7 @@ import UIKit
 import WidgetKit
 
 // Catalog entries mirror the registered WidgetKit kinds. Names are checked
-// against all 18 actual declarations by the release preflight.
+// against all 22 actual declarations by the release preflight.
 enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     case classic = "GrimoireWidget"
     case classicClear = "GrimoireWidgetNative"
@@ -17,6 +17,10 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     case helloPastel = "GrimoireWidgetSmallInfoPastel"
     case helloGlass = "GrimoireWidgetSmallInfoGlass"
     case helloCrystal = "GrimoireWidgetSmallInfoCrystal"
+    case calendarYear = "GrimoireWidgetCalendarYearColor"
+    case calendarYearPastel = "GrimoireWidgetCalendarYearPastel"
+    case calendarYearGlass = "GrimoireWidgetCalendarYearGlass"
+    case calendarYearCrystal = "GrimoireWidgetCalendarYearCrystal"
     case panorama = "GrimoireWidgetMedium"
     case panoramaClear = "GrimoireWidgetNativeMedium"
     case panoramaCrystal = "GrimoireWidgetCrystalMedium"
@@ -38,6 +42,10 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
         case .helloPastel: return "Hello Pastel"
         case .helloGlass: return "Hello Glass"
         case .helloCrystal: return "Hello Crystal"
+        case .calendarYear: return "Calendario"
+        case .calendarYearPastel: return "Calendario Pastel"
+        case .calendarYearGlass: return "Calendario Glass"
+        case .calendarYearCrystal: return "Calendario Crystal"
         case .panorama: return "Panorama"
         case .panoramaClear: return "Panorama Transparente"
         case .panoramaCrystal: return "Panorama Crystal"
@@ -54,16 +62,17 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     }
     var nativeMaterial: Bool {
         switch self {
-        case .classic, .panorama, .helloGlass, .albumGlass, .albumGlassOval, .infoGlass: return true
+        case .classic, .panorama, .helloGlass, .calendarYearGlass, .albumGlass, .albumGlassOval, .infoGlass: return true
         default: return false
         }
     }
     var crystal: Bool {
         switch self {
-        case .classicCrystal, .panoramaCrystal, .helloCrystal, .infoCrystal, .albumCrystal, .albumCrystalOval: return true
+        case .classicCrystal, .panoramaCrystal, .helloCrystal, .calendarYearCrystal, .infoCrystal, .albumCrystal, .albumCrystalOval: return true
         default: return false
         }
     }
+    var isCalendarYear: Bool { [.calendarYear, .calendarYearPastel, .calendarYearGlass, .calendarYearCrystal].contains(self) }
     var isTransparent: Bool {
         switch self {
         case .classicClear, .panoramaClear, .album, .info: return true
@@ -90,6 +99,7 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     var design: SmallDesign = .glass
     var page: Page = .home
     var activityPage: Small21Page = .calendar
+    var yearProgress: Bool = false
     var body: some View {
         GeometryReader { geometry in
             let radius = min(geometry.size.width, geometry.size.height)*0.19
@@ -107,6 +117,8 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
                 switch kind {
                 case .hello, .helloPastel, .helloGlass, .helloCrystal:
                     HelloWidgetPreview.render(kind)
+                case .calendarYear, .calendarYearPastel, .calendarYearGlass, .calendarYearCrystal:
+                    CalendarYearPreview.render(kind, progress: yearProgress)
                 case .info, .infoGlass, .infoCrystal:
                     InfoWidgetPreview.render(kind)
                 default:
@@ -125,13 +137,14 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
 }
 
 private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
-    case classic, album, hello, panorama, info
+    case classic, album, hello, calendarYear, panorama, info
     var id: String { rawValue }
     var variants: [WidgetPreviewKind] {
         switch self {
         case .classic: return [.classic, .classicClear, .classicCrystal]
         case .album: return [.album, .albumGlass, .albumGlassOval, .albumCrystal, .albumCrystalOval]
         case .hello: return [.hello, .helloPastel, .helloGlass, .helloCrystal]
+        case .calendarYear: return [.calendarYear, .calendarYearPastel, .calendarYearGlass, .calendarYearCrystal]
         case .panorama: return [.panorama, .panoramaClear, .panoramaCrystal]
         case .info: return [.info, .infoGlass, .infoCrystal]
         }
@@ -256,6 +269,11 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
                     WidgetCatalogPreview(kind: kind, page: page)
                         .frame(maxWidth: .infinity)
                 }
+            } else if kind.isCalendarYear {
+                HStack(spacing: 10) {
+                    WidgetCatalogPreview(kind: kind)
+                    WidgetCatalogPreview(kind: kind, yearProgress: true)
+                }.frame(maxWidth: .infinity)
             } else if let design {
                 WidgetCatalogPreview(kind: kind, design: design)
                     .frame(maxWidth: 172).frame(maxWidth: .infinity)

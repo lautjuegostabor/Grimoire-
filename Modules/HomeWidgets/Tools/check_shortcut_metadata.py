@@ -42,7 +42,7 @@ for directory, is_host in [(host, True), (widget, False)]:
     if is_host:
         assert ids <= auto, 'Missing host AppShortcuts'
         # Preview views must not register real home-widget configurations or tap intents.
-        preview_only = {'ClearConfiguration','Medium04Configuration','SmallInfoConfiguration','AlbumWidgetConfiguration','AlbumGlassConfiguration','SelectPage','StayOnWidget','StayOnGlassSmall','AdvanceSmall21'}
+        preview_only = {'ClearConfiguration','Medium04Configuration','SmallInfoConfiguration','AlbumWidgetConfiguration','AlbumGlassConfiguration','SelectPage','StayOnWidget','StayOnGlassSmall','AdvanceSmall21','CalendarYearConfiguration','CalendarYearSwitchIntent'}
         assert not preview_only & actions.keys(), ('Unexpected widget intents in host', preview_only & actions.keys())
         assert 'RenewGrimoireSigningIntent' in actions, 'Missing host-only signing action'
         root=(directory/'Metadata.appintents/root.ssu.yaml').read_text()
@@ -64,6 +64,9 @@ for directory, is_host in [(host, True), (widget, False)]:
         assert actions['AdvanceSmall21'].get('allowedTargets') == target
         assert actions['AdvanceSmall21'].get('isDiscoverable') is True
         assert 'SelectPage' in actions
+        assert 'CalendarYearSwitchIntent' in actions
+        params = {p['name'] for p in actions['CalendarYearConfiguration']['parameters']}
+        assert params == {'language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}, params
 print('Host registration, identical external action targets, widget navigation, original identifier verified. Runtime routing still requires device validation.')
 if len(sys.argv)>3:
     controls=pathlib.Path(sys.argv[3])

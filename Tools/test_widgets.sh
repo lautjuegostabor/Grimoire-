@@ -16,6 +16,7 @@ run_test album Widget/AlbumWeatherGlyph.swift Widget/AlbumSchedule.swift Tests/A
 run_test interaction Widget/WidgetInteraction.swift Tests/InteractionTests.swift
 run_test battery Widget/SmallInfoBatteryPolicy.swift Tests/SmallInfoBatteryTests.swift
 run_test events Widget/HelloEventPolicy.swift Tests/HelloEventTests.swift
+run_test calendar_year Widget/HelloEventPolicy.swift Widget/CalendarYearPolicy.swift Tests/CalendarYearPolicyTests.swift
 xcrun --sdk macosx clang -fobjc-arc -fblocks -DGW_GLASS_TESTING=1 -Wall -Wextra -framework Foundation Widget/GlassDescriptorHook.m Tests/GlassDescriptorTests.m -o "$tmp/glass"
 "$tmp/glass"
 xcrun --sdk macosx clang -fsyntax-only -Wall -Wextra -Werror -I Native/AppearanceNotify/include Tests/AppearanceNotifySDKProbe.c

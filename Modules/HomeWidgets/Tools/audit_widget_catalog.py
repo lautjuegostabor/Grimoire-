@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 widget = (ROOT / "Widget/GrimoireWidget.swift").read_text()
 medium = (ROOT / "Widget/Medium04Widget.swift").read_text()
 small = (ROOT / "Widget/SmallInfoWidget.swift").read_text()
+calendar_year = (ROOT / "Widget/CalendarYearWidget.swift").read_text()
 hook = (ROOT / "Widget/GlassDescriptorHook.m").read_text()
 # Exact catalog membership and ordering; no mixed-size or retired entries.
 small_types = ["GrimoireWidget", "NativeGrimoireWidget", "CrystalSmallWidget",
@@ -21,18 +22,20 @@ hello_types = ["SmallInfoColorWidget", "SmallInfoPastelWidget", "SmallInfoGlassW
 def registered(source, name):
     body = source.split("struct "+name+": WidgetBundle {", 1)[1].split("\n}", 1)[0]
     return re.findall(r"^        (\w+)\(\)(?:\.body)?$", body, re.M)
-assert registered(widget,"SmallWidgetsBundle") == small_types + ["SmallInfoBundle"]
+assert registered(widget,"SmallWidgetsBundle") == small_types + ["SmallInfoBundle", "CalendarYearBundle"]
 assert registered(widget,"MediumWidgetsBundle") == medium_types
 assert registered(small,"SmallInfoBundle") == hello_types
 assert registered(widget,"GrimoireWidgetsBundle") == ["SmallWidgetsBundle","MediumWidgetsBundle"]
-sources = widget + medium + small
+year_types = ["CalendarYearColorWidget", "CalendarYearPastelWidget", "CalendarYearGlassWidget", "CalendarYearCrystalWidget"]
+assert registered(calendar_year,"CalendarYearBundle") == year_types
+sources = widget + medium + small + calendar_year
 kinds = re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"',sources)
-assert len(kinds) == len(set(kinds)) == 18, kinds
+assert len(kinds) == len(set(kinds)) == 22, kinds
 assert not any("Blur" in k or "Unified" in k for k in kinds)
 assert ".supportedFamilies([.systemSmall, .systemMedium])" not in sources
 assert ".blur" not in (ROOT/"Widget/WidgetSurface.swift").read_text()
 assert "case .blur:" not in (ROOT/"Widget/WidgetAppearancePreference.swift").read_text()
-for name, family in [(n,"systemSmall") for n in small_types+hello_types]+[(n,"systemMedium") for n in medium_types]:
+for name, family in [(n,"systemSmall") for n in small_types+hello_types+year_types]+[(n,"systemMedium") for n in medium_types]:
     block = re.search(r"struct "+name+r": Widget \{([\s\S]*?)\n\}",sources).group(1)
     assert ".supportedFamilies([."+family+"])" in block, name
 for name, finish in (("Color","color"),("Glass","liquid"),("Crystal","crystal"),("Pastel","pastel")):
@@ -97,4 +100,4 @@ if args.assets:
             im = Image.open(folder / (f"Hello{mode}-AlbumWeather-{name}.png")).convert("RGBA")
             assert all(p[:3] == (255,255,255) for p in im.getdata() if p[3] > 0), (mode,name)
     print("Verified icon manifest, both Plumpy alpha layers, neutral clouds and original font.")
-print("Catalog: 12 Small, 6 Medium; four Hello finishes, calendar, fixed geometry and tint verified.")
+print("Catalog: 16 Small, 6 Medium; four Hello and four Calendar/Year finishes verified.")

@@ -55,5 +55,5 @@ enum HelloEventPolicy {
         }
         return max(now.addingTimeInterval(1), next)
     }
-    static let kinds = ["GrimoireWidgetSmallInfoColor","GrimoireWidgetSmallInfoGlass","GrimoireWidgetSmallInfoCrystal","GrimoireWidgetSmallInfoPastel"]
+    static let kinds = ["GrimoireWidgetSmallInfoColor","GrimoireWidgetSmallInfoGlass","GrimoireWidgetSmallInfoCrystal","GrimoireWidgetSmallInfoPastel","GrimoireWidgetCalendarYearColor","GrimoireWidgetCalendarYearPastel","GrimoireWidgetCalendarYearGlass","GrimoireWidgetCalendarYearCrystal"]
 }

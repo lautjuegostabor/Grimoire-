@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '1.1.1'
-    CURRENT_PROJECT_VERSION: '53'
+    MARKETING_VERSION: '1.1.2'
+    CURRENT_PROJECT_VERSION: '54'
     CODE_SIGNING_ALLOWED: 'NO'
 targets:
   Grimoire:
@@ -34,6 +34,8 @@ targets:
       - path: Modules/HomeWidgets/Widget/Medium04Widget.swift
       - path: Modules/HomeWidgets/Widget/Medium04Geometry.swift
       - path: Modules/HomeWidgets/Widget/SmallInfoWidget.swift
+      - path: Modules/HomeWidgets/Widget/CalendarYearWidget.swift
+      - path: Modules/HomeWidgets/Widget/CalendarYearPolicy.swift
       - path: Modules/HomeWidgets/Widget/GlassSmall7Widget.swift
       - path: Modules/HomeWidgets/Widget/GlassSmallForecast.swift
       - path: Modules/HomeWidgets/Widget/ClearSmallView.swift
@@ -60,8 +62,8 @@ targets:
       properties:
         CFBundleDisplayName: "\u2800"
         CFBundleName: Grimoire
-        CFBundleShortVersionString: '1.1.1'
-        CFBundleVersion: '53'
+        CFBundleShortVersionString: '1.1.2'
+        CFBundleVersion: '54'
         CFBundleSpokenName: Grimoire
         INAlternativeAppNames:
           - INAlternativeAppName: Grimoire
@@ -104,8 +106,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.1'
-        CFBundleVersion: '53'
+        CFBundleShortVersionString: '1.1.2'
+        CFBundleVersion: '54'
         NSBluetoothAlwaysUsageDescription: "Grimoire consulta el estado del adaptador Bluetooth sin buscar ni conectar dispositivos."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -140,8 +142,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.1'
-        CFBundleVersion: '53'
+        CFBundleShortVersionString: '1.1.2'
+        CFBundleVersion: '54'
         NSCalendarsFullAccessUsageDescription: "Grimoire lee el próximo evento para Hello. Los datos permanecen en tu dispositivo."
         NSCalendarsUsageDescription: "Grimoire lee el próximo evento para Hello."
         NSPhotoLibraryUsageDescription: "El widget muestra las fotos del álbum que elegiste."

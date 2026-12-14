@@ -69,12 +69,14 @@ static NSInteger GWDescriptorMode(id obj, Class descriptorClass, Class controlCl
     id value = ((id(*)(id,SEL))objc_msgSend)(obj,kind);
     if (![value isKindOfClass:NSString.class]) return GWAppearanceSystem;
     // The independent glass album uses the existing native material route (style 2).
-    if ([value isEqualToString:@"GrimoireWidgetSmallInfoGlass"] ||
+    if ([value isEqualToString:@"GrimoireWidgetCalendarYearGlass"] ||
+        [value isEqualToString:@"GrimoireWidgetSmallInfoGlass"] ||
         [value isEqualToString:@"GrimoireWidgetAlbumGlass"] ||
         [value isEqualToString:@"GrimoireWidgetAlbumGlassOval"] ||
         [value isEqualToString:@"GrimoireWidgetMedium04Glass"] ||
         [value isEqualToString:GWKind] || [value isEqualToString:@"GrimoireWidgetMedium"]) return GWAppearanceBlur;
-    if ([value isEqualToString:@"GrimoireWidgetSmallInfoCrystal"] ||
+    if ([value isEqualToString:@"GrimoireWidgetCalendarYearCrystal"] ||
+        [value isEqualToString:@"GrimoireWidgetSmallInfoCrystal"] ||
         [value isEqualToString:@"GrimoireWidgetMedium04Clear"] ||
         [value isEqualToString:@"GrimoireWidgetCrystalMedium"] ||
         [value isEqualToString:@"GrimoireWidgetCrystalSmall"] ||

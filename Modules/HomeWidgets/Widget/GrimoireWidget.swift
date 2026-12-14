@@ -1052,6 +1052,7 @@ private struct SmallWidgetsBundle: WidgetBundle {
         AlbumCrystalWidget()
         AlbumCrystalOvalWidget()
         SmallInfoBundle().body
+        CalendarYearBundle().body
     }
 }
 

@@ -64,13 +64,13 @@ def check_source():
     family_body = widget_page.split("private enum WidgetCatalogFamily:",1)[1].split("var representative:",1)[0]
     variants = re.findall(r"case \.\w+: return \[(.*?)\]",family_body)
     members = [v.strip().removeprefix(".") for line in variants for v in line.split(",")]
-    assert len(variants)==5 and len(members)==18 and len(set(members))==18
+    assert len(variants)==6 and len(members)==22 and len(set(members))==22
     assert set(members)==set(re.findall(r'case (\w+) = "GrimoireWidget[^"]*"',widget_page))
     assert '"header-widgets"' in widget_page and 'ScrollView(.horizontal' in widget_page
     assert "Una pantalla, a tu manera." not in widget_page and 'PlumpyIcon("widget.catalog"' not in widget_page
-    widget_sources="".join(read("Modules/HomeWidgets/Widget/"+p) for p in ("GrimoireWidget.swift","Medium04Widget.swift","SmallInfoWidget.swift"))
+    widget_sources="".join(read("Modules/HomeWidgets/Widget/"+p) for p in ("GrimoireWidget.swift","Medium04Widget.swift","SmallInfoWidget.swift","CalendarYearWidget.swift"))
     names=dict(re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"[\s\S]*?\.configurationDisplayName\("([^"]+)"\)',widget_sources))
-    assert len(names)==18 and len(set(names.values()))==18
+    assert len(names)==22 and len(set(names.values()))==22
     kinds=dict(re.findall(r'case (\w+) = "(GrimoireWidget[^"]*)"',widget_page))
     labels=dict(re.findall(r'case \.(\w+): return "([^"]+)"',widget_page))
     assert {v:labels[k] for k,v in kinds.items()}==names
@@ -124,7 +124,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.1" and info["CFBundleVersion"]=="53"
+        assert info["CFBundleShortVersionString"]=="1.1.2" and info["CFBundleVersion"]=="54"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
