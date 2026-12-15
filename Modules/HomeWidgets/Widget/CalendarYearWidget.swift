@@ -178,7 +178,7 @@ private enum CalendarYearHeading {
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
         static let monthInkHeight: CGFloat = 17.0
-        static let monthInkWidth: CGFloat = 90
+        static let monthCanvasHeight: CGFloat = 30
         // Thin the joined month silhouette without changing the original font.
         static let monthInkErosion: CGFloat = 0.50
         static let progressInkHeight: CGFloat = 13
@@ -280,11 +280,15 @@ private enum CalendarYearHeading {
         let line = CTLineCreateWithAttributedString(attributes as CFAttributedString)
         let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let valid = !ink.isNull && !ink.isEmpty && ink.width.isFinite && ink.height.isFinite
-        let scale = valid ? min(width*s/ink.width, height*s/ink.height) : 0
-        let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: height*s)
+        // A single font scale and baseline for every Latin month; no word-length fitting.
+        let reference = CTLineCreateWithAttributedString(NSAttributedString(string: "diciembre", attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]) as CFAttributedString)
+        let referenceInk = CTLineGetBoundsWithOptions(reference, .useGlyphPathBounds)
+        let fixedScale = referenceInk.height > 0 ? Layout.monthInkHeight*s/referenceInk.height : 0
+        let scale = valid ? (matchHello ? fixedScale : min(width*s/ink.width, height*s/ink.height)) : 0
+        let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: (matchHello ? Layout.monthCanvasHeight : height)*s)
         func drawLine(_ cg: CGContext, height: CGFloat) {
             cg.saveGState()
-            cg.translateBy(x: -ink.minX*scale, y: height/2 + ink.midY*scale)
+            cg.translateBy(x: -ink.minX*scale, y: height/2 + (matchHello ? referenceInk.midY : ink.midY)*scale)
             cg.scaleBy(x: scale, y: -scale)
             cg.textMatrix = .identity
             cg.textPosition = .zero
@@ -320,15 +324,16 @@ private enum CalendarYearHeading {
             }
         }
         .frame(width: drawingSize.width, height: drawingSize.height)
-        // Match the previous Hello comparison for white headings; preserve Japanese pastel.
-        .opacity(japanese ? 1 : 0.92)
+        // The original Hello reaches full opacity. Preserve unrelated progress styling.
+        .opacity(matchHello || japanese ? 1 : 0.92)
         .accessibilityLabel(Text(verbatim: text))
     }
     private func monthHeading(_ s: CGFloat) -> some View {
         let month = format(entry.date, "MMMM").lowercased()
         return HStack(spacing: 4*s) {
             if config.language != .japanese {
-                inkHeading(month, width: Layout.monthInkWidth, height: Layout.monthInkHeight, s: s, matchHello: true)
+                inkHeading(month, width: 0, height: Layout.monthInkHeight, s: s, matchHello: true)
+                    .fixedSize(horizontal: true, vertical: true)
             }
             if config.language != .spanish {
                 inkHeading((config.language == .bilingual ? "- " : "") + "\(policy.month)月",
