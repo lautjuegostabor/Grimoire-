@@ -177,10 +177,10 @@ private enum CalendarYearHeading {
         static let textInset: CGFloat = 29
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
-        static let monthInkHeight: CGFloat = 16.7
+        static let monthInkHeight: CGFloat = 17.0
         static let monthInkWidth: CGFloat = 90
         // Thin the joined month silhouette without changing the original font.
-        static let monthInkErosion: CGFloat = 0.40
+        static let monthInkErosion: CGFloat = 0.50
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
         static let calendarIconX: CGFloat = 198
