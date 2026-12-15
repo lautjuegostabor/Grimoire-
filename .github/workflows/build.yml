@@ -7,7 +7,20 @@ on:
 permissions:
   contents: read
 jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage and verify artwork
+        run: python3 Tools/approved_artwork.py stage
+      - name: Check source contracts independently of macOS capacity
+        run: |
+          python3 Tools/verify_integration.py
+          python3 Tools/recovery_gate.py
+          python3 -m compileall -q Tools Modules/HomeWidgets/Tools Signing
   build:
+    needs: preflight
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
