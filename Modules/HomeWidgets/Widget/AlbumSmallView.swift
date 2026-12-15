@@ -172,6 +172,7 @@ struct AlbumSmallView: View {
     let outerOpacity: Double
     let innerOpacity: Double
     var clockOval = false
+    var clockOvalOpacity: Double = 1
     var clockPosition: AlbumClockPosition = .bottom
     var showClock = true
     var showWeather = true
@@ -352,6 +353,7 @@ struct AlbumSmallView: View {
                 Image(uiImage: AlbumFrameArt.clockCapsule)
                     .resizable().widgetAccentedRenderingMode(.fullColor)
                     .frame(width: 80*s, height: 37*s)
+                    .opacity(clockOvalOpacity)
                     .accessibilityHidden(true)
             }
             Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "es_AR")))

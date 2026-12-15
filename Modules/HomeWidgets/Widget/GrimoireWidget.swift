@@ -101,6 +101,7 @@ struct ClearConfiguration {
     var albumWeatherAction: SystemShortcut? = nil
     var albumClockPosition: AlbumClockPosition = .bottom
     var albumClockOval = false
+    var albumClockOvalOpacity: AlbumOpacity = .full
     var albumShowClock = true
     var albumShowWeather = true
     var albumRotation: AlbumRotation = .halfHour
@@ -129,6 +130,7 @@ struct ClearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Posición de la hora", default: .bottom) var albumClockPosition: AlbumClockPosition
     @Parameter(title: "Óvalo de la hora", default: false) var albumClockOval: Bool
+    @Parameter(title: "Opacidad del óvalo", default: .full) var albumClockOvalOpacity: AlbumOpacity
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
@@ -166,6 +168,7 @@ struct ClearConfiguration: WidgetConfigurationIntent {
                          \.$albumShowClock
                          \.$albumClockPosition
                          \.$albumClockOval
+                         \.$albumClockOvalOpacity
                          \.$albumShowWeather
 
                     }
@@ -689,7 +692,7 @@ private struct FamilyRoot: View {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     clockOval: entry.configuration.albumClockOval, clockPosition: entry.configuration.albumClockPosition,
+                     clockOval: entry.configuration.albumClockOval, clockOvalOpacity: entry.configuration.albumClockOvalOpacity.fraction, clockPosition: entry.configuration.albumClockPosition,
                      showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
             case .animated:
                 ClearSmall21View(date: entry.date, page: entry.smallPage, weather: entry.glass.current,
@@ -742,6 +745,7 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Posición de la hora", default: .bottom) var albumClockPosition: AlbumClockPosition
     @Parameter(title: "Óvalo de la hora", default: false) var albumClockOval: Bool
+    @Parameter(title: "Opacidad del óvalo", default: .full) var albumClockOvalOpacity: AlbumOpacity
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
@@ -763,6 +767,7 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
                          \.$albumShowClock
                          \.$albumClockPosition
                          \.$albumClockOval
+                         \.$albumClockOvalOpacity
                          \.$albumShowWeather
 
         }
@@ -777,6 +782,7 @@ struct AlbumWidgetConfiguration: WidgetConfigurationIntent {
         c.albumWeatherAction = albumWeatherAction
         c.albumClockPosition = albumClockPosition
         c.albumClockOval = albumClockOval
+        c.albumClockOvalOpacity = albumClockOvalOpacity
         c.albumShowClock = albumShowClock
         c.albumShowWeather = albumShowWeather
         c.albumRotation = albumRotation
@@ -811,7 +817,7 @@ private struct DedicatedAlbumWidget: Widget {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: entry.configuration.albumOuterOpacity.fraction,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     clockOval: entry.configuration.albumClockOval, clockPosition: entry.configuration.albumClockPosition,
+                     clockOval: entry.configuration.albumClockOval, clockOvalOpacity: entry.configuration.albumClockOvalOpacity.fraction, clockPosition: entry.configuration.albumClockPosition,
                      showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
         }
         .configurationDisplayName("Álbum")
@@ -831,6 +837,7 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var albumWeatherAction: SystemShortcut?
     @Parameter(title: "Posición de la hora", default: .bottom) var albumClockPosition: AlbumClockPosition
     @Parameter(title: "Óvalo de la hora", default: false) var albumClockOval: Bool
+    @Parameter(title: "Opacidad del óvalo", default: .full) var albumClockOvalOpacity: AlbumOpacity
     @Parameter(title: "Mostrar hora", default: true) var albumShowClock: Bool
     @Parameter(title: "Mostrar clima", default: true) var albumShowWeather: Bool
     @Parameter(title: "Rotación de fotos", default: .halfHour) var albumRotation: AlbumRotation
@@ -850,6 +857,7 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
                          \.$albumShowClock
                          \.$albumClockPosition
                          \.$albumClockOval
+                         \.$albumClockOvalOpacity
                          \.$albumShowWeather
 
         }
@@ -864,6 +872,7 @@ struct AlbumGlassConfiguration: WidgetConfigurationIntent {
         c.albumWeatherAction = albumWeatherAction
         c.albumClockPosition = albumClockPosition
         c.albumClockOval = albumClockOval
+        c.albumClockOvalOpacity = albumClockOvalOpacity
         c.albumShowClock = albumShowClock
         c.albumShowWeather = albumShowWeather
         c.albumRotation = albumRotation
@@ -898,7 +907,7 @@ private struct AlbumGlassWidget: Widget {
                     weatherShortcut: entry.configuration.albumWeatherAction,
                     outerOpacity: 0,
                     innerOpacity: entry.configuration.albumInnerOpacity.fraction,
-                     clockOval: entry.configuration.albumClockOval, clockPosition: entry.configuration.albumClockPosition,
+                     clockOval: entry.configuration.albumClockOval, clockOvalOpacity: entry.configuration.albumClockOvalOpacity.fraction, clockPosition: entry.configuration.albumClockPosition,
                      showClock: entry.configuration.albumShowClock, showWeather: entry.configuration.albumShowWeather)
         }
         .configurationDisplayName("Álbum Glass")
@@ -995,7 +1004,7 @@ private struct SurfaceAlbumRoot: View {
                        weatherShortcut: c.albumWeatherAction,
                        outerOpacity: 0,
                        innerOpacity: c.albumInnerOpacity.fraction,
-                       clockOval: c.albumClockOval, clockPosition: c.albumClockPosition, showClock: c.albumShowClock, showWeather: c.albumShowWeather)
+                       clockOval: c.albumClockOval, clockOvalOpacity: c.albumClockOvalOpacity.fraction, clockPosition: c.albumClockPosition, showClock: c.albumShowClock, showWeather: c.albumShowWeather)
             .background { WidgetSurfaceLayer(surface: surface) }
     }
 }

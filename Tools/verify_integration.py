@@ -110,6 +110,15 @@ def check_source():
         count = 4 if name == "albumClockPosition" else 3
         assert classic.count("var "+name+": "+kind)==count
         assert classic.count("c."+name+" = "+name)==2
+    assert classic.count('var albumClockOvalOpacity: AlbumOpacity')==4
+    assert classic.count('@Parameter(title: "Opacidad del óvalo", default: .full)')==3
+    assert classic.count(r'\.$albumClockOvalOpacity')==3
+    assert classic.count('c.albumClockOvalOpacity = albumClockOvalOpacity')==2
+    assert classic.count('clockOvalOpacity: entry.configuration.albumClockOvalOpacity.fraction')==3
+    assert classic.count('clockOvalOpacity: c.albumClockOvalOpacity.fraction')==1
+    assert 'var clockOvalOpacity: Double = 1' in album
+    assert '.opacity(clockOvalOpacity)' in album.split('private func clockFace',1)[1].split('Text(.currentDate',1)[0]
+    assert album.count('.opacity(clockOvalOpacity)')==1
     assert "future.albumPhoto = loaded ?? previous" in classic
     assert "albumOpenPhoto" not in classic and "albumPhotoID" not in classic
     assert "if clockPosition == .top && showClock" in album and "if showWeather && weather.current != nil" in album
@@ -149,7 +158,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.8" and info["CFBundleVersion"]=="61"
+        assert info["CFBundleShortVersionString"]=="1.1.9" and info["CFBundleVersion"]=="62"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
