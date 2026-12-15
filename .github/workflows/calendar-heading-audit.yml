@@ -31,7 +31,7 @@ jobs:
               return float(re.search(r'static let '+name+r': CGFloat = ([\d.]+)', swift)[1])
           scale=8
           height=constant('monthInkHeight')
-          width=constant('monthInkWidth')
+          canvas_height=constant('monthCanvasHeight')
           radius=constant('monthInkErosion')
           with zipfile.ZipFile('Resources/Grimoire-Approved-Artwork.zip') as z:
               hello=Image.open(io.BytesIO(z.read('Widgets/Medium04-Info.png'))).convert('RGBA')
@@ -47,6 +47,23 @@ jobs:
               mask=Image.new('L',(box[2]-box[0]+8,box[3]-box[1]+8))
               ImageDraw.Draw(mask).text((4-box[0],4-box[1]),text,font=font,fill=255)
               return fit(mask.crop(mask.getbbox()),round(w*scale),round(h*scale))
+          def raw_mask(text):
+              box=font.getbbox(text,anchor='ls')
+              mask=Image.new('L',(box[2]-box[0]+8,box[3]-box[1]+8))
+              ImageDraw.Draw(mask).text((4-box[0],4-box[1]),text,font=font,fill=255,anchor='ls')
+              ink=mask.getbbox()
+              return mask.crop(ink),box[1]-4+ink[1]
+          ref_mask,ref_top=raw_mask('diciembre')
+          fixed_scale=height*scale/ref_mask.height
+          baseline=canvas_height*scale/2-(ref_top+ref_mask.height/2)*fixed_scale
+          def fixed_mask(text):
+              mask,top=raw_mask(text)
+              ink=mask.resize((round(mask.width*fixed_scale),round(mask.height*fixed_scale)),Image.Resampling.LANCZOS)
+              result=Image.new('L',(ink.width,round(canvas_height*scale)))
+              y=round(baseline+top*fixed_scale)
+              assert y>=0 and y+ink.height<=result.height,text
+              result.paste(ink,(0,y))
+              return result
           def thin(im):
               a=np.array(im)
               r=radius*scale
@@ -64,14 +81,17 @@ jobs:
           h=fit(hello,49*scale,16*scale)
           hm=h.getchannel('A')
           before=text_mask('diciembre',82.5,15)
-          after=thin(text_mask('diciembre',width,height)).point(lambda x:round(x*.92))
+          after=thin(fixed_mask('diciembre'))
           report={'hello':stats(hm),'before':stats(before),'after':stats(after),'months':{}}
           for m in 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split():
-              original=text_mask(m,width,height)
+              original=fixed_mask(m)
               adjusted=thin(original)
               report['months'][m]={'original':stats(original),'adjusted':stats(adjusted)}
               assert adjusted.getbbox(),m
           report['calibration']={'height_error':round(report['after']['height']-report['hello']['height'],2),'stroke_error':round(report['after']['median_ridge_diameter']-report['hello']['median_ridge_diameter'],2),'changed_component_counts':[m for m,v in report['months'].items() if v['original']['components']!=v['adjusted']['components']]}
+          report['fixed_scale']=fixed_scale
+          report['calibration']['alpha_error']=report['after']['peak_alpha']-report['hello']['peak_alpha']
+          assert report['calibration']['alpha_error']==0
           print(json.dumps(report,ensure_ascii=False,indent=2))
           (out/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
           canvas=Image.new('RGB',(900,460),(42,50,61))
@@ -87,6 +107,18 @@ jobs:
               small=mask.resize((round(mask.width*.65),round(mask.height*.65)),Image.Resampling.LANCZOS)
               canvas.paste(c,(450-small.width//2,410-small.height//2),small.point(lambda x:x//2))
           canvas.save(out/'comparison.png')
+          board=Image.new('RGB',(1000,810),(42,50,61))
+          draw=ImageDraw.Draw(board)
+          draw.text((24,12),'Hello original / 12 meses: misma escala, trazo y linea base',fill='white')
+          board.paste((255,255,255),(190,46),hm.resize((round(hm.width*.65),round(hm.height*.65)),Image.Resampling.LANCZOS))
+          for i,m in enumerate(report['months']):
+              x=24+(i//6)*490
+              y=150+(i%6)*105
+              mask=thin(fixed_mask(m))
+              mask=mask.resize((round(mask.width*.42),round(mask.height*.42)),Image.Resampling.LANCZOS)
+              draw.text((x,y-12),m,fill=(160,180,190))
+              board.paste((255,255,255),(x,y),mask)
+          board.save(out/'all-months.png')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
