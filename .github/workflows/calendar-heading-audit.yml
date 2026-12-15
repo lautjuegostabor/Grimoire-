@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/grimoire-calendar-year]
-    paths: ['.github/workflows/calendar-heading-audit.yml']
+    paths: ['.github/workflows/calendar-heading-audit.yml', 'Modules/HomeWidgets/Widget/CalendarYearWidget.swift']
 permissions:
   contents: read
 jobs:
@@ -71,6 +71,7 @@ jobs:
               adjusted=thin(original)
               report['months'][m]={'original':stats(original),'adjusted':stats(adjusted)}
               assert adjusted.getbbox(),m
+          report['calibration']={'height_error':round(report['after']['height']-report['hello']['height'],2),'stroke_error':round(report['after']['median_ridge_diameter']-report['hello']['median_ridge_diameter'],2),'changed_component_counts':[m for m,v in report['months'].items() if v['original']['components']!=v['adjusted']['components']]}
           print(json.dumps(report,ensure_ascii=False,indent=2))
           (out/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
           canvas=Image.new('RGB',(900,460),(42,50,61))
