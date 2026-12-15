@@ -55,13 +55,21 @@ jobs:
               return mask.crop(ink),box[1]-4+ink[1]
           ref_mask,ref_top=raw_mask('diciembre')
           fixed_scale=height*scale/ref_mask.height
-          baseline=canvas_height*scale/2-(ref_top+ref_mask.height/2)*fixed_scale
+          months='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split()
+          bounds=[(m,*raw_mask(m)) for m in months]
+          top=min(t for m,im,t in bounds)*fixed_scale
+          bottom=max(t+im.height for m,im,t in bounds)*fixed_scale
+          required_height=int(np.ceil(bottom-top))+4
+          # Diagnostic canvas accommodates every natural glyph; never shrink individual words.
+          actual_height=max(round(canvas_height*scale),required_height)
+          baseline=actual_height/2-(top+bottom)/2
+          print('Shared bounds:',[(m,round(im.width*fixed_scale/scale,2),round(im.height*fixed_scale/scale,2),round(t*fixed_scale/scale,2)) for m,im,t in bounds],flush=True)
           def fixed_mask(text):
               mask,top=raw_mask(text)
               ink=mask.resize((round(mask.width*fixed_scale),round(mask.height*fixed_scale)),Image.Resampling.LANCZOS)
-              result=Image.new('L',(ink.width,round(canvas_height*scale)))
+              result=Image.new('L',(ink.width,actual_height))
               y=round(baseline+top*fixed_scale)
-              assert y>=0 and y+ink.height<=result.height,text
+              assert y>=0 and y+ink.height<=result.height,(text,y,ink.height,result.height)
               result.paste(ink,(0,y))
               return result
           def thin(im):
@@ -90,8 +98,9 @@ jobs:
               assert adjusted.getbbox(),m
           report['calibration']={'height_error':round(report['after']['height']-report['hello']['height'],2),'stroke_error':round(report['after']['median_ridge_diameter']-report['hello']['median_ridge_diameter'],2),'changed_component_counts':[m for m,v in report['months'].items() if v['original']['components']!=v['adjusted']['components']]}
           report['fixed_scale']=fixed_scale
+          report['required_canvas_height']=required_height/scale
+          report['max_word_width']=max(v['original']['width'] for v in report['months'].values())
           report['calibration']['alpha_error']=report['after']['peak_alpha']-report['hello']['peak_alpha']
-          assert report['calibration']['alpha_error']==0
           print(json.dumps(report,ensure_ascii=False,indent=2))
           (out/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
           canvas=Image.new('RGB',(900,460),(42,50,61))
@@ -119,6 +128,7 @@ jobs:
               draw.text((x,y-12),m,fill=(160,180,190))
               board.paste((255,255,255),(x,y),mask)
           board.save(out/'all-months.png')
+          assert report['calibration']['alpha_error']==0,report['calibration']
           PY
       - uses: actions/upload-artifact@v4
         if: always()
