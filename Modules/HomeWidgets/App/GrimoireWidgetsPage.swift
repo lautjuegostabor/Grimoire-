@@ -3,16 +3,14 @@ import UIKit
 import WidgetKit
 
 // Catalog entries mirror the registered WidgetKit kinds. Names are checked
-// against all 22 actual declarations by the release preflight.
+// against all 20 actual declarations by the release preflight.
 enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     case classic = "GrimoireWidget"
     case classicClear = "GrimoireWidgetNative"
     case classicCrystal = "GrimoireWidgetCrystalSmall"
     case album = "GrimoireWidgetAlbum"
     case albumGlass = "GrimoireWidgetAlbumGlass"
-    case albumGlassOval = "GrimoireWidgetAlbumGlassOval"
     case albumCrystal = "GrimoireWidgetAlbumCrystal"
-    case albumCrystalOval = "GrimoireWidgetAlbumCrystalOval"
     case hello = "GrimoireWidgetSmallInfoColor"
     case helloPastel = "GrimoireWidgetSmallInfoPastel"
     case helloGlass = "GrimoireWidgetSmallInfoGlass"
@@ -35,9 +33,7 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
         case .classicCrystal: return "Clásico Crystal"
         case .album: return "Álbum"
         case .albumGlass: return "Álbum Glass"
-        case .albumGlassOval: return "Álbum Glass Oval"
         case .albumCrystal: return "Álbum Crystal"
-        case .albumCrystalOval: return "Álbum Crystal Oval"
         case .hello: return "Hello"
         case .helloPastel: return "Hello Pastel"
         case .helloGlass: return "Hello Glass"
@@ -62,13 +58,13 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
     }
     var nativeMaterial: Bool {
         switch self {
-        case .classic, .panorama, .helloGlass, .calendarYearGlass, .albumGlass, .albumGlassOval, .infoGlass: return true
+        case .classic, .panorama, .helloGlass, .calendarYearGlass, .albumGlass, .infoGlass: return true
         default: return false
         }
     }
     var crystal: Bool {
         switch self {
-        case .classicCrystal, .panoramaCrystal, .helloCrystal, .calendarYearCrystal, .infoCrystal, .albumCrystal, .albumCrystalOval: return true
+        case .classicCrystal, .panoramaCrystal, .helloCrystal, .calendarYearCrystal, .infoCrystal, .albumCrystal: return true
         default: return false
         }
     }
@@ -142,7 +138,7 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
     var variants: [WidgetPreviewKind] {
         switch self {
         case .classic: return [.classic, .classicClear, .classicCrystal]
-        case .album: return [.album, .albumGlass, .albumGlassOval, .albumCrystal, .albumCrystalOval]
+        case .album: return [.album, .albumGlass, .albumCrystal]
         case .hello: return [.hello, .helloPastel, .helloGlass, .helloCrystal]
         case .calendarYear: return [.calendarYear, .calendarYearPastel, .calendarYearGlass, .calendarYearCrystal]
         case .panorama: return [.panorama, .panoramaClear, .panoramaCrystal]
@@ -184,8 +180,8 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
     }
     private func editorial<Artwork: View>(_ title: String, subtitle: String,
                             count: Int? = nil, headerCard: Bool = false, @ViewBuilder artwork: @escaping (CGFloat, CGFloat) -> Artwork) -> some View {
-        let cardInk = headerCard ? (scheme == .dark ? Color(white: 0.07) : .white) : editorialInk
-        let cardBackground = headerCard ? (scheme == .dark ? Color(white: 0.90) : Color(white: 0.08)) : editorialBackground
+        let cardInk = headerCard ? Color(white: 0.07) : editorialInk
+        let cardBackground = headerCard ? Color.white : editorialBackground
         return GeometryReader { geometry in
             let width = geometry.size.width * 0.51
             HStack(spacing: 0) {

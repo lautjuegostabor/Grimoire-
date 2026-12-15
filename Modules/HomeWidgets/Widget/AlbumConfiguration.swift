@@ -83,3 +83,9 @@ enum AlbumOrder: String, AppEnum {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Orden de fotos"
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [.sequential: "Secuencial", .shuffled: "Aleatorio"]
 }
+
+enum AlbumClockPosition: String, AppEnum {
+    case top, bottom
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Posición de la hora"
+    static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [.top: "Arriba", .bottom: "Abajo"]
+}

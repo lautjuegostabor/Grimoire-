@@ -172,6 +172,7 @@ struct AlbumSmallView: View {
     let outerOpacity: Double
     let innerOpacity: Double
     var clockOval = false
+    var clockPosition: AlbumClockPosition = .bottom
     var showClock = true
     var showWeather = true
 
@@ -273,30 +274,13 @@ struct AlbumSmallView: View {
             // photo zone and the gap between the labels both open Photos.
             // No nested buttons or shared default widget URL.
             VStack(spacing: 0) {
-                if clockOval && showClock {
+                if clockPosition == .top && showClock {
                     HStack(spacing: 0) {
                         action(clockShortcut, label: "Abrir Reloj") {
                             ZStack {
                                 Color.clear
-                        // One fixed, centered capsule and one text layout of identical size.
-                        // Native live-date text otherwise inherits a leading paragraph alignment
-                        // when WidgetKit redraws proportional digits.
-                        ZStack(alignment: .center) {
-                            Image(uiImage: AlbumFrameArt.clockCapsule)
-                                .resizable()
-                                .widgetAccentedRenderingMode(.fullColor)
-                                .frame(width: 80*s, height: 37*s)
-                                .accessibilityHidden(true)
-                            Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "es_AR")))
-                                .font(AlbumTypography.font(26*s))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                                .multilineTextAlignment(.center)
-                                .frame(width: 80*s, height: 37*s, alignment: .center)
-                        }
-                        .frame(width: 80*s, height: 37*s, alignment: .center)
-                        .position(x: 61*s, y: 55*s)
+                                clockFace(s)
+                                    .position(x: (clockOval ? 61 : 71.5)*s, y: 55*s)
 
                             }
                             .frame(width: 112*s, height: 86*s)
@@ -314,7 +298,7 @@ struct AlbumSmallView: View {
                     }
                 }
                 HStack(spacing: 0) {
-                    if clockOval && showClock {
+                    if clockPosition == .top && showClock {
                         action(shortcut, label: "Abrir Fotos") {
                             Color.clear.frame(width: 112*s, height: 86*s)
                         }
@@ -322,15 +306,8 @@ struct AlbumSmallView: View {
                         action(clockShortcut, label: "Abrir Reloj") {
                             ZStack {
                                 Color.clear
-                                Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "es_AR")))
-                                    .font(AlbumTypography.font(30*s))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .frame(width: 77*s, alignment: .leading)
-                                    .shadow(color: .black.opacity(0.85), radius: 1.5*s, x: 0, y: 1*s)
-                                    .shadow(color: .black.opacity(0.45), radius: 4*s, x: 0, y: 1*s)
-                                    .position(x: 71.5*s, y: 31*s)
+                                clockFace(s)
+                                    .position(x: (clockOval ? 61 : 71.5)*s, y: 31*s)
                             }
                             .frame(width: 112*s, height: 86*s)
                         }
@@ -368,6 +345,25 @@ struct AlbumSmallView: View {
             .frame(width: 260*s, height: 260*s)
         }
         .frame(width: 260*s, height: 260*s)
+    }
+    private func clockFace(_ s: CGFloat) -> some View {
+        ZStack {
+            if clockOval {
+                Image(uiImage: AlbumFrameArt.clockCapsule)
+                    .resizable().widgetAccentedRenderingMode(.fullColor)
+                    .frame(width: 80*s, height: 37*s)
+                    .accessibilityHidden(true)
+            }
+            Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "es_AR")))
+                .font(AlbumTypography.font((clockOval ? 26 : 30)*s))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(clockOval ? 0.85 : 0.75)
+                .multilineTextAlignment(clockOval ? .center : .leading)
+                .frame(width: (clockOval ? 80 : 77)*s, height: 37*s, alignment: clockOval ? .center : .leading)
+                .shadow(color: .black.opacity(clockOval ? 0 : 0.85), radius: 1.5*s, x: 0, y: 1*s)
+                .shadow(color: .black.opacity(clockOval ? 0 : 0.45), radius: 4*s, x: 0, y: 1*s)
+        }.frame(width: (clockOval ? 80 : 77)*s, height: 37*s)
     }
     @ViewBuilder private var weatherIcon: some View {
         if let name = AlbumWeatherGlyph.asset(condition: weather.appleCondition, code: weather.code, day: weather.isDay),

@@ -238,9 +238,9 @@ private enum CalendarYearHeading {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.80 : 1)
-                .opacity(configuration.isPressed ? 0.45 : 1)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.66 : 1)
+                .opacity(configuration.isPressed ? 0.28 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: configuration.isPressed ? 0.04 : 0.16), value: configuration.isPressed)
         }
     }
     @ViewBuilder private func pageButton(_ showProgress: Bool, icon: String, size: CGFloat) -> some View {
@@ -331,8 +331,8 @@ private enum CalendarYearHeading {
             }
         }
         .frame(width: drawingSize.width, height: drawingSize.height)
-        // The original Hello reaches full opacity. Preserve unrelated progress styling.
-        .opacity(matchHello || japanese ? 1 : 0.92)
+        // Match the visible median brightness of the original textured Hello artwork.
+        .opacity(matchHello ? 0.85 : (japanese ? 1 : 0.92))
         .accessibilityLabel(Text(verbatim: text))
     }
     private func monthHeading(_ s: CGFloat) -> some View {

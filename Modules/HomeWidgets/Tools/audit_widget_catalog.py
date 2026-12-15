@@ -14,15 +14,14 @@ calendar_year = (ROOT / "Widget/CalendarYearWidget.swift").read_text()
 hook = (ROOT / "Widget/GlassDescriptorHook.m").read_text()
 # Exact catalog membership and ordering; no mixed-size or retired entries.
 small_types = ["GrimoireWidget", "NativeGrimoireWidget", "CrystalSmallWidget",
-               "DedicatedAlbumWidget", "AlbumGlassWidget", "AlbumGlassOvalWidget",
-               "AlbumCrystalWidget", "AlbumCrystalOvalWidget"]
+               "DedicatedAlbumWidget", "AlbumGlassWidget", "AlbumCrystalWidget"]
 medium_types = ["GrimoireMediumWidget", "NativeGrimoireMediumWidget", "CrystalMediumWidget",
                 "Medium04GrimoireWidget", "Medium04GlassWidget", "Medium04CrystalWidget"]
 hello_types = ["SmallInfoColorWidget", "SmallInfoPastelWidget", "SmallInfoGlassWidget", "SmallInfoCrystalWidget"]
 def registered(source, name):
     body = source.split("struct "+name+": WidgetBundle {", 1)[1].split("\n}", 1)[0]
     return re.findall(r"^        (\w+)\(\)(?:\.body)?$", body, re.M)
-assert registered(widget,"SmallWidgetsBundle") == small_types + ["SmallInfoBundle", "CalendarYearBundle"]
+assert registered(widget,"SmallWidgetsBundle") == ["SmallInfoBundle", "CalendarYearBundle"] + small_types
 assert registered(widget,"MediumWidgetsBundle") == medium_types
 assert registered(small,"SmallInfoBundle") == hello_types
 assert registered(widget,"GrimoireWidgetsBundle") == ["SmallWidgetsBundle","MediumWidgetsBundle"]
@@ -30,7 +29,7 @@ year_types = ["CalendarYearColorWidget", "CalendarYearPastelWidget", "CalendarYe
 assert registered(calendar_year,"CalendarYearBundle") == year_types
 sources = widget + medium + small + calendar_year
 kinds = re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"',sources)
-assert len(kinds) == len(set(kinds)) == 22, kinds
+assert len(kinds) == len(set(kinds)) == 20, kinds
 assert not any("Blur" in k or "Unified" in k for k in kinds)
 assert ".supportedFamilies([.systemSmall, .systemMedium])" not in sources
 assert ".blur" not in (ROOT/"Widget/WidgetSurface.swift").read_text()
@@ -100,4 +99,4 @@ if args.assets:
             im = Image.open(folder / (f"Hello{mode}-AlbumWeather-{name}.png")).convert("RGBA")
             assert all(p[:3] == (255,255,255) for p in im.getdata() if p[3] > 0), (mode,name)
     print("Verified icon manifest, both Plumpy alpha layers, neutral clouds and original font.")
-print("Catalog: 16 Small, 6 Medium; four Hello and four Calendar/Year finishes verified.")
+print("Catalog: 14 Small, 6 Medium; four Hello and four Calendar/Year finishes verified.")

@@ -64,13 +64,13 @@ def check_source():
     family_body = widget_page.split("private enum WidgetCatalogFamily:",1)[1].split("var representative:",1)[0]
     variants = re.findall(r"case \.\w+: return \[(.*?)\]",family_body)
     members = [v.strip().removeprefix(".") for line in variants for v in line.split(",")]
-    assert len(variants)==6 and len(members)==22 and len(set(members))==22
+    assert len(variants)==6 and len(members)==20 and len(set(members))==20
     assert set(members)==set(re.findall(r'case (\w+) = "GrimoireWidget[^"]*"',widget_page))
     assert '"header-widgets"' in widget_page and 'ScrollView(.horizontal' in widget_page
     assert "Una pantalla, a tu manera." not in widget_page and 'PlumpyIcon("widget.catalog"' not in widget_page
     widget_sources="".join(read("Modules/HomeWidgets/Widget/"+p) for p in ("GrimoireWidget.swift","Medium04Widget.swift","SmallInfoWidget.swift","CalendarYearWidget.swift"))
     names=dict(re.findall(r'AppIntentConfiguration\(kind: "([^"]+)"[\s\S]*?\.configurationDisplayName\("([^"]+)"\)',widget_sources))
-    assert len(names)==22 and len(set(names.values()))==22
+    assert len(names)==20 and len(set(names.values()))==20
     year=read("Modules/HomeWidgets/Widget/CalendarYearWidget.swift")
     assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','AnyTransition.asymmetric','NavigationPressStyle','Layout.calendarIconX','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
     assert '0.0625 + 0.875*fill' in year
@@ -87,12 +87,12 @@ def check_source():
     assert 'requested == GWAppearanceBlur ? GWAppearanceClear' not in read("Modules/HomeWidgets/Widget/GlassDescriptorHook.m")
     assert "variants.count * 4" in widget_page
     assert "ForEach([SmallDesign.glass, .clear, .animated, .album]" in widget_page
-    for name in ("albumShowClock","albumShowWeather"):
+    for name in ("albumShowClock","albumShowWeather","albumClockPosition","albumClockOval"):
         assert classic.count("var "+name+": Bool")==3
         assert classic.count("c."+name+" = "+name)==2
     assert "future.albumPhoto = loaded ?? previous" in classic
     assert "albumOpenPhoto" not in classic and "albumPhotoID" not in classic
-    assert "if clockOval && showClock" in album and "if showWeather && weather.current != nil" in album
+    assert "if clockPosition == .top && showClock" in album and "if showWeather && weather.current != nil" in album
     assert ".widgetURL(" not in album
     assert "RunSystemShortcutIntent(shortcut: shortcut)" in album
     assert "action(shortcut, label:" in album
@@ -129,7 +129,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.6" and info["CFBundleVersion"]=="59"
+        assert info["CFBundleShortVersionString"]=="1.1.7" and info["CFBundleVersion"]=="60"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
