@@ -246,6 +246,7 @@ private enum CalendarYearHeading {
         #else
         Button(intent: CalendarYearSwitchIntent(key: CalendarYearNavigation.key(variant, config), showProgress: showProgress)) {
             originalIcon(icon).frame(width: size, height: size)
+                .invalidatableContent()
                 .frame(width: size * 1.45, height: size * 1.45)
                 .contentShape(Rectangle())
         }.buttonStyle(NavigationPressStyle())
@@ -288,6 +289,8 @@ private enum CalendarYearHeading {
             }
         }
         .frame(width: valid ? ink.width*scale : 0, height: height*s)
+        // Match the previous Hello comparison for white headings; preserve Japanese pastel.
+        .opacity(japanese ? 1 : 0.92)
         .accessibilityLabel(Text(verbatim: text))
     }
     private func monthHeading(_ s: CGFloat) -> some View {
