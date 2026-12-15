@@ -285,10 +285,17 @@ private enum CalendarYearHeading {
         let referenceInk = CTLineGetBoundsWithOptions(reference, .useGlyphPathBounds)
         let fixedScale = referenceInk.height > 0 ? Layout.monthInkHeight*s/referenceInk.height : 0
         let scale = valid ? (matchHello ? fixedScale : min(width*s/ink.width, height*s/ink.height)) : 0
-        let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: (matchHello ? Layout.monthCanvasHeight : height)*s)
+        // Use a common vertical glyph envelope, including the tallest ascender
+        // and deepest descender, so the same baseline never clips a month.
+        let monthEnvelope = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"].reduce(referenceInk) { bounds, month in
+            let sample = CTLineCreateWithAttributedString(NSAttributedString(string: month, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]) as CFAttributedString)
+            return bounds.union(CTLineGetBoundsWithOptions(sample, .useGlyphPathBounds))
+        }
+        let monthCanvasHeight = max(Layout.monthCanvasHeight*s, monthEnvelope.height*fixedScale + 2*s)
+        let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: matchHello ? monthCanvasHeight : height*s)
         func drawLine(_ cg: CGContext, height: CGFloat) {
             cg.saveGState()
-            cg.translateBy(x: -ink.minX*scale, y: height/2 + (matchHello ? referenceInk.midY : ink.midY)*scale)
+            cg.translateBy(x: -ink.minX*scale, y: height/2 + (matchHello ? monthEnvelope.midY : ink.midY)*scale)
             cg.scaleBy(x: scale, y: -scale)
             cg.textMatrix = .identity
             cg.textPosition = .zero
