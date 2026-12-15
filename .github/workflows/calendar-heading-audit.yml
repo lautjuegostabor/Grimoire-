@@ -1,0 +1,94 @@
+name: Calendar heading visual audit
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/grimoire-calendar-year]
+    paths: ['.github/workflows/calendar-heading-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow numpy scipy
+      - name: Compare original Hello and rendered calendar heading
+        run: |
+          python - <<'PY'
+          from PIL import Image, ImageDraw, ImageFont, ImageFilter
+          import numpy as np
+          from scipy.ndimage import distance_transform_edt, maximum_filter, minimum_filter, label
+          import hashlib, io, json, re, urllib.request, zipfile
+          from pathlib import Path
+          out = Path('calendar-audit')
+          out.mkdir()
+          swift = Path('Modules/HomeWidgets/Widget/CalendarYearWidget.swift').read_text()
+          def constant(name):
+              return float(re.search(r'static let '+name+r': CGFloat = ([\d.]+)', swift)[1])
+          scale=8
+          height=constant('monthInkHeight')
+          width=constant('monthInkWidth')
+          radius=constant('monthInkErosion')
+          with zipfile.ZipFile('Resources/Grimoire-Approved-Artwork.zip') as z:
+              hello=Image.open(io.BytesIO(z.read('Widgets/Medium04-Info.png'))).convert('RGBA')
+          url='https://raw.githubusercontent.com/npwitk/Macintosh-Skeletal-Filled/b05579cb9ca055e8b895de22f873f932f78ce9e1/fonts/MacintoshSkeletalFilled.otf'
+          data=urllib.request.urlopen(url,timeout=45).read()
+          assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()=='41da9907a70a9b8e2635b4a6041dc324943db736'
+          font=ImageFont.truetype(io.BytesIO(data),800)
+          def fit(img,w,h):
+              k=min(w/img.width,h/img.height)
+              return img.resize((max(1,round(img.width*k)),max(1,round(img.height*k))),Image.Resampling.LANCZOS)
+          def text_mask(text,w,h):
+              box=font.getbbox(text)
+              mask=Image.new('L',(box[2]-box[0]+8,box[3]-box[1]+8))
+              ImageDraw.Draw(mask).text((4-box[0],4-box[1]),text,font=font,fill=255)
+              return fit(mask.crop(mask.getbbox()),round(w*scale),round(h*scale))
+          def thin(im):
+              a=np.array(im)
+              r=radius*scale
+              n=int(np.ceil(r))
+              y,x=np.ogrid[-n:n+1,-n:n+1]
+              footprint=x*x+y*y<=r*r
+              return Image.fromarray(minimum_filter(a,footprint=footprint,mode='constant',cval=0))
+          def stats(mask):
+              a=np.array(mask)
+              binary=a>=128
+              dist=distance_transform_edt(np.pad(binary,1))[1:-1,1:-1]
+              ridges=(dist==maximum_filter(dist,size=3))&(dist>0)
+              box=mask.getbbox()
+              return dict(height=round((box[3]-box[1])/scale,2),width=round((box[2]-box[0])/scale,2),median_ridge_diameter=round(2*float(np.median(dist[ridges]))/scale,2),peak_alpha=int(a.max()),components=int(label(binary)[1]))
+          h=fit(hello,49*scale,16*scale)
+          hm=h.getchannel('A')
+          before=text_mask('diciembre',82.5,15)
+          after=thin(text_mask('diciembre',width,height)).point(lambda x:round(x*.92))
+          report={'hello':stats(hm),'before':stats(before),'after':stats(after),'months':{}}
+          for m in 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split():
+              original=text_mask(m,width,height)
+              adjusted=thin(original)
+              report['months'][m]={'original':stats(original),'adjusted':stats(adjusted)}
+              assert adjusted.getbbox(),m
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          (out/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          canvas=Image.new('RGB',(900,460),(42,50,61))
+          d=ImageDraw.Draw(canvas)
+          labels=[('Hello original',hm),('Diciembre anterior',before),('Diciembre ajustado',after)]
+          for i,(title,mask) in enumerate(labels):
+              y=20+i*105
+              d.text((20,y),title,fill='white')
+              small=mask.resize((round(mask.width*.8),round(mask.height*.8)),Image.Resampling.LANCZOS)
+              canvas.paste((255,255,255),(180,y),small)
+          d.text((20,340),'Superposicion por centro: Hello (verde) / diciembre (rosa)',fill='white')
+          for mask,c in [(hm,(90,240,170)),(after,(245,115,160))]:
+              small=mask.resize((round(mask.width*.65),round(mask.height*.65)),Image.Resampling.LANCZOS)
+              canvas.paste(c,(450-small.width//2,410-small.height//2),small.point(lambda x:x//2))
+          canvas.save(out/'comparison.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: calendar-heading-audit
+          path: calendar-audit/
