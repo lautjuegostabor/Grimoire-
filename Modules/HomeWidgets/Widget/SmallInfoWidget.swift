@@ -4,6 +4,23 @@ import AppIntents
 import UIKit
 import CoreText
 
+// Shared 240-point header geometry. Preserve the approved Hello placement.
+enum InfoHeaderLayout {
+    static let side: CGFloat = 240
+    static let leading: CGFloat = 35
+    static let centerY: CGFloat = 21
+    static let helloWidth: CGFloat = 49
+    static let helloHeight: CGFloat = 16
+    static let titleWidth: CGFloat = 190
+    static let titleHeight: CGFloat = 24
+    static let titleCenterX = leading + titleWidth / 2
+    // The calendar asset has a centered 72px-wide silhouette in a 96px canvas.
+    static let calendarIconSize: CGFloat = 21
+    static let calendarIconCenterX = side - leading - calendarIconSize * 0.75 / 2
+    // Its alpha centroid lies at y=41.4 of 96; compensate optically.
+    static let calendarIconCenterY = centerY + calendarIconSize * (47.5 - 41.4) / 96
+}
+
 enum InfoFinish {
     case color, pastel, liquid, crystal
     var outerColor: Color { self == .pastel ? Color(red: 45/255, green: 44/255, blue: 50/255) : Color(red: 57/255, green: 64/255, blue: 80/255) }
@@ -195,7 +212,7 @@ private struct SmallInfoView: View {
                 tap(config.home, label: "Saludo") {
                     HStack(spacing: 4*s) {
                         if config.showHello {
-                            image("Medium04-Info").frame(width: 49*s, height: 16*s)
+                            image("Medium04-Info").frame(width: InfoHeaderLayout.helloWidth*s, height: InfoHeaderLayout.helloHeight*s)
                         }
                         if config.japanese {
                             Text(config.showHello ? "- こんにちは" : "こんにちは")
@@ -204,9 +221,9 @@ private struct SmallInfoView: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .frame(width: 190*s, height: 24*s, alignment: .leading)
+                    .frame(width: InfoHeaderLayout.titleWidth*s, height: InfoHeaderLayout.titleHeight*s, alignment: .leading)
                 }
-                .position(x: 130*s, y: 21*s)
+                .position(x: InfoHeaderLayout.titleCenterX*s, y: InfoHeaderLayout.centerY*s)
                 .opacity(config.showHello || config.japanese ? 1 : 0)
                 .allowsHitTesting(config.showHello || config.japanese)
                 .accessibilityHidden(!config.showHello && !config.japanese)

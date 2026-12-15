@@ -174,7 +174,7 @@ private enum CalendarYearHeading {
         static let side: CGFloat = 240
         static let center: CGFloat = 120
         static let headerY: CGFloat = 19.5
-        static let textInset: CGFloat = 29
+        static let textInset = InfoHeaderLayout.leading
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
         static let monthInkHeight: CGFloat = 17.0
@@ -184,18 +184,22 @@ private enum CalendarYearHeading {
         static let monthInkOpacity: CGFloat = 0.85
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
-        static let calendarIconX: CGFloat = 198
-        // The approved 96px PNG has alpha centroid y=41.4 vs center 47.5.
-        // At 21 design points, shift down 1.33 points for optical centering.
-        static let calendarIconY: CGFloat = 20.83
+        static let calendarIconX = InfoHeaderLayout.calendarIconCenterX
+        static let calendarIconY = InfoHeaderLayout.calendarIconCenterY
         static let iconX: CGFloat = 205
         static let footerY: CGFloat = 207
         static let starsWidth: CGFloat = 199
         static let eventWidth: CGFloat = 202
         static let eventHeight: CGFloat = 46
-        // Lift the event card: 16 points clear of the inner surface's bottom.
-        static let eventY: CGFloat = 193
-        static let calendarY: CGFloat = 107
+        // Balance visible text and card, not the grid's invisible frame.
+        // Reserve the event markers below the last row as part of the intervening space.
+        static let innerTop: CGFloat = 39
+        static let innerHeight: CGFloat = 193
+        static let gridInkAboveCenter: CGFloat = 42
+        static let gridInkBelowCenter: CGFloat = 34
+        static let verticalGap = (innerHeight - gridInkAboveCenter - gridInkBelowCenter - eventHeight) / 3
+        static let calendarY = innerTop + verticalGap + gridInkAboveCenter
+        static let eventY = calendarY + gridInkBelowCenter + verticalGap + eventHeight / 2
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }
@@ -292,11 +296,14 @@ private enum CalendarYearHeading {
             let sample = CTLineCreateWithAttributedString(NSAttributedString(string: month, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]) as CFAttributedString)
             return bounds.union(CTLineGetBoundsWithOptions(sample, .useGlyphPathBounds))
         }
-        let monthCanvasHeight = max(Layout.monthCanvasHeight*s, monthEnvelope.height*fixedScale + 2*s)
+        // Anchor diciembre to the visual center of Hello, preserving one baseline
+        // for all months and reserving enough room for ascenders and descenders.
+        let envelopeRadius = max(referenceInk.midY - monthEnvelope.minY, monthEnvelope.maxY - referenceInk.midY)
+        let monthCanvasHeight = max(Layout.monthCanvasHeight*s, 2*envelopeRadius*fixedScale + 2*s)
         let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: matchHello ? monthCanvasHeight : height*s)
         func drawLine(_ cg: CGContext, height: CGFloat) {
             cg.saveGState()
-            cg.translateBy(x: -ink.minX*scale, y: height/2 + (matchHello ? monthEnvelope.midY : ink.midY)*scale)
+            cg.translateBy(x: -ink.minX*scale, y: height/2 + (matchHello ? referenceInk.midY : ink.midY)*scale)
             cg.scaleBy(x: scale, y: -scale)
             cg.textMatrix = .identity
             cg.textPosition = .zero
@@ -426,8 +433,8 @@ private enum CalendarYearHeading {
     }
     private func calendarPage(_ s: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            monthHeading(s).position(x: (Layout.textInset + 80)*s, y: Layout.headerY*s)
-            pageButton(true, icon: "CalendarYearCalendar", size: 21*s)
+            monthHeading(s).position(x: (Layout.textInset + 80)*s, y: InfoHeaderLayout.centerY*s)
+            pageButton(true, icon: "CalendarYearCalendar", size: InfoHeaderLayout.calendarIconSize*s)
                 .position(x: Layout.calendarIconX*s, y: Layout.calendarIconY*s)
             action(config.calendar, label: "Abrir Calendario") { calendarGrid(s) }
                 .position(x: Layout.center*s, y: Layout.calendarY*s)

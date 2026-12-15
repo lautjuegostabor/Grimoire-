@@ -19,6 +19,15 @@ def check_source():
     project=read("project.yml")
     for identifier in ("com.grimoire.app","com.grimoire.app.controls","com.grimoire.app.widgets"):
         assert "PRODUCT_BUNDLE_IDENTIFIER: "+identifier+"\n" in project
+    # Verify all source metadata before using a Mac compiler.
+    version = re.search(r"MARKETING_VERSION: '([^']+)'", project).group(1)
+    build = re.search(r"CURRENT_PROJECT_VERSION: '([^']+)'", project).group(1)
+    assert re.findall(r"CFBundleShortVersionString: '([^']+)'", project) == [version]*3
+    assert re.findall(r"CFBundleVersion: '([^']+)'", project) == [build]*3
+    workflow = read(".github/workflows/build.yml")
+    assert f"name: Build Grimoire {version} ({build})" in workflow
+    assert f"grep -Fx {version}" in workflow and f"grep -Fx {build}" in workflow
+    assert f'info["CFBundleShortVersionString"]=="{version}" and info["CFBundleVersion"]=="{build}"' in read("Tools/verify_integration.py")
     assert "libgrimoire_signing.a" in project
     assert "GrimoireControlsExtension.appex" in read("App/GrimoireSigning.swift")
     assert "GrimoireWidgetsExtension.appex" in read("App/GrimoireSigning.swift")
@@ -73,6 +82,15 @@ def check_source():
     assert len(names)==20 and len(set(names.values()))==20
     year=read("Modules/HomeWidgets/Widget/CalendarYearWidget.swift")
     assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','AnyTransition.asymmetric','NavigationPressStyle','Layout.calendarIconX','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
+    hello=read("Modules/HomeWidgets/Widget/SmallInfoWidget.swift")
+    assert "enum InfoHeaderLayout" in hello
+    assert "InfoHeaderLayout.titleCenterX*s, y: InfoHeaderLayout.centerY*s" in hello
+    assert "static let textInset = InfoHeaderLayout.leading" in year
+    assert "y: InfoHeaderLayout.centerY*s" in year
+    assert "matchHello ? referenceInk.midY : ink.midY" in year
+    assert "static let calendarIconX = InfoHeaderLayout.calendarIconCenterX" in year
+    assert "static let calendarIconY = InfoHeaderLayout.calendarIconCenterY" in year
+    assert "static let verticalGap = (innerHeight - gridInkAboveCenter - gridInkBelowCenter - eventHeight) / 3" in year
     assert '0.0625 + 0.875*fill' in year
     assert 'Owner star identity mismatch' in read("Tools/stage_calendar_year_assets.py")
     assert 'Hello calendar differs from approved source' in read("Tools/stage_calendar_year_assets.py")
@@ -131,7 +149,7 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.7" and info["CFBundleVersion"]=="60"
+        assert info["CFBundleShortVersionString"]=="1.1.8" and info["CFBundleVersion"]=="61"
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
