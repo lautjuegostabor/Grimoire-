@@ -137,7 +137,7 @@ enum WidgetPreviewKind: String, CaseIterable, Identifiable {
 }
 
 private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
-    case classic, album, hello, calendarYear, panorama, info
+    case hello, calendarYear, classic, album, panorama, info
     var id: String { rawValue }
     var variants: [WidgetPreviewKind] {
         switch self {
@@ -164,7 +164,7 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 Text("Widgets.").font(.system(size: 35, weight: .bold)).accessibilityAddTraits(.isHeader)
-                editorial("Tus widgets.", subtitle: "COLECCIÓN DE DISEÑOS") { width, height in
+                editorial("Tus widgets.", subtitle: "COLECCIÓN DE DISEÑOS", headerCard: true) { width, height in
                     if let url = Bundle.main.url(forResource: "header-widgets", withExtension: "jpg"),
                        let photo = UIImage(contentsOfFile: url.path) {
                         let scale = max(width / photo.size.width, height / photo.size.height)
@@ -183,22 +183,24 @@ private enum WidgetCatalogFamily: String, CaseIterable, Identifiable {
         }.background(background).navigationBarTitleDisplayMode(.inline)
     }
     private func editorial<Artwork: View>(_ title: String, subtitle: String,
-                            count: Int? = nil, @ViewBuilder artwork: @escaping (CGFloat, CGFloat) -> Artwork) -> some View {
-        GeometryReader { geometry in
+                            count: Int? = nil, headerCard: Bool = false, @ViewBuilder artwork: @escaping (CGFloat, CGFloat) -> Artwork) -> some View {
+        let cardInk = headerCard ? (scheme == .dark ? Color(white: 0.07) : .white) : editorialInk
+        let cardBackground = headerCard ? (scheme == .dark ? Color(white: 0.90) : Color(white: 0.08)) : editorialBackground
+        return GeometryReader { geometry in
             let width = geometry.size.width * 0.51
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 9) {
                     Text(subtitle).font(.system(size: 10, weight: .semibold)).tracking(1.2)
-                        .foregroundStyle(editorialInk.opacity(0.72))
-                    Text(title).font(.system(size: 23, weight: .bold)).foregroundStyle(editorialInk)
+                        .foregroundStyle(cardInk.opacity(0.72))
+                    Text(title).font(.system(size: 23, weight: .bold)).foregroundStyle(cardInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    if let count { Text("\(count) variantes").font(.caption).foregroundStyle(editorialInk.opacity(0.72)) }
+                    if let count { Text("\(count) variantes").font(.caption).foregroundStyle(cardInk.opacity(0.72)) }
                     Spacer(minLength: 0)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(18)
                 artwork(width, geometry.size.height)
                     .frame(width: width, height: geometry.size.height).clipped()
                     .accessibilityHidden(true)
-            }.background(editorialBackground).clipShape(RoundedRectangle(cornerRadius: 21))
+            }.background(cardBackground).clipShape(RoundedRectangle(cornerRadius: 21))
         }.frame(height: 188)
     }
     private func familySection(_ title: String, medium: Bool) -> some View {
