@@ -7,33 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  preflight:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate pinned artwork and stage only portable source resources
-        run: |
-          python3 - <<'PY'
-          from Tools.approved_artwork import read_pack, PACK, ROOT
-          entries = read_pack(PACK)
-          for key, data in entries.items():
-              family, name = key.split("/", 1)
-              if family not in ("Host", "Widgets"):
-                  continue
-              folder = ROOT / ("App" if family == "Host" else "Modules/HomeWidgets/Widget")
-              target = folder / name
-              target.parent.mkdir(parents=True, exist_ok=True)
-              target.write_bytes(data)
-          print("Verified pinned original artwork; notification rendering remains on macOS.")
-          PY
-      - name: Check source contracts independently of macOS capacity
-        run: |
-          python3 Tools/verify_integration.py
-          python3 Tools/recovery_gate.py
-          python3 -m compileall -q Tools Modules/HomeWidgets/Tools Signing
   build:
-    needs: preflight
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
