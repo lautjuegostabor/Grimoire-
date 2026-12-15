@@ -3,6 +3,7 @@ import WidgetKit
 import AppIntents
 import UIKit
 import CoreText
+import CoreImage
 
 enum CalendarYearLanguage: String, AppEnum {
     case spanish, bilingual, japanese
@@ -176,8 +177,10 @@ private enum CalendarYearHeading {
         static let textInset: CGFloat = 29
         static let progressInset: CGFloat = 34
         static let contentWidth: CGFloat = 186
-        static let monthInkHeight: CGFloat = 15
-        static let monthInkWidth: CGFloat = 82.5
+        static let monthInkHeight: CGFloat = 16.7
+        static let monthInkWidth: CGFloat = 90
+        // Thin the joined month silhouette without changing the original font.
+        static let monthInkErosion: CGFloat = 0.40
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
         static let calendarIconX: CGFloat = 198
@@ -235,9 +238,9 @@ private enum CalendarYearHeading {
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         func makeBody(configuration: Configuration) -> some View {
             configuration.label
-                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.93 : 1)
-                .opacity(configuration.isPressed ? 0.70 : 1)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.10), value: configuration.isPressed)
+                .scaleEffect(configuration.isPressed && !reduceMotion ? 0.80 : 1)
+                .opacity(configuration.isPressed ? 0.45 : 1)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: configuration.isPressed)
         }
     }
     @ViewBuilder private func pageButton(_ showProgress: Bool, icon: String, size: CGFloat) -> some View {
@@ -253,9 +256,11 @@ private enum CalendarYearHeading {
             .accessibilityLabel(showProgress ? "Mostrar progreso del año" : "Volver al calendario")
         #endif
     }
+    private static let headingImageContext = CIContext(options: [.cacheIntermediates: false])
+
     // Render the exact Macintosh font with measured glyph bounds. The ink itself
     // is centered vertically, with a hard maximum width and height.
-    private func inkHeading(_ text: String, width: CGFloat, height: CGFloat, s: CGFloat, japanese: Bool = false) -> some View {
+    private func inkHeading(_ text: String, width: CGFloat, height: CGFloat, s: CGFloat, japanese: Bool = false, matchHello: Bool = false) -> some View {
         let font = CTFontCreateWithName((CalendarYearHeading.postScriptName ?? "HelveticaNeue-Bold") as CFString, 100, nil)
         let attributes = NSMutableAttributedString(
             string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
@@ -276,19 +281,45 @@ private enum CalendarYearHeading {
         let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
         let valid = !ink.isNull && !ink.isEmpty && ink.width.isFinite && ink.height.isFinite
         let scale = valid ? min(width*s/ink.width, height*s/ink.height) : 0
+        let drawingSize = CGSize(width: valid ? ink.width*scale : 0, height: height*s)
+        func drawLine(_ cg: CGContext, height: CGFloat) {
+            cg.saveGState()
+            cg.translateBy(x: -ink.minX*scale, y: height/2 + ink.midY*scale)
+            cg.scaleBy(x: scale, y: -scale)
+            cg.textMatrix = .identity
+            cg.textPosition = .zero
+            CTLineDraw(line, cg)
+            cg.restoreGState()
+        }
+        // Supersample the full line so its joined strokes remain smooth.
+        // Core Image's minimum filter reduces the silhouette, rather than
+        // applying a separate outline to each glyph.
+        let thinned: UIImage? = {
+            guard matchHello, valid, scale > 0, s > 0, drawingSize.width > 0 else { return nil }
+            let format = UIGraphicsImageRendererFormat()
+            format.opaque = false
+            format.scale = 8 / s
+            let original = UIGraphicsImageRenderer(size: drawingSize, format: format).image { renderer in
+                drawLine(renderer.cgContext, height: drawingSize.height)
+            }
+            guard let bitmap = original.cgImage,
+                  let filter = CIFilter(name: "CIMorphologyMinimum") else { return nil }
+            let input = CIImage(cgImage: bitmap)
+            filter.setValue(input, forKey: kCIInputImageKey)
+            filter.setValue(Layout.monthInkErosion * s * format.scale, forKey: kCIInputRadiusKey)
+            guard let output = filter.outputImage,
+                  let result = Self.headingImageContext.createCGImage(output, from: input.extent) else { return nil }
+            return UIImage(cgImage: result, scale: format.scale, orientation: .up)
+        }()
         return Canvas { context, canvas in
             guard valid, scale > 0 else { return }
-            context.withCGContext { cg in
-                cg.saveGState()
-                cg.translateBy(x: -ink.minX*scale, y: canvas.height/2 + ink.midY*scale)
-                cg.scaleBy(x: scale, y: -scale)
-                cg.textMatrix = .identity
-                cg.textPosition = .zero
-                CTLineDraw(line, cg)
-                cg.restoreGState()
+            if let thinned {
+                context.draw(Image(uiImage: thinned).renderingMode(.original), in: CGRect(origin: .zero, size: canvas))
+            } else {
+                context.withCGContext { cg in drawLine(cg, height: canvas.height) }
             }
         }
-        .frame(width: valid ? ink.width*scale : 0, height: height*s)
+        .frame(width: drawingSize.width, height: drawingSize.height)
         // Match the previous Hello comparison for white headings; preserve Japanese pastel.
         .opacity(japanese ? 1 : 0.92)
         .accessibilityLabel(Text(verbatim: text))
@@ -297,12 +328,12 @@ private enum CalendarYearHeading {
         let month = format(entry.date, "MMMM").lowercased()
         return HStack(spacing: 4*s) {
             if config.language != .japanese {
-                inkHeading(month, width: Layout.monthInkWidth, height: Layout.monthInkHeight, s: s)
+                inkHeading(month, width: Layout.monthInkWidth, height: Layout.monthInkHeight, s: s, matchHello: true)
             }
             if config.language != .spanish {
                 inkHeading((config.language == .bilingual ? "- " : "") + "\(policy.month)月",
-                           width: config.language == .japanese ? Layout.monthInkWidth : 61,
-                           height: config.language == .japanese ? Layout.monthInkHeight : 11,
+                           width: config.language == .japanese ? 82.5 : 61,
+                           height: config.language == .japanese ? 15 : 11,
                            s: s, japanese: true)
             }
             Spacer(minLength: 0)
