@@ -88,7 +88,9 @@ def check_source():
     assert "variants.count * 4" in widget_page
     assert "ForEach([SmallDesign.glass, .clear, .animated, .album]" in widget_page
     for name in ("albumShowClock","albumShowWeather","albumClockPosition","albumClockOval"):
-        assert classic.count("var "+name+": Bool")==3
+        kind = "AlbumClockPosition" if name == "albumClockPosition" else "Bool"
+        count = 4 if name == "albumClockPosition" else 3
+        assert classic.count("var "+name+": "+kind)==count
         assert classic.count("c."+name+" = "+name)==2
     assert "future.albumPhoto = loaded ?? previous" in classic
     assert "albumOpenPhoto" not in classic and "albumPhotoID" not in classic

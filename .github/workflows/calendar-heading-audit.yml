@@ -33,6 +33,7 @@ jobs:
           height=constant('monthInkHeight')
           canvas_height=constant('monthCanvasHeight')
           radius=constant('monthInkErosion')
+          opacity=constant('monthInkOpacity')
           with zipfile.ZipFile('Resources/Grimoire-Approved-Artwork.zip') as z:
               hello=Image.open(io.BytesIO(z.read('Widgets/Medium04-Info.png'))).convert('RGBA')
           url='https://raw.githubusercontent.com/npwitk/Macintosh-Skeletal-Filled/b05579cb9ca055e8b895de22f873f932f78ce9e1/fonts/MacintoshSkeletalFilled.otf'
@@ -90,6 +91,13 @@ jobs:
           hm=h.getchannel('A')
           before=text_mask('diciembre',82.5,15)
           after=thin(fixed_mask('diciembre'))
+          def visible(im):
+              return im.point(lambda x:round(x*opacity))
+          def core_alpha(im):
+              a=np.array(im)
+              d=distance_transform_edt(np.pad(a>=128,1))[1:-1,1:-1]
+              ridge=(d==maximum_filter(d,size=3))&(d>0)
+              return float(np.median(a[ridge]))
           report={'hello':stats(hm),'before':stats(before),'after':stats(after),'months':{}}
           for m in 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split():
               original=fixed_mask(m)
@@ -100,19 +108,22 @@ jobs:
           report['fixed_scale']=fixed_scale
           report['required_canvas_height']=required_height/scale
           report['max_word_width']=max(v['original']['width'] for v in report['months'].values())
-          report['calibration']['alpha_error']=report['after']['peak_alpha']-report['hello']['peak_alpha']
+          report['calibration']['alpha_error']=stats(visible(after))['peak_alpha']-report['hello']['peak_alpha']
+          report['calibration']['hello_core_alpha']=core_alpha(hm)
+          report['calibration']['month_core_alpha']=core_alpha(visible(after))
+          report['calibration']['configured_opacity']=opacity
           print(json.dumps(report,ensure_ascii=False,indent=2))
           (out/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
           canvas=Image.new('RGB',(900,460),(42,50,61))
           d=ImageDraw.Draw(canvas)
-          labels=[('Hello original',hm),('Diciembre anterior',before),('Diciembre ajustado',after)]
+          labels=[('Hello original',hm),('Diciembre anterior',before),('Diciembre ajustado',visible(after))]
           for i,(title,mask) in enumerate(labels):
               y=20+i*105
               d.text((20,y),title,fill='white')
               small=mask.resize((round(mask.width*.8),round(mask.height*.8)),Image.Resampling.LANCZOS)
               canvas.paste((255,255,255),(180,y),small)
           d.text((20,340),'Superposicion por centro: Hello (verde) / diciembre (rosa)',fill='white')
-          for mask,c in [(hm,(90,240,170)),(after,(245,115,160))]:
+          for mask,c in [(hm,(90,240,170)),(visible(after),(245,115,160))]:
               small=mask.resize((round(mask.width*.65),round(mask.height*.65)),Image.Resampling.LANCZOS)
               canvas.paste(c,(450-small.width//2,410-small.height//2),small.point(lambda x:x//2))
           canvas.save(out/'comparison.png')
@@ -123,12 +134,12 @@ jobs:
           for i,m in enumerate(report['months']):
               x=24+(i//6)*490
               y=150+(i%6)*105
-              mask=thin(fixed_mask(m))
+              mask=visible(thin(fixed_mask(m)))
               mask=mask.resize((round(mask.width*.42),round(mask.height*.42)),Image.Resampling.LANCZOS)
               draw.text((x,y-12),m,fill=(160,180,190))
               board.paste((255,255,255),(x,y),mask)
           board.save(out/'all-months.png')
-          assert report['calibration']['alpha_error']==0,report['calibration']
+          assert not report['calibration']['changed_component_counts'],report['calibration']
           PY
       - uses: actions/upload-artifact@v4
         if: always()

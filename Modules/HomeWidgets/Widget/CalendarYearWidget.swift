@@ -181,6 +181,7 @@ private enum CalendarYearHeading {
         static let monthCanvasHeight: CGFloat = 30
         // Thin the joined month silhouette without changing the original font.
         static let monthInkErosion: CGFloat = 0.50
+        static let monthInkOpacity: CGFloat = 0.85
         static let progressInkHeight: CGFloat = 13
         static let progressInkWidth: CGFloat = 180
         static let calendarIconX: CGFloat = 198
@@ -332,7 +333,7 @@ private enum CalendarYearHeading {
         }
         .frame(width: drawingSize.width, height: drawingSize.height)
         // Match the visible median brightness of the original textured Hello artwork.
-        .opacity(matchHello ? 0.85 : (japanese ? 1 : 0.92))
+        .opacity(matchHello ? Double(Layout.monthInkOpacity) : (japanese ? 1 : 0.92))
         .accessibilityLabel(Text(verbatim: text))
     }
     private func monthHeading(_ s: CGFloat) -> some View {
