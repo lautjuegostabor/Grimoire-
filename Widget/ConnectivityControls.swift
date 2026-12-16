@@ -116,13 +116,13 @@ private enum ControlPalette {
     static let red = Color(red: 0.79, green: 0.49, blue: 0.52)
     static let yellow = Color(red: 0.80, green: 0.69, blue: 0.42)
     static func tint(_ id: String, charging: Bool, appearance: AppearanceMode) -> Color {
+        if appearance == .black { return Color(white: 0.25) }
         if id == "renovar_firma" { return green }
-        if appearance == .black { return .black }
         if id == "ahorro" && charging { return green }
         switch id {
         case "wifi", "wifi_alt":
             if appearance.usesGreenWiFi { return green }
-            if appearance.isColorido || id == "wifi_alt" { return blue }
+            if appearance.isColorido || appearance.usesBlueWiFi || id == "wifi_alt" { return blue }
             return .black
         case "airdrop", "bluetooth", "vpn", "linterna": return blue
         case "datos", "datos_alt", "datos_router", "hotspot": return green
@@ -143,8 +143,12 @@ private struct NativeToggle {
                 Label {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
-                    if id == "renovar_firma" {
-                        Image(enabled ? (spec.on ?? spec.off) : spec.off)
+                    if snapshot.appearance == .black {
+                        Image(snapshot.appearance.symbol(snapshot.charging && id == "ahorro" ? "cc_ahorro_charging" : (enabled ? (spec.on ?? spec.off) : spec.off)))
+                            .renderingMode(.original)
+                            .symbolRenderingMode(.multicolor)
+                    } else if id == "renovar_firma" {
+                        Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(
                                 enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white,
@@ -152,6 +156,10 @@ private struct NativeToggle {
                             )
                     } else if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
                         Image("cc_wifi_on_favorites_green")
+                            .renderingMode(.original)
+                            .symbolRenderingMode(.multicolor)
+                    } else if id == "wifi" && enabled && snapshot.appearance == .pastelXL {
+                        Image("cc_wifi_on_xl")
                             .renderingMode(.original)
                             .symbolRenderingMode(.multicolor)
                     } else if id == "wifi" && enabled && snapshot.appearance == .coloridoSmall {
@@ -184,7 +192,7 @@ private struct NativeButton {
                 Label {
                     Text(id == "renovar_firma" ? "Renovar" : (id == "brillo_min" ? "Ejecutar" : "Abrir"))
                 } icon: {
-                    if id == "chatgpt" && !appearance.isFavorites {
+                    if id == "chatgpt" && !appearance.isFavorites && appearance != .black {
                         // The coffee glyph has two separate solid paths (cup and lid/face).
                         // Use the explicit palette technique already used by the Wi-Fi symbol.
                         Image(appearance.symbol(spec.off))
@@ -269,8 +277,13 @@ struct RegisteredControl20: ControlWidget {
         let spec = ControlSpec.spec(id)
         return StaticControlConfiguration(kind: spec.kind, provider: AppearanceValueProvider()) { appearance in
             ControlWidgetButton(action: GrimoireRefreshSystemStatesIntent()) {
-                Label("Actualizar", image: appearance.symbol(spec.off))
-                    .symbolRenderingMode(.multicolor)
+                Label {
+                    Text("Actualizar")
+                } icon: {
+                    Image(appearance.symbol(spec.off))
+                        .renderingMode(.original)
+                        .symbolRenderingMode(.multicolor)
+                }
             }
         }.displayName(LocalizedStringResource(stringLiteral: spec.name))
          .description("Consulta los estados disponibles y actualiza los controles. Conserva los estados no verificados.")

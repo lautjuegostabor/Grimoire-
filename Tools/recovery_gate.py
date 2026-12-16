@@ -23,7 +23,7 @@ assert dispatch.index('ActionCompletionSignal.register(token)') < dispatch.index
 # New theme must not replace or mutate the previous two modes.
 a=pathlib.Path('Shared/AppearancePreference.swift').read_text()
 s=pathlib.Path('Tools/symbols.py').read_text()
-assert all('case '+mode in a for mode in ('pastel','black','coloridoSmall','coloridoSmallGreen','favoritesGreen'))
+assert all('case '+mode in a for mode in ('pastel','pastelXL','black','coloridoSmall','coloridoSmallGreen','favoritesGreen'))
 assert 'SCALE = 88 * 0.85 * 1.03 * 0.98' in s and 'make_anchored(name,spec,SCALE)' in s and "make_anchored(name+'_small',small,SCALE)" in s
 assert 'ControlState.write(spec.stateID, requested)' in w
 assert 'ControlSpec.kinds(for: spec.request(requested))' in w
@@ -63,3 +63,15 @@ assert 'preview-colorido-small-green' in a and 'preview-favorites-blue' not in a
 assert c['renovar_firma']['off']['asset']=='cc_renew_signing_button'
 assert 'RenewSigningControl()' in w
 assert 'token: "renovar_firma"' in pathlib.Path('Shared/ControlCatalog.swift').read_text()
+
+# New appearance variants, without changing the other five scales or asset identities.
+assert 'if self == .black { return original + "_mono" }' in a
+assert 'if self == .pastelXL { return original + "_xl" }' in a
+assert 'XL_SCALE = SCALE / 0.88' in s
+assert 'make_anchored(name+\'_xl\',small,XL_SCALE)' in s
+assert 'make_mono(name,spec,name in active_names)' in s
+assert '0.34902' in s and "'0.75' if active else '0.85'" in s
+assert 'Image("cc_wifi_on_xl")' in w
+assert 'if appearance == .black { return Color(white: 0.25) }' in w
+assert 'case .pastelXL: return "Pastel XL"' in a
+print('Monochrome and XL regression checks passed.')

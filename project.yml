@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
-    MARKETING_VERSION: '1.1.9'
-    CURRENT_PROJECT_VERSION: '62'
+    MARKETING_VERSION: '1.1.10'
+    CURRENT_PROJECT_VERSION: '63'
     CODE_SIGNING_ALLOWED: 'NO'
 targets:
   Grimoire:
@@ -14,6 +14,8 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: Widget/Symbols.xcassets
+        buildPhase: resources
       - path: Shared
       - path: Modules/HomeWidgets/App
       - path: Modules/HomeWidgets/Widget/WeatherService.swift
@@ -62,8 +64,8 @@ targets:
       properties:
         CFBundleDisplayName: "\u2800"
         CFBundleName: Grimoire
-        CFBundleShortVersionString: '1.1.9'
-        CFBundleVersion: '62'
+        CFBundleShortVersionString: '1.1.10'
+        CFBundleVersion: '63'
         CFBundleSpokenName: Grimoire
         INAlternativeAppNames:
           - INAlternativeAppName: Grimoire
@@ -106,8 +108,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.9'
-        CFBundleVersion: '62'
+        CFBundleShortVersionString: '1.1.10'
+        CFBundleVersion: '63'
         NSBluetoothAlwaysUsageDescription: "Grimoire consulta el estado del adaptador Bluetooth sin buscar ni conectar dispositivos."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -142,8 +144,8 @@ targets:
           CFBundlePrimaryIcon:
             CFBundleIconFiles: [GrimoireNotificationIconV2]
             UIPrerenderedIcon: true
-        CFBundleShortVersionString: '1.1.9'
-        CFBundleVersion: '62'
+        CFBundleShortVersionString: '1.1.10'
+        CFBundleVersion: '63'
         NSCalendarsFullAccessUsageDescription: "Grimoire lee el próximo evento para Hello. Los datos permanecen en tu dispositivo."
         NSCalendarsUsageDescription: "Grimoire lee el próximo evento para Hello."
         NSPhotoLibraryUsageDescription: "El widget muestra las fotos del álbum que elegiste."

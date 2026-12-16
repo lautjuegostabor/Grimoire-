@@ -4,6 +4,7 @@ import WidgetKit
 
 enum AppearanceMode: String, CaseIterable {
     case pastel
+    case pastelXL
     case black
     case coloridoSmall
     case coloridoSmallGreen
@@ -11,6 +12,7 @@ enum AppearanceMode: String, CaseIterable {
     var title: String {
         switch self {
         case .pastel: return "Pastel"
+        case .pastelXL: return "Pastel XL"
         case .black: return "Negro"
         case .coloridoSmall: return "Colorido Small"
         case .coloridoSmallGreen: return "Colorido Small · Verde"
@@ -20,6 +22,7 @@ enum AppearanceMode: String, CaseIterable {
     var previewResource: String {
         switch self {
         case .pastel: return "preview-pastel"
+        case .pastelXL: return "preview-pastel-xl"
         case .black: return "preview-negro"
         case .coloridoSmall: return "preview-colorido-small"
         case .coloridoSmallGreen: return "preview-colorido-small-green"
@@ -29,12 +32,14 @@ enum AppearanceMode: String, CaseIterable {
     var subtitle: String {
         switch self {
         case .pastel: return "Colores suaves"
+        case .pastelXL: return "Colores suaves · Wi-Fi celeste · Iconos grandes"
         case .black: return "Monocromático"
         case .coloridoSmall: return "Colores suaves · Wi-Fi celeste"
         case .coloridoSmallGreen: return "Colores suaves · Wi-Fi verde"
         case .favoritesGreen: return "Plumpy alternativo · Wi-Fi verde"
         }
     }
+    var usesBlueWiFi: Bool { self == .pastelXL || self == .coloridoSmall }
     var isFavorites: Bool { self == .favoritesGreen }
     var isColorido: Bool { self == .coloridoSmall || self == .coloridoSmallGreen }
     var usesGreenWiFi: Bool { self == .favoritesGreen || self == .coloridoSmallGreen }
@@ -43,6 +48,8 @@ enum AppearanceMode: String, CaseIterable {
         raw == "favoritesBlue" ? .favoritesGreen : AppearanceMode(rawValue: raw)
     }
     func symbol(_ original: String) -> String {
+        if self == .black { return original + "_mono" }
+        if self == .pastelXL { return original + "_xl" }
         if usesGreenWiFi && original == "cc_wifi_alt_on" { return "cc_wifi_alt_on_green" }
         if isColorido { return original + "_small" }
         if isFavorites {

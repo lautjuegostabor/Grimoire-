@@ -108,7 +108,7 @@ def make_anchored(name,spec,scale):
     svg,n=pattern.subn(transparent,svg)
     assert n>=3,(name,'missing render-mode annotations',n)
     tree=ET.fromstring(svg)
-    if name in ('cc_chatgpt_r2_button_v2', 'cc_chatgpt_r2_button_v2_small'):
+    if name in ('cc_chatgpt_r2_button_v2', 'cc_chatgpt_r2_button_v2_small', 'cc_chatgpt_r2_button_v2_xl'):
         # SwiftDraw may assign multiple layers the same hierarchy. Explicitly
         # annotate the generated layer indexes by actual solid multicolor fill.
         target = {'#595959':'secondary','#ffffff':'primary','#4c4c4c':'tertiary'}
@@ -131,7 +131,7 @@ def make_anchored(name,spec,scale):
             if 'class' in node.attrib:
                 node.set('class',update_hierarchy(node.get('class')))
         print(name,'explicit hierarchy',layer_levels,'monochrome lens cutout',eye_index)
-    if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small', 'cc_renew_signing_active', 'cc_renew_signing_active_small'):
+    if name in ('cc_renew_signing_button', 'cc_renew_signing_button_small', 'cc_renew_signing_active', 'cc_renew_signing_active_small', 'cc_renew_signing_button_xl', 'cc_renew_signing_active_xl'):
         # Same disjoint geometry and hierarchy as the working Plumpy clock.
         # The shield has a physical hole in its first path. In forced
         # monochrome, the check layer must remain a knockout rather than fill it.
@@ -166,7 +166,7 @@ def make_anchored(name,spec,scale):
     for color in [p.attrib['fill'] for p in visible]:
         assert color.lower() in final.lower(), (name,color)
     assert re.search(r'\.multicolor-'+index+r':custom\s*\{[^}]*opacity:0',final)
-    if name in ('cc_chatgpt_r2_button_v2', 'cc_chatgpt_r2_button_v2_small'):
+    if name in ('cc_chatgpt_r2_button_v2', 'cc_chatgpt_r2_button_v2_small', 'cc_chatgpt_r2_button_v2_xl'):
         for idx,level in layer_levels.items():
             assert 'hierarchical-'+idx+':'+level in final,(name,idx,level)
         assert '-sfsymbols-clear-behind:true' in final
@@ -175,18 +175,72 @@ def make_anchored(name,spec,scale):
     print(f'{name}: visible scale {scale}%, anchor layer {index}, hidden in {n} CSS rules and {anchor_nodes} nodes')
 
 
-# Every theme uses exactly the same effective geometry scale.
+# Generate monochrome symbols from the already validated geometry. Retain the
+# anchor, hierarchy and cutouts; only the visible layers get new color/alpha.
+def make_mono(name, spec, active):
+    source = assets / (name + '.symbolset') / (name + '.svg')
+    tree = ET.parse(source).getroot()
+    def luminance(color):
+        rgb = [int(color[i:i+2], 16) for i in (1, 3, 5)]
+        return sum(v*w for v,w in zip(rgb, (0.2126, 0.7152, 0.0722)))
+    colors = {c.lower() for c in spec['colors']}
+    primary = (min if active else max)(colors, key=luminance)
+    # Based on the original Plumpy active-black alpha (75% / 34.902%).
+    # White primary is softened to 85%; the secondary layer remains 34.902%.
+    color = '#000000' if active else '#FFFFFF'
+    primary_alpha = '0.75' if active else '0.85'
+    layers = {}
+    for style in tree.iter():
+        if not style.tag.endswith('style') or not style.text:
+            continue
+        for m in re.finditer(r'\.multicolor-(\d+):custom\s*\{([^}]+)\}', style.text, re.I):
+            fill = re.search(r'(?<![-\w])fill\s*:\s*(#[0-9a-f]{6})', m.group(2), re.I)
+            if fill and fill.group(1).lower() in colors:
+                layers[m.group(1)] = primary_alpha if fill.group(1).lower() == primary else '0.34902'
+    assert layers and set(layers.values()) <= {primary_alpha, '0.34902'}, name
+    assert primary_alpha in layers.values(), name
+    rule = re.compile(r'(\.(monochrome|multicolor|hierarchical)-(\d+)(?::[\w-]+)?\s*\{)([^}]*)(\})')
+    def recolor(m):
+        if m.group(3) not in layers:
+            return m.group(0)  # transparent geometry anchor unchanged
+        body = re.sub(r'(?<![-\w])(?:fill-opacity|opacity)\s*:[^;}]*(?:;|$)', '', m.group(4))
+        if m.group(2) == 'multicolor':
+            body = re.sub(r'(?<![-\w])fill\s*:[^;}]*(?:;|$)', '', body)
+            body += '; fill:' + color
+        return m.group(1) + body.rstrip().rstrip(';') + '; opacity:' + layers[m.group(3)] + '; ' + m.group(5)
+    for node in tree.iter():
+        if node.tag.endswith('style') and node.text:
+            node.text = rule.sub(recolor, node.text)
+        classes = node.get('class', '')
+        match = re.search(r'\bmulticolor-(\d+):custom\b', classes)
+        if match and match.group(1) in layers:
+            node.set('opacity', layers[match.group(1)])
+            node.attrib.pop('fill-opacity', None)
+    final = ET.tostring(tree, encoding='unicode')
+    assert 'opacity:' + primary_alpha in final and 'opacity:0' in final, name
+    folder = assets / (name + '_mono.symbolset')
+    folder.mkdir(exist_ok=True)
+    dest = folder / (name + '_mono.svg')
+    dest.write_text(final)
+    (folder/'Contents.json').write_text(json.dumps({'info':info,'properties':{},'symbols':[{'filename':dest.name,'idiom':'universal'}]}))
+
+# Existing themes retain their exact geometry. Pastel XL removes the old 12%
+# reduction only (13.64% bigger than the existing effective scale).
 SCALE = 88 * 0.85 * 1.03 * 0.98
+XL_SCALE = SCALE / 0.88
 theme = json.loads((root/'theme-assets.json').read_text())
+active_names = {s['asset'] for c in controls for s in (c.get('on'), c.get('charging')) if s}
 for name,spec in expected.items():
     make_anchored(name,spec,SCALE)
+    make_mono(name,spec,name in active_names)
     small = dict(spec)
     if name == 'cc_wifi_on':
         small.update(file='Artwork/cc_wifi_on_small.svg', colors=['#72A9D6','#A9CBE5','#A9CBE5'])
     make_anchored(name+'_small',small,SCALE)
+    make_anchored(name+'_xl',small,XL_SCALE)
 for spec in list(theme['overrides'].values()) + theme['additional']:
     make_anchored(spec['asset'],spec,SCALE)
-required = set(expected) | {n+'_small' for n in expected} | {s['asset'] for s in list(theme['overrides'].values()) + theme['additional']}
-assert len(required)==121
+required = set(expected) | {n+s for n in expected for s in ('_small','_xl','_mono')} | {s['asset'] for s in list(theme['overrides'].values()) + theme['additional']}
+assert len(required)==221
 assert all((assets/(n+'.symbolset')/'Contents.json').exists() for n in required)
-print(f'Validated {len(required)} symbols at unified visible scale {SCALE:.3f}%')
+print(f'Validated {len(required)} symbols: regular {SCALE:.3f}%, XL {XL_SCALE:.3f}% and monochrome alpha layers')

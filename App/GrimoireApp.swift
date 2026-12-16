@@ -207,6 +207,29 @@ struct SetupView: View {
         .onAppear { appearance = AppearancePreference.saved }
     }
 
+    private func controlThemePreview(_ mode: AppearanceMode) -> some View {
+        let samples = [
+            ("cc_avion_on", true), ("cc_wifi_on", true), ("cc_bluetooth_on", true), ("cc_datos_on", true),
+            ("cc_airdrop_off", false), ("cc_linterna_off", false), ("cc_ahorro_on", true), ("cc_hotspot_off", false),
+            ("cc_rotacion_on", true), ("cc_vpn_off", false), ("cc_no_molestar_on", true), ("cc_reloj_off", false)
+        ]
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(58), spacing: 10), count: 4), spacing: 10) {
+            ForEach(samples.indices, id: \.self) { index in
+                let sample = samples[index]
+                Image(mode.symbol(sample.0))
+                    .renderingMode(.original)
+                    .symbolRenderingMode(.multicolor)
+                    .font(.system(size: 37))
+                    .frame(width: 58, height: 58)
+                    .background(sample.1 ? Color(white: 0.85) : Color(white: 0.32), in: Circle())
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity)
+        .background(Color(white: 0.22), in: RoundedRectangle(cornerRadius: 16))
+        .allowsHitTesting(false)
+    }
+
     private func appearanceCard(_ mode: AppearanceMode) -> some View {
         Button {
             guard !appearanceBusy else { return }
@@ -214,7 +237,11 @@ struct SetupView: View {
             applyAppearance(mode)
         } label: {
             VStack(alignment: .leading, spacing: 12) {
-                if let url = Bundle.main.url(forResource: mode.previewResource, withExtension: "png"),
+                if mode == .pastelXL || mode == .black {
+                    controlThemePreview(mode)
+                        .frame(maxWidth: .infinity).frame(height: 224)
+                        .accessibilityLabel("Vista previa " + mode.title)
+                } else if let url = Bundle.main.url(forResource: mode.previewResource, withExtension: "png"),
                    let picture = UIImage(contentsOfFile: url.path) {
                     Image(uiImage: picture).resizable().interpolation(.high).scaledToFit()
                         .frame(maxWidth: .infinity).frame(height: 224)
