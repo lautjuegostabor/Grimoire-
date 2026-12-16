@@ -65,13 +65,13 @@ assert 'RenewSigningControl()' in w
 assert 'token: "renovar_firma"' in pathlib.Path('Shared/ControlCatalog.swift').read_text()
 
 # New appearance variants, without changing the other five scales or asset identities.
-assert 'if self == .black { return original + "_mono" }' in a
+assert 'if self == .black { return original + "_mono" }' not in a
 assert 'if self == .pastelXL { return original + "_xl" }' in a
 assert 'XL_SCALE = SCALE / 0.88' in s
 assert 'make_anchored(name+\'_xl\',small,XL_SCALE)' in s
-assert 'make_mono(name,spec,name in active_names)' in s
-assert '0.34902' in s and "'0.75' if active else '0.85'" in s
+assert 'def make_mono(' not in s
+assert 'assert len(required)==171' in s
 assert 'Image("cc_wifi_on_xl")' in w
-assert 'if appearance == .black { return Color(white: 0.25) }' in w
+assert 'if appearance == .black { return .black }' in w
 assert 'case .pastelXL: return "Pastel XL"' in a
-print('Monochrome and XL regression checks passed.')
+print('Original black appearance and XL regression checks passed.')

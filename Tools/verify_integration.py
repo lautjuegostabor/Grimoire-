@@ -132,7 +132,7 @@ def check_source():
     assert 'com.grimoire.app.album' not in project
     assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
     assert 'Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))' in control
-    assert 'if snapshot.appearance == .black {' in control
+    assert 'if appearance == .black { return .black }' in control
     assert 'Image("cc_wifi_on_xl")' in control
     assert 'path: Widget/Symbols.xcassets' in project
     assert 'enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white' in control

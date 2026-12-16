@@ -169,7 +169,7 @@ jobs:
           done
           test -s "$ext/Assets.car"
           xcrun assetutil --info "$ext/Assets.car" > build/control-assets.json
-          python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==50; t=json.load(open("theme-assets.json")); expected=e|{n+s for n in e for s in ("_small","_xl","_mono")}|{s["asset"] for s in list(t["overrides"].values())+t["additional"]}; assert len(expected)==221 and expected<=a, expected-a'
+          python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==50; t=json.load(open("theme-assets.json")); expected=e|{n+s for n in e for s in ("_small","_xl")}|{s["asset"] for s in list(t["overrides"].values())+t["additional"]}; assert len(expected)==171 and expected<=a, expected-a'
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$ext/Info.plist" | grep -Fx com.apple.widgetkit-extension
           for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do
             /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.10

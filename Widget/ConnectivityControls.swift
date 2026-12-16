@@ -116,8 +116,8 @@ private enum ControlPalette {
     static let red = Color(red: 0.79, green: 0.49, blue: 0.52)
     static let yellow = Color(red: 0.80, green: 0.69, blue: 0.42)
     static func tint(_ id: String, charging: Bool, appearance: AppearanceMode) -> Color {
-        if appearance == .black { return Color(white: 0.25) }
         if id == "renovar_firma" { return green }
+        if appearance == .black { return .black }
         if id == "ahorro" && charging { return green }
         switch id {
         case "wifi", "wifi_alt":
@@ -143,11 +143,7 @@ private struct NativeToggle {
                 Label {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
-                    if snapshot.appearance == .black {
-                        Image(snapshot.appearance.symbol(snapshot.charging && id == "ahorro" ? "cc_ahorro_charging" : (enabled ? (spec.on ?? spec.off) : spec.off)))
-                            .renderingMode(.original)
-                            .symbolRenderingMode(.multicolor)
-                    } else if id == "renovar_firma" {
+                    if id == "renovar_firma" {
                         Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(
@@ -192,7 +188,7 @@ private struct NativeButton {
                 Label {
                     Text(id == "renovar_firma" ? "Renovar" : (id == "brillo_min" ? "Ejecutar" : "Abrir"))
                 } icon: {
-                    if id == "chatgpt" && !appearance.isFavorites && appearance != .black {
+                    if id == "chatgpt" && !appearance.isFavorites {
                         // The coffee glyph has two separate solid paths (cup and lid/face).
                         // Use the explicit palette technique already used by the Wi-Fi symbol.
                         Image(appearance.symbol(spec.off))
@@ -277,12 +273,17 @@ struct RegisteredControl20: ControlWidget {
         let spec = ControlSpec.spec(id)
         return StaticControlConfiguration(kind: spec.kind, provider: AppearanceValueProvider()) { appearance in
             ControlWidgetButton(action: GrimoireRefreshSystemStatesIntent()) {
-                Label {
-                    Text("Actualizar")
-                } icon: {
-                    Image(appearance.symbol(spec.off))
-                        .renderingMode(.original)
+                if appearance == .black {
+                    Label("Actualizar", image: appearance.symbol(spec.off))
                         .symbolRenderingMode(.multicolor)
+                } else {
+                    Label {
+                        Text("Actualizar")
+                    } icon: {
+                        Image(appearance.symbol(spec.off))
+                            .renderingMode(.original)
+                            .symbolRenderingMode(.multicolor)
+                    }
                 }
             }
         }.displayName(LocalizedStringResource(stringLiteral: spec.name))

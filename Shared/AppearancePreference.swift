@@ -48,7 +48,6 @@ enum AppearanceMode: String, CaseIterable {
         raw == "favoritesBlue" ? .favoritesGreen : AppearanceMode(rawValue: raw)
     }
     func symbol(_ original: String) -> String {
-        if self == .black { return original + "_mono" }
         if self == .pastelXL { return original + "_xl" }
         if usesGreenWiFi && original == "cc_wifi_alt_on" { return "cc_wifi_alt_on_green" }
         if isColorido { return original + "_small" }

@@ -237,7 +237,7 @@ struct SetupView: View {
             applyAppearance(mode)
         } label: {
             VStack(alignment: .leading, spacing: 12) {
-                if mode == .pastelXL || mode == .black {
+                if mode == .pastelXL {
                     controlThemePreview(mode)
                         .frame(maxWidth: .infinity).frame(height: 224)
                         .accessibilityLabel("Vista previa " + mode.title)
