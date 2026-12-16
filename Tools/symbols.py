@@ -206,8 +206,10 @@ def make_mono(name, spec, active):
         body = re.sub(r'(?<![-\w])(?:fill-opacity|opacity)\s*:[^;}]*(?:;|$)', '', m.group(4))
         if m.group(2) == 'multicolor':
             body = re.sub(r'(?<![-\w])fill\s*:[^;}]*(?:;|$)', '', body)
-            body += '; fill:' + color
-        return m.group(1) + body.rstrip().rstrip(';') + '; opacity:' + layers[m.group(3)] + '; ' + m.group(5)
+            body = body.strip().strip(';').strip()
+            body = (body + '; ' if body else '') + 'fill:' + color
+        body = body.strip().strip(';').strip()
+        return m.group(1) + (body + '; ' if body else '') + 'opacity:' + layers[m.group(3)] + '; ' + m.group(5)
     for node in tree.iter():
         if node.tag.endswith('style') and node.text:
             node.text = rule.sub(recolor, node.text)

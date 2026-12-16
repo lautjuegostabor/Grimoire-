@@ -216,3 +216,5 @@ jobs:
 # Build after synchronizing all three bundle version declarations.
 
 # Build monochrome and Pastel XL appearance variants on the accepted album-opacity base.
+
+# Retry after synchronizing renewal icon regression with theme-aware symbol routing.
