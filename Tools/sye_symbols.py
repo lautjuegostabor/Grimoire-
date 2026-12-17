@@ -129,6 +129,88 @@ def marked_svg(source, scale):
     return ET.tostring(svg, encoding='unicode'), {v: k for k, v in markers.items()}
 
 
+
+def filled_svg(source, scale):
+    """Expand every approved stroke to a closed fill before SwiftDraw.
+    Use the same direct, annotated path format as the 147 working legacy
+    symbols. Inkscape handles round joins, arcs, and stroke geometry.
+    """
+    import os
+    import shutil
+    from fontTools.svgLib.path import parse_path
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    from fontTools.misc.transform import Transform
+
+    exe = os.environ.get('GRIMOIRE_INKSCAPE') or shutil.which('inkscape')
+    if not exe:
+        exe = '/Applications/Inkscape.app/Contents/MacOS/inkscape'
+    with tempfile.TemporaryDirectory() as tmp:
+        src = pathlib.Path(tmp) / 'input.svg'
+        dst = pathlib.Path(tmp) / 'outlined.svg'
+        src.write_text(source)
+        subprocess.run([exe, str(src), '--export-type=svg',
+                        '--export-filename=' + str(dst), '--export-plain-svg',
+                        '--actions=select-all:all;object-to-path;object-stroke-to-path'],
+                       check=True, capture_output=True)
+        original = ET.parse(dst).getroot()
+
+    x, y, w, h = map(float, original.get('viewBox').split())
+    assert x == y == 0 and w == h and w > 0
+    factor = 96 / w * scale / 100
+    offset = 48 * (1 - scale / 100)
+    transform = Transform(factor, 0, 0, factor, offset, offset)
+    svg = ET.Element('{' + NS + '}svg', {'width': '118.518519',
+        'height': '118.518519', 'viewBox': '-11.259259 -11.259259 118.518519 118.518519'})
+    style = ET.SubElement(svg, '{' + NS + '}style')
+    rules = []
+    markers = {}
+
+    def add_path(d, fill, rule, alpha, anchor=False):
+        i = len(rules) // 3
+        label = ANCHOR if anchor else f'#a1{i + 1:04x}'
+        if not anchor:
+            markers[label] = (hex_color(fill), alpha)
+        level = 'primary' if alpha >= .9 else 'secondary'
+        classes = f'monochrome-{i} multicolor-{i}:custom hierarchical-{i}:{level}'
+        ET.SubElement(svg, '{' + NS + '}path', {'class': classes,
+            'fill': label, 'fill-rule': rule, 'd': d})
+        rules.extend((f'.monochrome-{i} {{ fill:#000000; }}',
+                      f'.multicolor-{i}:custom {{ fill:{label}; }}',
+                      f'.hierarchical-{i}:{level} {{ fill:#000000; }}'))
+
+    def walk(node):
+        kind = node.tag.split('}')[-1]
+        # The only transform in the approved artwork is an identity group.
+        if 'transform' in node.attrib:
+            assert node.attrib['transform'] == 'translate(12.0 12.0) rotate(0.0) scale(1 1) translate(-12.0 -12.0)', node.attrib
+        if kind in ('svg', 'g'):
+            assert 'opacity' not in node.attrib
+            for child in node:
+                walk(child)
+        elif kind == 'defs':
+            assert not list(node)
+        elif kind == 'path':
+            a = dict(node.attrib)
+            a.update(dict(x.split(':', 1) for x in a.get('style', '').split(';') if ':' in x))
+            fill = a.get('fill', '#000000')
+            alpha = float(a.get('opacity', '1')) * float(a.get('fill-opacity', '1'))
+            if fill == 'none' or alpha == 0:
+                return
+            assert a.get('stroke', 'none') == 'none', a
+            pen = SVGPathPen(None, ntos=lambda v: f'{v:.6f}')
+            parse_path(a['d'], TransformPen(pen, transform))
+            add_path(pen.getCommands(), fill, a.get('fill-rule', 'nonzero'), alpha)
+        else:
+            raise ValueError('Unexpected outlined element ' + kind)
+    walk(original)
+    assert markers
+    add_path('M0 0 L96 0 L96 96 L0 96 Z M1 1 L1 95 L95 95 L95 1 Z',
+             ANCHOR, 'nonzero', 1.0, anchor=True)
+    style.text = '\n' + '\n'.join(rules) + '\n'
+    return ET.tostring(svg, encoding='unicode'), markers
+
+
 def recolor_export(exported, markers, palette):
     """Restore actual alpha for off/approved battery states; reuse existing
     Pastel two-tone colors for the ordinary activated states.
@@ -207,18 +289,18 @@ def generate(root, assets, scale, xl_scale):
         for suffix, factor in (('', scale), ('_xl', xl_scale)):
             key = (source, factor)
             if key not in cache:
-                marked, markers = marked_svg(sources[source], factor)
+                marked, markers = filled_svg(sources[source], factor)
                 with tempfile.TemporaryDirectory() as tmp:
                     src = pathlib.Path(tmp) / 'source.svg'
                     dst = pathlib.Path(tmp) / 'symbol.svg'
                     src.write_text(marked)
                     # Explicit same artwork for every weight keeps the approved strokes.
-                    args = ['swiftdraw', str(src), '--format', 'sfsymbol', '--output', str(dst),
-                            '--ultralight', str(src), '--black', str(src)]
+                    args = ['swiftdraw', str(src), '--format', 'sfsymbol', '--output', str(dst)]
                     for option in ('--insets', '--ultralight-insets', '--black-insets'):
                         args += [option, '0,0,0,0']
                     subprocess.run(args, check=True)
                     cache[key] = (dst.read_text(), markers)
+                    print('Sye outlined and exported:', source, factor, 'layers:', len(markers), flush=True)
             exported, markers = cache[key]
             asset = name + suffix
             folder = assets / (asset + '.symbolset')

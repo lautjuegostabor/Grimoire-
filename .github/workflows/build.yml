@@ -1,4 +1,4 @@
-name: Build Grimoire 1.1.10 (63)
+name: Build Grimoire 1.1.11 (64)
 on:
   workflow_dispatch:
   push:
@@ -105,7 +105,16 @@ jobs:
         run: |
           command -v xcodegen || brew install xcodegen
           command -v swiftdraw || brew install swiftdraw
-          python3 Tools/symbols.py
+          if command -v inkscape >/dev/null 2>&1; then
+            export GRIMOIRE_INKSCAPE="$(command -v inkscape)"
+          else
+            test -x /Applications/Inkscape.app/Contents/MacOS/inkscape || brew install --cask inkscape
+            export GRIMOIRE_INKSCAPE=/Applications/Inkscape.app/Contents/MacOS/inkscape
+          fi
+          test -x "$GRIMOIRE_INKSCAPE"
+          python3 -m venv "$RUNNER_TEMP/grimoire-symbol-tools"
+          "$RUNNER_TEMP/grimoire-symbol-tools/bin/python" -m pip install --disable-pip-version-check fonttools
+          "$RUNNER_TEMP/grimoire-symbol-tools/bin/python" Tools/symbols.py
       - name: Audit bundled design resources and compatibility
         run: |
           set -euo pipefail
@@ -174,8 +183,8 @@ jobs:
           python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==55; t=json.load(open("theme-assets.json")); x={s["asset"] for s in list(t["overrides"].values())+t["additional"]}; expected=e|{n+"_xl" for n in e if not n.startswith("cc_glummy_")}|x|{n+"_xl" for n in x}; assert len(expected)==147 and expected<=a, expected-a'
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$ext/Info.plist" | grep -Fx com.apple.widgetkit-extension
           for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.10
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" | grep -Fx 63
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.11
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" | grep -Fx 64
           done
           /usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$app/Info.plist" | grep -Fx com.grimoire.app.signing
           test -s Signing/Native/libgrimoire_signing.a
@@ -201,13 +210,13 @@ jobs:
           # All artwork is already part of the verified Xcode product.
           mkdir -p Payload
           cp -R "$app" Payload/
-          zip -qry Grimoire-v1.1.10.ipa Payload
-          unzip -t Grimoire-v1.1.10.ipa
-          shasum -a 256 Grimoire-v1.1.10.ipa
+          zip -qry Grimoire-v1.1.11.ipa Payload
+          unzip -t Grimoire-v1.1.11.ipa
+          shasum -a 256 Grimoire-v1.1.11.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-v1.1.10
-          path: Grimoire-v1.1.10.ipa
+          name: Grimoire-v1.1.11
+          path: Grimoire-v1.1.11.ipa
           if-no-files-found: error
 # Authorized compilation of renewal and native album routing corrections.
 # Retry after scoping dispatch ordering regression check.
