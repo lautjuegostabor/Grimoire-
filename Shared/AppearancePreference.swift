@@ -16,8 +16,14 @@ struct AppearanceMode: Hashable {
         }
     }
     enum Treatment: String, CaseIterable, Hashable {
-        case pastel, black
-        var title: String { self == .pastel ? "Pastel" : "Negro original" }
+        case pastel, black, muted
+        var title: String {
+            switch self {
+            case .pastel: return "Pastel"
+            case .black: return "Negro original"
+            case .muted: return "Nocturna"
+            }
+        }
     }
     enum WiFiColor: String, CaseIterable, Hashable {
         case black, blue, green
@@ -69,6 +75,7 @@ struct AppearanceMode: Hashable {
     var isFavorites: Bool { family == .favorites }
     var isSye: Bool { family == .syeV1 }
     var usesOriginalBlack: Bool { treatment == .black }
+    var usesMutedPalette: Bool { treatment == .muted }
     var usesBlueWiFi: Bool { wifiColor == .blue }
     var usesGreenWiFi: Bool { wifiColor == .green }
     var isLarge: Bool { iconSize == .large }
@@ -97,6 +104,11 @@ struct AppearanceMode: Hashable {
         "cc_renew_signing_active", "cc_renew_signing_button"
     ]
     func symbol(_ original: String) -> String {
+        let name = baseSymbol(original)
+        return usesMutedPalette ? name + "_muted" : name
+    }
+
+    private func baseSymbol(_ original: String) -> String {
         // Glummy controls are deliberately fixed to the normal Pastel scale.
         if original.hasPrefix("cc_glummy_") { return original }
         if isSye && Self.syeOverrides.contains(original) {

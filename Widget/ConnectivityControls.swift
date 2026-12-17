@@ -116,6 +116,26 @@ private enum ControlPalette {
     static let red = Color(red: 0.79, green: 0.49, blue: 0.52)
     static let yellow = Color(red: 0.80, green: 0.69, blue: 0.42)
     static func tint(_ id: String, charging: Bool, appearance: AppearanceMode) -> Color {
+        if appearance.usesMutedPalette {
+            switch id {
+            case "wifi", "wifi_alt", "hotspot", "renovar_firma":
+                return Color(red: 132.0/255, green: 161.0/255, blue: 123.0/255)
+            case "datos", "datos_alt", "datos_router", "datos_glummy", "wifi_glummy_blue", "airdrop", "vpn", "linterna":
+                return Color(red: 120.0/255, green: 155.0/255, blue: 197.0/255)
+            case "bluetooth":
+                return Color(red: 129.0/255, green: 112.0/255, blue: 207.0/255)
+            case "rotacion", "grabacion", "silencio", "no_molestar":
+                return Color(red: 190.0/255, green: 116.0/255, blue: 122.0/255)
+            case "ahorro":
+                if charging { return Color(red: 132.0/255, green: 161.0/255, blue: 123.0/255) }
+                if appearance.isSye { return Color(red: 190.0/255, green: 116.0/255, blue: 122.0/255) }
+                return Color(red: 204.0/255, green: 172.0/255, blue: 100.0/255)
+            case "punto_blanco", "nocturna":
+                return Color(red: 204.0/255, green: 172.0/255, blue: 100.0/255)
+            default:
+                return Color(red: 156.0/255, green: 156.0/255, blue: 164.0/255)
+            }
+        }
         if id == "renovar_firma" { return green }
         if id == "wifi_glummy_black" { return .black }
         if id == "wifi_glummy_blue" { return blue }
@@ -148,14 +168,14 @@ private struct NativeToggle {
                 Label {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
-                    if id == "renovar_firma" && !snapshot.appearance.isSye {
+                    if id == "renovar_firma" && !snapshot.appearance.isSye && !snapshot.appearance.usesMutedPalette {
                         Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(
                                 enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white,
                                 enabled ? Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255) : Color(white: 0.40)
                             )
-                    } else if id == "wifi" && enabled && snapshot.appearance.wifiColor == .black && !snapshot.appearance.isSye {
+                    } else if id == "wifi" && enabled && snapshot.appearance.wifiColor == .black && !snapshot.appearance.isSye && !snapshot.appearance.usesMutedPalette {
                         Image(snapshot.appearance.symbol("cc_wifi_on"))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(Color(red: 32.0/255, green: 32.0/255, blue: 32.0/255),
@@ -181,7 +201,7 @@ private struct NativeButton {
                 Label {
                     Text(id == "renovar_firma" ? "Renovar" : (id == "brillo_min" ? "Ejecutar" : "Abrir"))
                 } icon: {
-                    if id == "chatgpt" && !appearance.isFavorites && !appearance.isSye {
+                    if id == "chatgpt" && !appearance.isFavorites && !appearance.isSye && !appearance.usesMutedPalette {
                         // The coffee glyph has two separate solid paths (cup and lid/face).
                         // Use the explicit palette technique already used by the Wi-Fi symbol.
                         Image(appearance.symbol(spec.off))

@@ -170,6 +170,7 @@ jobs:
           test -s "$ext/Assets.car"
           xcrun assetutil --info "$ext/Assets.car" > build/control-assets.json
           python3 Tools/sye_symbols.py --verify-assets build/control-assets.json
+          python3 Tools/muted_symbols.py --verify-assets build/control-assets.json
           python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==55; t=json.load(open("theme-assets.json")); x={s["asset"] for s in list(t["overrides"].values())+t["additional"]}; expected=e|{n+"_xl" for n in e if not n.startswith("cc_glummy_")}|x|{n+"_xl" for n in x}; assert len(expected)==147 and expected<=a, expected-a'
           /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$ext/Info.plist" | grep -Fx com.apple.widgetkit-extension
           for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do

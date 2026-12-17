@@ -213,6 +213,9 @@ struct SetupView: View {
                         }
                     }.pickerStyle(.segmented)
                     Divider()
+                    if appearance.usesMutedPalette {
+                        Text("Wi-Fi verde salvia · Datos azul acero · Bluetooth violeta").font(.caption).foregroundStyle(.secondary)
+                    } else {
                     Text("Color del Wi-Fi").font(.headline)
                     Picker("Color del Wi-Fi", selection: Binding(
                         get: { appearance.wifiColor },
@@ -222,6 +225,7 @@ struct SetupView: View {
                             Text(value.title).tag(value)
                         }
                     }.pickerStyle(.segmented)
+                    }
                     Divider()
                     Text("Tamaño de los iconos").font(.headline)
                     Picker("Tamaño de los iconos", selection: Binding(
@@ -232,7 +236,7 @@ struct SetupView: View {
                             Text(value.title).tag(value)
                         }
                     }.pickerStyle(.segmented)
-                    Text("Los controles Glummy conservan su tamaño Pastel y el Wi-Fi alternativo elegido.").font(.caption).foregroundStyle(.secondary)
+                    Text("Glummy conserva su tamaño normal y su geometría. Nocturna aplica su propia paleta.").font(.caption).foregroundStyle(.secondary)
                 }.disabled(appearanceBusy)
                 controlThemePreview(appearance)
                 if appearanceBusy { ProgressView("Aplicando diseño…").controlSize(.small) }
@@ -267,7 +271,7 @@ struct SetupView: View {
                     .symbolRenderingMode(.multicolor)
                     .font(.system(size: 37))
                     .frame(width: 58, height: 58)
-                    .background(sample.1 ? Color(white: 0.85) : Color(white: 0.32), in: Circle())
+                    .background(mode.usesMutedPalette ? Color(red: 44.0/255, green: 44.0/255, blue: 56.0/255) : (sample.1 ? Color(white: 0.85) : Color(white: 0.32)), in: Circle())
             }
         }
         .padding(12)

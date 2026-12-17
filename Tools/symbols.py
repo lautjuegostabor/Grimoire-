@@ -199,3 +199,8 @@ print(f'Validated {len(required)} symbols: regular {SCALE:.3f}%, XL {XL_SCALE:.3
 from sye_symbols import generate as generate_sye
 sye_count = generate_sye(root, assets, SCALE, XL_SCALE)
 print(f'Validated {len(required) + sye_count} total symbols including Sye v1')
+
+# Recolor the already-exported symbols: no new geometry or SwiftDraw passes.
+from muted_symbols import generate as generate_muted
+muted_count = generate_muted(root, assets)
+print(f'Validated {len(required) + sye_count + muted_count} total symbols including Nocturna')
