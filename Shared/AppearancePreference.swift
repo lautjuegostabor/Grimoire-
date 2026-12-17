@@ -2,62 +2,90 @@ import Foundation
 import UserNotifications
 import WidgetKit
 
-enum AppearanceMode: String, CaseIterable {
-    case pastel
-    case pastelXL
-    case black
-    case coloridoSmall
-    case coloridoSmallGreen
-    case favoritesGreen
-    var title: String {
-        switch self {
-        case .pastel: return "Pastel"
-        case .pastelXL: return "Pastel XL"
-        case .black: return "Negro"
-        case .coloridoSmall: return "Colorido Small"
-        case .coloridoSmallGreen: return "Colorido Small · Verde"
-        case .favoritesGreen: return "Favorites · Verde"
-        }
+// Independent axes. Keep the original wire format for all six legacy presets.
+// The Negro treatment is the already-approved rollback, not a new recolor.
+struct AppearanceMode: Hashable {
+    enum Family: String, CaseIterable, Hashable {
+        case plumpy, favorites
+        var title: String { self == .plumpy ? "Plumpy" : "Favorites" }
     }
-    var previewResource: String {
-        switch self {
-        case .pastel: return "preview-pastel"
-        case .pastelXL: return "preview-pastel-xl"
-        case .black: return "preview-negro"
-        case .coloridoSmall: return "preview-colorido-small"
-        case .coloridoSmallGreen: return "preview-colorido-small-green"
-        case .favoritesGreen: return "preview-favorites-green"
-        }
+    enum Treatment: String, CaseIterable, Hashable {
+        case pastel, black
+        var title: String { self == .pastel ? "Pastel" : "Negro original" }
     }
-    var subtitle: String {
-        switch self {
-        case .pastel: return "Colores suaves"
-        case .pastelXL: return "Colores suaves · Wi-Fi celeste · Iconos grandes"
-        case .black: return "Monocromático"
-        case .coloridoSmall: return "Colores suaves · Wi-Fi celeste"
-        case .coloridoSmallGreen: return "Colores suaves · Wi-Fi verde"
-        case .favoritesGreen: return "Plumpy alternativo · Wi-Fi verde"
-        }
-    }
-    var usesBlueWiFi: Bool { self == .pastelXL || self == .coloridoSmall }
-    var isFavorites: Bool { self == .favoritesGreen }
-    var isColorido: Bool { self == .coloridoSmall || self == .coloridoSmallGreen }
-    var usesGreenWiFi: Bool { self == .favoritesGreen || self == .coloridoSmallGreen }
-    // Preserve the nearest remaining theme for installations that had the deleted mode selected.
-    static func restored(_ raw: String) -> AppearanceMode? {
-        raw == "favoritesBlue" ? .favoritesGreen : AppearanceMode(rawValue: raw)
-    }
-    func symbol(_ original: String) -> String {
-        if self == .pastelXL { return original + "_xl" }
-        if usesGreenWiFi && original == "cc_wifi_alt_on" { return "cc_wifi_alt_on_green" }
-        if isColorido { return original + "_small" }
-        if isFavorites {
-            switch original {
-            case "cc_rotacion_on", "cc_rotacion_off", "cc_vpn_off", "cc_lector_qr_button", "cc_punto_blanco_on", "cc_punto_blanco_off", "cc_chatgpt_button", "cc_avion_on", "cc_avion_off", "cc_ahorro_charging", "cc_ahorro_off", "cc_ahorro_on", "cc_hotspot_on", "cc_hotspot_off", "cc_datos_on", "cc_datos_off", "cc_airdrop_off", "cc_airdrop_on": return original + "_favorites"
-            default: break
+    enum WiFiColor: String, CaseIterable, Hashable {
+        case black, blue, green
+        var title: String {
+            switch self {
+            case .black: return "Negro"
+            case .blue: return "Celeste"
+            case .green: return "Verde"
             }
         }
-        return original
+    }
+    enum IconSize: String, CaseIterable, Hashable {
+        case normal, large
+        var title: String { self == .normal ? "Normal" : "Grande" }
+    }
+    var family: Family = .plumpy
+    var treatment: Treatment = .pastel
+    var wifiColor: WiFiColor = .black
+    var iconSize: IconSize = .normal
+
+    static let pastel = Self()
+    static let pastelXL = Self(wifiColor: .blue, iconSize: .large)
+    static let black = Self(treatment: .black)
+    static let coloridoSmall = Self(wifiColor: .blue)
+    static let coloridoSmallGreen = Self(wifiColor: .green)
+    static let favoritesGreen = Self(family: .favorites, wifiColor: .green)
+    static let legacy: [(String, Self)] = [
+        ("pastel", .pastel), ("pastelXL", .pastelXL), ("black", .black),
+        ("coloridoSmall", .coloridoSmall), ("coloridoSmallGreen", .coloridoSmallGreen),
+        ("favoritesGreen", .favoritesGreen)
+    ]
+
+    var rawValue: String {
+        if let match = Self.legacy.first(where: { $0.1 == self }) { return match.0 }
+        return ["v2", family.rawValue, treatment.rawValue, wifiColor.rawValue, iconSize.rawValue].joined(separator: "|")
+    }
+    static func restored(_ raw: String) -> Self? {
+        if raw == "favoritesBlue" { return .favoritesGreen }
+        if let match = legacy.first(where: { $0.0 == raw }) { return match.1 }
+        let parts = raw.split(separator: "|").map(String.init)
+        guard parts.count == 5, parts[0] == "v2",
+              let family = Family(rawValue: parts[1]),
+              let treatment = Treatment(rawValue: parts[2]),
+              let wifiColor = WiFiColor(rawValue: parts[3]),
+              let iconSize = IconSize(rawValue: parts[4]) else { return nil }
+        return Self(family: family, treatment: treatment, wifiColor: wifiColor, iconSize: iconSize)
+    }
+
+    var isFavorites: Bool { family == .favorites }
+    var usesOriginalBlack: Bool { treatment == .black }
+    var usesBlueWiFi: Bool { wifiColor == .blue }
+    var usesGreenWiFi: Bool { wifiColor == .green }
+    var isLarge: Bool { iconSize == .large }
+
+    private static let favoritesOverrides: Set<String> = [
+        "cc_rotacion_on", "cc_rotacion_off", "cc_vpn_off", "cc_lector_qr_button",
+        "cc_punto_blanco_on", "cc_punto_blanco_off", "cc_chatgpt_button",
+        "cc_avion_on", "cc_avion_off", "cc_ahorro_charging", "cc_ahorro_off",
+        "cc_ahorro_on", "cc_hotspot_on", "cc_hotspot_off", "cc_datos_on",
+        "cc_datos_off", "cc_airdrop_off", "cc_airdrop_on"
+    ]
+    func symbol(_ original: String) -> String {
+        // Glummy controls are deliberately fixed to the normal Pastel scale.
+        if original.hasPrefix("cc_glummy_") { return original }
+        var name = original
+        if original == "cc_wifi_on" {
+            if usesBlueWiFi { name = "cc_wifi_on_favorites_blue" }
+            if usesGreenWiFi { name = "cc_wifi_on_favorites_green" }
+        } else if original == "cc_wifi_alt_on" && usesGreenWiFi {
+            name = "cc_wifi_alt_on_green"
+        } else if isFavorites && Self.favoritesOverrides.contains(original) {
+            name += "_favorites"
+        }
+        return isLarge ? name + "_xl" : name
     }
 }
 

@@ -6,7 +6,7 @@ def read(path): return (ROOT/path).read_text()
 def check_source():
     catalog=json.loads(read("controls.json"))
     ids=[item["id"] for item in catalog]
-    assert len(ids)==29 and len(ids)==len(set(ids))
+    assert len(ids)==32 and len(ids)==len(set(ids))
     registry=read("Shared/ControlCatalog.swift")
     assert set(re.findall(r'\.init\(id: "([^"]+)"',registry))==set(ids)
     for item in catalog:
@@ -132,8 +132,8 @@ def check_source():
     assert 'com.grimoire.app.album' not in project
     assert 'on: "cc_renew_signing_active", off: "cc_renew_signing_button"' in registry
     assert 'Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))' in control
-    assert 'if appearance == .black { return .black }' in control
-    assert 'Image("cc_wifi_on_xl")' in control
+    assert 'appearance.usesOriginalBlack' in control
+    assert 'Image(snapshot.appearance.symbol("cc_wifi_on"))' in control
     assert 'path: Widget/Symbols.xcassets' in project
     assert 'enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white' in control
     renewal = next(c for c in json.loads(read("controls.json")) if c["id"] == "renovar_firma")

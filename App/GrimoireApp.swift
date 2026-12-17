@@ -192,14 +192,49 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header("Diseño")
                 editorialCard("Elegí tu estilo.", subtitle: "COLECCIÓN PLUMPY", image: "header-controls")
-                HStack {
-                    Text("Colecciones").font(.headline)
-                    Spacer()
-                    Text(String(format: "%02d estilos", AppearanceMode.allCases.count)).font(.caption).foregroundStyle(.secondary)
-                }
-                ForEach(AppearanceMode.allCases, id: \.self) { mode in
-                    appearanceCard(mode)
-                }
+                panel {
+                    Text("Familia de iconos").font(.headline)
+                    Picker("Familia de iconos", selection: Binding(
+                        get: { appearance.family },
+                        set: { value in var next = appearance; next.family = value; selectAppearance(next) }
+                    )) {
+                        ForEach(AppearanceMode.Family.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.pickerStyle(.segmented)
+                    Divider()
+                    Text("Tratamiento").font(.headline)
+                    Picker("Tratamiento", selection: Binding(
+                        get: { appearance.treatment },
+                        set: { value in var next = appearance; next.treatment = value; selectAppearance(next) }
+                    )) {
+                        ForEach(AppearanceMode.Treatment.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.pickerStyle(.segmented)
+                    Divider()
+                    Text("Color del Wi-Fi").font(.headline)
+                    Picker("Color del Wi-Fi", selection: Binding(
+                        get: { appearance.wifiColor },
+                        set: { value in var next = appearance; next.wifiColor = value; selectAppearance(next) }
+                    )) {
+                        ForEach(AppearanceMode.WiFiColor.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.pickerStyle(.segmented)
+                    Divider()
+                    Text("Tamaño de los iconos").font(.headline)
+                    Picker("Tamaño de los iconos", selection: Binding(
+                        get: { appearance.iconSize },
+                        set: { value in var next = appearance; next.iconSize = value; selectAppearance(next) }
+                    )) {
+                        ForEach(AppearanceMode.IconSize.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }.pickerStyle(.segmented)
+                    Text("Los controles Glummy conservan su tamaño Pastel y el Wi-Fi alternativo elegido.").font(.caption).foregroundStyle(.secondary)
+                }.disabled(appearanceBusy)
+                controlThemePreview(appearance)
                 if appearanceBusy { ProgressView("Aplicando diseño…").controlSize(.small) }
                 if !appearanceStatus.isEmpty { Text(appearanceStatus).font(.footnote).foregroundStyle(.secondary) }
             }.padding(20)
@@ -230,39 +265,14 @@ struct SetupView: View {
         .allowsHitTesting(false)
     }
 
-    private func appearanceCard(_ mode: AppearanceMode) -> some View {
-        Button {
-            guard !appearanceBusy else { return }
-            appearance = mode
-            applyAppearance(mode)
-        } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                if mode == .pastelXL {
-                    controlThemePreview(mode)
-                        .frame(maxWidth: .infinity).frame(height: 224)
-                        .accessibilityLabel("Vista previa " + mode.title)
-                } else if let url = Bundle.main.url(forResource: mode.previewResource, withExtension: "png"),
-                   let picture = UIImage(contentsOfFile: url.path) {
-                    Image(uiImage: picture).resizable().interpolation(.high).scaledToFit()
-                        .frame(maxWidth: .infinity).frame(height: 224)
-                        .accessibilityLabel("Colección " + mode.title)
-                }
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(mode.title).font(.headline)
-                        Text(mode.subtitle).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Image(systemName: appearance == mode ? "checkmark.circle.fill" : "circle").font(.title2)
-                }
-            }.foregroundStyle(ink).padding(16).frame(maxWidth: .infinity)
-             .background(surface, in: RoundedRectangle(cornerRadius: 20))
-             .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(appearance == mode ? ink : .clear, lineWidth: 1.4) }
-        }.buttonStyle(.plain).disabled(appearanceBusy)
+    private func selectAppearance(_ mode: AppearanceMode) {
+        guard !appearanceBusy, mode != appearance else { return }
+        appearance = mode
+        applyAppearance(mode)
     }
 
     private var groups: [(String, [String])] {
-        [("Conectividad", ["avion","airdrop","wifi","wifi_alt","datos","datos_alt","datos_router","bluetooth","hotspot","vpn"]),
+        [("Conectividad", ["avion","airdrop","wifi","wifi_alt","wifi_glummy_black","wifi_glummy_blue","datos","datos_alt","datos_router","datos_glummy","bluetooth","hotspot","vpn"]),
          ("Pantalla", ["rotacion","nocturna","punto_blanco","oscuro"]),
          ("Sistema", ["ahorro","linterna","silencio","no_molestar"]),
          ("Acciones rápidas", ["lector_qr","qr","chatgpt","chatgpt_r2","chatgpt_taco","reloj","brillo_min","refresh_stark","refresh_fantasy","renovar_firma"])]
@@ -311,8 +321,15 @@ struct SetupView: View {
                     controlDetail(spec)
                 } label: {
                     HStack {
-                        PlumpyIcon(spec.off, size: 26)
-                        Text(spec.name).foregroundStyle(.primary)
+                        if spec.off.hasPrefix("cc_glummy_") {
+                            Image(spec.off).symbolRenderingMode(.palette)
+                                .foregroundStyle(ink, Color.gray)
+                                .font(.system(size: 26)).frame(width: 26, height: 26)
+                                .accessibilityHidden(true)
+                        } else {
+                            PlumpyIcon(spec.off, size: 26)
+                        }
+                        Text(spec.galleryName).foregroundStyle(.primary)
                         Spacer()
                         PlumpyIcon("chevron.right", size: 15).foregroundStyle(.secondary)
                     }.frame(minHeight: 44).contentShape(Rectangle())
@@ -325,7 +342,7 @@ struct SetupView: View {
     private func controlDetail(_ spec: ControlSpec) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                header(spec.name)
+                header(spec.galleryName)
                 panel {
                     Text(spec.isToggle ? "Interruptor" : "Acción rápida").font(.headline)
                     Text(description(spec)).font(.subheadline)

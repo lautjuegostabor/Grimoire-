@@ -38,13 +38,24 @@ struct ControlSpec: Identifiable {
         .init(id: "reloj", name: "Reloj", kind: "com.grimoire.app.reloj", on: nil, off: "cc_reloj_off", token: "reloj", isToggle: false),
         .init(id: "datos_router", name: "Datos móviles", kind: "com.grimoire.app.datos_router", on: "cc_datos_router_on", off: "cc_datos_router_off", token: "datos", isToggle: true),
         .init(id: "renovar_firma", name: "Renovar firma", kind: "com.grimoire.app.renovar_firma", on: "cc_renew_signing_active", off: "cc_renew_signing_button", token: "renovar_firma", isToggle: true),
+        .init(id: "wifi_glummy_black", name: "Wifi", kind: "com.grimoire.app.wifi_glummy_black", on: "cc_glummy_wifi_black", off: "cc_glummy_wifi_off", token: "wifi", isToggle: true),
+        .init(id: "wifi_glummy_blue", name: "Wifi", kind: "com.grimoire.app.wifi_glummy_blue", on: "cc_glummy_wifi_blue", off: "cc_glummy_wifi_off", token: "wifi", isToggle: true),
+        .init(id: "datos_glummy", name: "Datos", kind: "com.grimoire.app.datos_glummy", on: "cc_glummy_datos_on", off: "cc_glummy_datos_off", token: "datos", isToggle: true),
     ]
+    var galleryName: String {
+        switch id {
+        case "wifi_glummy_black": return "Wifi · Glummy negro"
+        case "wifi_glummy_blue": return "Wifi · Glummy celeste"
+        case "datos_glummy": return "Datos · Glummy"
+        default: return name
+        }
+    }
     static func find(_ id: String) -> Self? { all.first { $0.id == id } }
     static func spec(_ id: String) -> Self { all.first { $0.id == id }! }
     var stateID: String {
         switch id {
-        case "wifi_alt": return "wifi"
-        case "datos_alt", "datos_router": return "datos"
+        case "wifi_alt", "wifi_glummy_black", "wifi_glummy_blue": return "wifi"
+        case "datos_alt", "datos_router", "datos_glummy": return "datos"
         default: return id
         }
     }

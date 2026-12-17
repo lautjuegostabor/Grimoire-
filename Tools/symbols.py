@@ -5,9 +5,9 @@ assets.mkdir(exist_ok=True)
 info={'author':'xcode','version':1}
 (assets/'Contents.json').write_text(json.dumps({'info':info}))
 controls=json.loads((root/'controls.json').read_text())
-assert len(controls)==29 and len({x['id'] for x in controls})==29
+assert len(controls)==32 and len({x['id'] for x in controls})==32
 expected={s['asset']:s for c in controls for s in [c.get('on'),c.get('off'),c.get('charging')] if s}
-assert len(expected)==50
+assert len(expected)==55
 import tempfile
 ET.register_namespace('', 'http://www.w3.org/2000/svg')
 
@@ -180,16 +180,17 @@ def make_anchored(name,spec,scale):
 SCALE = 88 * 0.85 * 1.03 * 0.98
 XL_SCALE = SCALE / 0.88
 theme = json.loads((root/'theme-assets.json').read_text())
+# Geometry is generated once per used size, not once per theme.
+# Wi-Fi color variants and Favorites overrides reuse the same source for XL.
+extras = {spec['asset']: spec for spec in list(theme['overrides'].values()) + theme['additional']}
 for name,spec in expected.items():
     make_anchored(name,spec,SCALE)
-    small = dict(spec)
-    if name == 'cc_wifi_on':
-        small.update(file='Artwork/cc_wifi_on_small.svg', colors=['#72A9D6','#A9CBE5','#A9CBE5'])
-    make_anchored(name+'_small',small,SCALE)
-    make_anchored(name+'_xl',small,XL_SCALE)
-for spec in list(theme['overrides'].values()) + theme['additional']:
-    make_anchored(spec['asset'],spec,SCALE)
-required = set(expected) | {n+s for n in expected for s in ('_small','_xl')} | {s['asset'] for s in list(theme['overrides'].values()) + theme['additional']}
-assert len(required)==171
+    if not name.startswith('cc_glummy_'):
+        make_anchored(name+'_xl',spec,XL_SCALE)
+for name,spec in extras.items():
+    make_anchored(name,spec,SCALE)
+    make_anchored(name+'_xl',spec,XL_SCALE)
+required = set(expected) | {n+'_xl' for n in expected if not n.startswith('cc_glummy_')} | set(extras) | {n+'_xl' for n in extras}
+assert len(required)==147
 assert all((assets/(n+'.symbolset')/'Contents.json').exists() for n in required)
 print(f'Validated {len(required)} symbols: regular {SCALE:.3f}%, XL {XL_SCALE:.3f}%')

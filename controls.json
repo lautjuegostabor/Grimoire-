@@ -648,13 +648,94 @@
       "asset": "cc_renew_signing_active",
       "file": "Artwork/cc_renew_signing_button.svg",
       "source": "Grimoire · mismo escudo original de dos capas, colores activos derivados",
-      "source_colors": ["#666666", "#FFFFFF"],
-      "colors": ["#6CAF86", "#A7CCB5"]
+      "source_colors": [
+        "#666666",
+        "#FFFFFF"
+      ],
+      "colors": [
+        "#6CAF86",
+        "#A7CCB5"
+      ]
     },
     "off": {
       "asset": "cc_renew_signing_button",
       "file": "Artwork/cc_renew_signing_button.svg",
       "source": "Grimoire · escudo original de dos capas",
+      "colors": [
+        "#666666",
+        "#FFFFFF"
+      ]
+    },
+    "symbol_scale_target": 0.81
+  },
+  {
+    "id": "wifi_glummy_black",
+    "name": "Wifi",
+    "type": "toggle",
+    "action": "Alternar Wifi (mismo atajo wifi)",
+    "on": {
+      "asset": "cc_glummy_wifi_black",
+      "file": "Artwork/cc_glummy_wifi_black.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_wifi_signal_3.xml (catalog 01733) · converted vector paths",
+      "colors": [
+        "#A6A6A6",
+        "#202020"
+      ]
+    },
+    "off": {
+      "asset": "cc_glummy_wifi_off",
+      "file": "Artwork/cc_glummy_wifi_off.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_wifi_signal_3.xml (catalog 01733) · converted vector paths",
+      "colors": [
+        "#666666",
+        "#FFFFFF"
+      ]
+    },
+    "symbol_scale_target": 0.81
+  },
+  {
+    "id": "wifi_glummy_blue",
+    "name": "Wifi",
+    "type": "toggle",
+    "action": "Alternar Wifi (mismo atajo wifi)",
+    "on": {
+      "asset": "cc_glummy_wifi_blue",
+      "file": "Artwork/cc_glummy_wifi_blue.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_wifi_signal_3.xml (catalog 01733) · converted vector paths",
+      "colors": [
+        "#A9CBE5",
+        "#72A9D6"
+      ]
+    },
+    "off": {
+      "asset": "cc_glummy_wifi_off",
+      "file": "Artwork/cc_glummy_wifi_off.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_wifi_signal_3.xml (catalog 01733) · converted vector paths",
+      "colors": [
+        "#666666",
+        "#FFFFFF"
+      ]
+    },
+    "symbol_scale_target": 0.81
+  },
+  {
+    "id": "datos_glummy",
+    "name": "Datos",
+    "type": "toggle",
+    "action": "Alternar Datos (mismo atajo datos)",
+    "on": {
+      "asset": "cc_glummy_datos_on",
+      "file": "Artwork/cc_glummy_datos_on.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_signal_cellular_4_4_bar.xml (catalog 01729) · converted vector paths",
+      "colors": [
+        "#A7CCB5",
+        "#6CAF86"
+      ]
+    },
+    "off": {
+      "asset": "cc_glummy_datos_off",
+      "file": "Artwork/cc_glummy_datos_off.svg",
+      "source": "AnotherTheme 1.9 · Glummy · ic_signal_cellular_4_4_bar.xml (catalog 01729) · converted vector paths",
       "colors": [
         "#666666",
         "#FFFFFF"

@@ -117,15 +117,17 @@ private enum ControlPalette {
     static let yellow = Color(red: 0.80, green: 0.69, blue: 0.42)
     static func tint(_ id: String, charging: Bool, appearance: AppearanceMode) -> Color {
         if id == "renovar_firma" { return green }
-        if appearance == .black { return .black }
+        if id == "wifi_glummy_black" { return .black }
+        if id == "wifi_glummy_blue" { return blue }
+        if appearance.usesOriginalBlack && !(id == "wifi" && appearance.wifiColor != .black) { return .black }
         if id == "ahorro" && charging { return green }
         switch id {
         case "wifi", "wifi_alt":
             if appearance.usesGreenWiFi { return green }
-            if appearance.isColorido || appearance.usesBlueWiFi || id == "wifi_alt" { return blue }
+            if appearance.usesBlueWiFi || id == "wifi_alt" { return blue }
             return .black
         case "airdrop", "bluetooth", "vpn", "linterna": return blue
-        case "datos", "datos_alt", "datos_router", "hotspot": return green
+        case "datos", "datos_alt", "datos_router", "datos_glummy", "hotspot": return green
         case "rotacion", "grabacion", "silencio", "no_molestar": return red
         case "ahorro", "punto_blanco", "nocturna": return yellow
         default: return .black
@@ -150,20 +152,8 @@ private struct NativeToggle {
                                 enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white,
                                 enabled ? Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255) : Color(white: 0.40)
                             )
-                    } else if id == "wifi" && enabled && snapshot.appearance.usesGreenWiFi {
-                        Image("cc_wifi_on_favorites_green")
-                            .renderingMode(.original)
-                            .symbolRenderingMode(.multicolor)
-                    } else if id == "wifi" && enabled && snapshot.appearance == .pastelXL {
-                        Image("cc_wifi_on_xl")
-                            .renderingMode(.original)
-                            .symbolRenderingMode(.multicolor)
-                    } else if id == "wifi" && enabled && snapshot.appearance == .coloridoSmall {
-                        Image("cc_wifi_on_small")
-                            .renderingMode(.original)
-                            .symbolRenderingMode(.multicolor)
-                    } else if id == "wifi" && enabled {
-                        Image("cc_wifi_on")
+                    } else if id == "wifi" && enabled && snapshot.appearance.wifiColor == .black {
+                        Image(snapshot.appearance.symbol("cc_wifi_on"))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(Color(red: 32.0/255, green: 32.0/255, blue: 32.0/255),
                                              Color(red: 166.0/255, green: 166.0/255, blue: 166.0/255))
@@ -174,7 +164,7 @@ private struct NativeToggle {
                     }
                 }
             }.tint(ControlPalette.tint(id, charging: snapshot.charging, appearance: snapshot.appearance))
-        }.disablesControlStateCaching().displayName(LocalizedStringResource(stringLiteral: spec.name))
+        }.disablesControlStateCaching().displayName(LocalizedStringResource(stringLiteral: spec.galleryName))
         .description(LocalizedStringResource(stringLiteral: id == "grabacion" ? "Sin acción nativa verificada. Usá Grabar pantalla de iOS." : "Control personalizado de Grimoire."))
     }
 }
@@ -273,7 +263,7 @@ struct RegisteredControl20: ControlWidget {
         let spec = ControlSpec.spec(id)
         return StaticControlConfiguration(kind: spec.kind, provider: AppearanceValueProvider()) { appearance in
             ControlWidgetButton(action: GrimoireRefreshSystemStatesIntent()) {
-                if appearance == .black {
+                if appearance.usesOriginalBlack {
                     Label("Actualizar", image: appearance.symbol(spec.off))
                         .symbolRenderingMode(.multicolor)
                 } else {
@@ -360,10 +350,28 @@ struct SystemControlsC: WidgetBundle {
     }
 }
 
+struct GlummyWiFiBlackControl: ControlWidget {
+    var body: some ControlWidgetConfiguration { NativeToggle(id: "wifi_glummy_black").body }
+}
+struct GlummyWiFiBlueControl: ControlWidget {
+    var body: some ControlWidgetConfiguration { NativeToggle(id: "wifi_glummy_blue").body }
+}
+struct GlummyDataControl: ControlWidget {
+    var body: some ControlWidgetConfiguration { NativeToggle(id: "datos_glummy").body }
+}
+struct SystemControlsD: WidgetBundle {
+    var body: some Widget {
+        GlummyWiFiBlackControl()
+        GlummyWiFiBlueControl()
+        GlummyDataControl()
+    }
+}
+
 @main struct GrimoireBundle: WidgetBundle {
     var body: some Widget {
         SystemControlsA().body
         SystemControlsB().body
         SystemControlsC().body
+        SystemControlsD().body
     }
 }

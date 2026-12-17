@@ -23,11 +23,11 @@ assert dispatch.index('ActionCompletionSignal.register(token)') < dispatch.index
 # New theme must not replace or mutate the previous two modes.
 a=pathlib.Path('Shared/AppearancePreference.swift').read_text()
 s=pathlib.Path('Tools/symbols.py').read_text()
-assert all('case '+mode in a for mode in ('pastel','pastelXL','black','coloridoSmall','coloridoSmallGreen','favoritesGreen'))
-assert 'SCALE = 88 * 0.85 * 1.03 * 0.98' in s and 'make_anchored(name,spec,SCALE)' in s and "make_anchored(name+'_small',small,SCALE)" in s
+assert all('("'+mode+'", .' in a for mode in ('pastel','pastelXL','black','coloridoSmall','coloridoSmallGreen','favoritesGreen'))
+assert 'SCALE = 88 * 0.85 * 1.03 * 0.98' in s and 'make_anchored(name,spec,SCALE)' in s and "make_anchored(name+'_xl',spec,XL_SCALE)" in s
 assert 'ControlState.write(spec.stateID, requested)' in w
 assert 'ControlSpec.kinds(for: spec.request(requested))' in w
-assert 'Image("cc_wifi_on")' in w and 'Image("cc_wifi_on_small")' in w
+assert 'Image(snapshot.appearance.symbol("cc_wifi_on"))' in w and 'cc_wifi_on_favorites_blue' in a
 assert w.count('provider: AppearanceValueProvider()')==2
 assert 'appearance.symbol(spec.off)' in w
 print('Theme isolation checks passed.')
@@ -36,14 +36,14 @@ print('Theme isolation checks passed.')
 import json
 c={x['id']:x for x in json.loads(pathlib.Path('controls.json').read_text())}
 t=json.loads(pathlib.Path('theme-assets.json').read_text())['overrides']
-assert len(c)==29 and c['datos_router']['name']==c['datos_alt']['name']==c['datos']['name']
+assert len(c)==32 and c['datos_router']['name']==c['datos_alt']['name']==c['datos']['name']
 assert c['wifi_alt']['name']==c['wifi']['name'] and c['chatgpt_taco']['name']==c['chatgpt']['name']
 assert 'cc_linterna_on' not in t and 'cc_linterna_off' not in t
 assert 'icons8-group-96.png' in t['cc_airdrop_on']['source']
 assert 'icons8-cloud-business-96.png' in t['cc_airdrop_off']['source']
 for state in ('on','off'):
     assert pathlib.Path(c['datos_router'][state]['file']).read_bytes()==pathlib.Path(c['datos'][state]['file']).read_bytes()
-assert 'case "datos_alt", "datos_router": return "datos"' in pathlib.Path('Shared/ControlCatalog.swift').read_text()
+assert 'case "datos_alt", "datos_router", "datos_glummy": return "datos"' in pathlib.Path('Shared/ControlCatalog.swift').read_text()
 
 # Exact original Pastel paths; colors are the only difference.
 import xml.etree.ElementTree as ET
@@ -54,24 +54,22 @@ for name,colors in [('cc_wifi_on_small',['#72A9D6','#A9CBE5','#A9CBE5']),('cc_wi
     current=paths(name)
     assert [x.attrib['d'] for x in current]==[x.attrib['d'] for x in base]
     assert [x.attrib['fill'] for x in current]==colors
-assert 'case favoritesBlue' not in a
-assert 'case coloridoSmallGreen' in a
-assert 'raw == "favoritesBlue" ? .favoritesGreen' in a
-assert 'Image("cc_wifi_on_favorites_green")' in w
-assert 'preview-colorido-small-green' in a and 'preview-favorites-blue' not in a
-
+assert 'if raw == "favoritesBlue" { return .favoritesGreen }' in a
+assert 'cc_wifi_on_favorites_green' in a
+assert 'return isLarge ? name + "_xl" : name' in a
+assert 'if original.hasPrefix("cc_glummy_") { return original }' in a
+assert 'if not name.startswith(\'cc_glummy_\'):' in s
+assert 'assert len(required)==147' in s
+assert 'def make_mono(' not in s
+assert 'XL_SCALE = SCALE / 0.88' in s
+assert 'usesOriginalBlack' in w
 assert c['renovar_firma']['off']['asset']=='cc_renew_signing_button'
 assert 'RenewSigningControl()' in w
-assert 'token: "renovar_firma"' in pathlib.Path('Shared/ControlCatalog.swift').read_text()
-
-# New appearance variants, without changing the other five scales or asset identities.
-assert 'if self == .black { return original + "_mono" }' not in a
-assert 'if self == .pastelXL { return original + "_xl" }' in a
-assert 'XL_SCALE = SCALE / 0.88' in s
-assert 'make_anchored(name+\'_xl\',small,XL_SCALE)' in s
-assert 'def make_mono(' not in s
-assert 'assert len(required)==171' in s
-assert 'Image("cc_wifi_on_xl")' in w
-assert 'if appearance == .black { return .black }' in w
-assert 'case .pastelXL: return "Pastel XL"' in a
-print('Original black appearance and XL regression checks passed.')
+registry=pathlib.Path('Shared/ControlCatalog.swift').read_text()
+assert 'token: "renovar_firma"' in registry
+assert 'case "wifi_alt", "wifi_glummy_black", "wifi_glummy_blue": return "wifi"' in registry
+assert all(f'NativeToggle(id: "{i}")' in w for i in ('wifi_glummy_black','wifi_glummy_blue','datos_glummy'))
+for names in (('cc_glummy_wifi_black','cc_glummy_wifi_blue','cc_glummy_wifi_off'),('cc_glummy_datos_on','cc_glummy_datos_off')):
+    geometry = [p.attrib['d'] for p in paths(names[0])]
+    assert all([p.attrib['d'] for p in paths(n)] == geometry for n in names)
+print('Theme composition, legacy restore, Glummy aliases, and fixed-scale regression checks passed.')
