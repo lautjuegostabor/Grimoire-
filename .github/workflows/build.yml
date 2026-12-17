@@ -2,7 +2,7 @@ name: Build Grimoire 1.1.10 (63)
 on:
   workflow_dispatch:
   push:
-    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year]
+    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year, development/grimoire-theme-composition]
     paths: ['.github/workflows/build.yml']
 permissions:
   contents: read
