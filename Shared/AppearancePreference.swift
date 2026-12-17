@@ -6,8 +6,14 @@ import WidgetKit
 // The Negro treatment is the already-approved rollback, not a new recolor.
 struct AppearanceMode: Hashable {
     enum Family: String, CaseIterable, Hashable {
-        case plumpy, favorites
-        var title: String { self == .plumpy ? "Plumpy" : "Favorites" }
+        case plumpy, favorites, syeV1
+        var title: String {
+            switch self {
+            case .plumpy: return "Plumpy"
+            case .favorites: return "Favorites"
+            case .syeV1: return "Sye v1"
+            }
+        }
     }
     enum Treatment: String, CaseIterable, Hashable {
         case pastel, black
@@ -61,6 +67,7 @@ struct AppearanceMode: Hashable {
     }
 
     var isFavorites: Bool { family == .favorites }
+    var isSye: Bool { family == .syeV1 }
     var usesOriginalBlack: Bool { treatment == .black }
     var usesBlueWiFi: Bool { wifiColor == .blue }
     var usesGreenWiFi: Bool { wifiColor == .green }
@@ -73,9 +80,35 @@ struct AppearanceMode: Hashable {
         "cc_ahorro_on", "cc_hotspot_on", "cc_hotspot_off", "cc_datos_on",
         "cc_datos_off", "cc_airdrop_off", "cc_airdrop_on"
     ]
+    // The approved Sye v1 family is independent of the legacy symbol families.
+    // Special character/refresh controls and Glummy deliberately retain their artwork.
+    private static let syeOverrides: Set<String> = [
+        "cc_avion_on", "cc_avion_off", "cc_airdrop_on", "cc_airdrop_off",
+        "cc_wifi_on", "cc_wifi_off", "cc_datos_on", "cc_datos_off",
+        "cc_bluetooth_on", "cc_bluetooth_off", "cc_hotspot_on", "cc_hotspot_off",
+        "cc_vpn_on", "cc_vpn_off", "cc_linterna_on", "cc_linterna_off",
+        "cc_rotacion_on", "cc_rotacion_off", "cc_ahorro_on", "cc_ahorro_off",
+        "cc_ahorro_charging", "cc_nocturna_on", "cc_nocturna_off", "cc_grabacion_on",
+        "cc_grabacion_off", "cc_lector_qr_button", "cc_punto_blanco_on", "cc_punto_blanco_off",
+        "cc_oscuro_on", "cc_oscuro_off", "cc_silencio_on", "cc_silencio_off",
+        "cc_brillo_min_button", "cc_no_molestar_on", "cc_no_molestar_off", "cc_chatgpt_button",
+        "cc_qr_button", "cc_datos_alt_on", "cc_datos_alt_off", "cc_wifi_alt_on",
+        "cc_wifi_alt_off", "cc_reloj_off", "cc_datos_router_on", "cc_datos_router_off",
+        "cc_renew_signing_active", "cc_renew_signing_button"
+    ]
     func symbol(_ original: String) -> String {
         // Glummy controls are deliberately fixed to the normal Pastel scale.
         if original.hasPrefix("cc_glummy_") { return original }
+        if isSye && Self.syeOverrides.contains(original) {
+            var name = original + "_sye"
+            if original == "cc_wifi_on" {
+                if usesBlueWiFi { name += "_blue" }
+                if usesGreenWiFi { name += "_green" }
+            } else if original == "cc_wifi_alt_on" && usesGreenWiFi {
+                name += "_green"
+            }
+            return isLarge ? name + "_xl" : name
+        }
         var name = original
         if original == "cc_wifi_on" {
             if usesBlueWiFi { name = "cc_wifi_on_favorites_blue" }

@@ -1,0 +1,51 @@
+{
+  "family": "Sye v1",
+  "source_revision": "V6",
+  "source_sha256": "0687f3b4869e3a04feb6c358fbae527fd67263bfc78e12de2bd8c8d72d67ff1a",
+  "controls": {
+    "avion": "Modo avión",
+    "airdrop": "AirDrop A",
+    "wifi": "Wi-Fi",
+    "datos": "Datos móviles",
+    "bluetooth": "Bluetooth",
+    "hotspot": "Compartir internet",
+    "vpn": "VPN",
+    "linterna": "Linterna",
+    "rotacion": {
+      "on": "Rotación bloqueada",
+      "off": "Rotación"
+    },
+    "ahorro": {
+      "on": "Ahorro de batería",
+      "off": "Batería normal",
+      "charging": "Cargando"
+    },
+    "nocturna": "Luz nocturna",
+    "grabacion": "Grabar pantalla",
+    "lector_qr": "Lector QR A",
+    "punto_blanco": "Bajar brillo",
+    "oscuro": "Modo oscuro",
+    "silencio": {
+      "on": "Sin sonido",
+      "off": "Volumen con sonido"
+    },
+    "brillo_min": "Brillo mínimo",
+    "no_molestar": "No molestar",
+    "chatgpt": "ChatGPT",
+    "qr": "QR",
+    "datos_alt": "Datos alternativos",
+    "wifi_alt": "Wi-Fi alternativo",
+    "reloj": "Reloj",
+    "datos_router": "Datos router",
+    "renovar_firma": "Renovar firma"
+  },
+  "unchanged_controls": [
+    "chatgpt_r2",
+    "refresh_stark",
+    "refresh_fantasy",
+    "chatgpt_taco",
+    "wifi_glummy_black",
+    "wifi_glummy_blue",
+    "datos_glummy"
+  ]
+}

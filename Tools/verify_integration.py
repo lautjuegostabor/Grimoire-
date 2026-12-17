@@ -4,6 +4,8 @@ import argparse, json, pathlib, plistlib, re, subprocess
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 def read(path): return (ROOT/path).read_text()
 def check_source():
+    from sye_symbols import check_source as check_sye_source
+    check_sye_source(ROOT)
     catalog=json.loads(read("controls.json"))
     ids=[item["id"] for item in catalog]
     assert len(ids)==32 and len(ids)==len(set(ids))

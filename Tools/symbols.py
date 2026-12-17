@@ -194,3 +194,8 @@ required = set(expected) | {n+'_xl' for n in expected if not n.startswith('cc_gl
 assert len(required)==147
 assert all((assets/(n+'.symbolset')/'Contents.json').exists() for n in required)
 print(f'Validated {len(required)} symbols: regular {SCALE:.3f}%, XL {XL_SCALE:.3f}%')
+
+# Separate source family. Existing 147 legacy assets and their generation are unchanged.
+from sye_symbols import generate as generate_sye
+sye_count = generate_sye(root, assets, SCALE, XL_SCALE)
+print(f'Validated {len(required) + sye_count} total symbols including Sye v1')

@@ -191,7 +191,7 @@ struct SetupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header("Diseño")
-                editorialCard("Elegí tu estilo.", subtitle: "COLECCIÓN PLUMPY", image: "header-controls")
+                editorialCard("Elegí tu estilo.", subtitle: appearance.isSye ? "COLECCIÓN SYE V1" : "COLECCIÓN PLUMPY", image: "header-controls")
                 panel {
                     Text("Familia de iconos").font(.headline)
                     Picker("Familia de iconos", selection: Binding(
@@ -243,7 +243,18 @@ struct SetupView: View {
     }
 
     private func controlThemePreview(_ mode: AppearanceMode) -> some View {
-        let samples = [
+        let syeSamples: [(String, Bool)] = [
+            ("cc_wifi_on", true), ("cc_datos_on", true), ("cc_wifi_alt_on", true), ("cc_datos_alt_on", true),
+            ("cc_wifi_off", false), ("cc_datos_off", false), ("cc_wifi_alt_off", false), ("cc_datos_alt_off", false),
+            ("cc_ahorro_off", false), ("cc_ahorro_on", false), ("cc_ahorro_charging", false), ("cc_airdrop_off", false),
+            ("cc_oscuro_off", false), ("cc_punto_blanco_off", false), ("cc_lector_qr_button", false), ("cc_chatgpt_button", false),
+            ("cc_rotacion_off", false), ("cc_rotacion_on", false), ("cc_no_molestar_off", false), ("cc_silencio_off", false),
+            ("cc_silencio_on", true), ("cc_brillo_min_button", false), ("cc_avion_on", true), ("cc_bluetooth_off", false),
+            ("cc_hotspot_off", false), ("cc_vpn_off", false), ("cc_linterna_off", false), ("cc_nocturna_off", false),
+            ("cc_grabacion_off", false), ("cc_qr_button", false), ("cc_reloj_off", false), ("cc_datos_router_off", false),
+            ("cc_renew_signing_button", false)
+        ]
+        let samples = mode.isSye ? syeSamples : [
             ("cc_avion_on", true), ("cc_wifi_on", true), ("cc_bluetooth_on", true), ("cc_datos_on", true),
             ("cc_airdrop_off", false), ("cc_linterna_off", false), ("cc_ahorro_on", true), ("cc_hotspot_off", false),
             ("cc_rotacion_on", true), ("cc_vpn_off", false), ("cc_no_molestar_on", true), ("cc_reloj_off", false)

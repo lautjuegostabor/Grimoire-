@@ -119,6 +119,9 @@ private enum ControlPalette {
         if id == "renovar_firma" { return green }
         if id == "wifi_glummy_black" { return .black }
         if id == "wifi_glummy_blue" { return blue }
+        if appearance.isSye && id == "ahorro" {
+            return charging ? green : Color(red: 237.0/255, green: 137.0/255, blue: 139.0/255)
+        }
         if appearance.usesOriginalBlack && !(id == "wifi" && appearance.wifiColor != .black) { return .black }
         if id == "ahorro" && charging { return green }
         switch id {
@@ -145,14 +148,14 @@ private struct NativeToggle {
                 Label {
                     Text(snapshot.charging && id == "ahorro" ? "Cargando" : (enabled ? "Activado" : "Desactivado"))
                 } icon: {
-                    if id == "renovar_firma" {
+                    if id == "renovar_firma" && !snapshot.appearance.isSye {
                         Image(snapshot.appearance.symbol(enabled ? (spec.on ?? spec.off) : spec.off))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(
                                 enabled ? Color(red: 167.0/255, green: 204.0/255, blue: 181.0/255) : .white,
                                 enabled ? Color(red: 108.0/255, green: 175.0/255, blue: 134.0/255) : Color(white: 0.40)
                             )
-                    } else if id == "wifi" && enabled && snapshot.appearance.wifiColor == .black {
+                    } else if id == "wifi" && enabled && snapshot.appearance.wifiColor == .black && !snapshot.appearance.isSye {
                         Image(snapshot.appearance.symbol("cc_wifi_on"))
                             .symbolRenderingMode(.palette)
                             .foregroundStyle(Color(red: 32.0/255, green: 32.0/255, blue: 32.0/255),
@@ -178,7 +181,7 @@ private struct NativeButton {
                 Label {
                     Text(id == "renovar_firma" ? "Renovar" : (id == "brillo_min" ? "Ejecutar" : "Abrir"))
                 } icon: {
-                    if id == "chatgpt" && !appearance.isFavorites {
+                    if id == "chatgpt" && !appearance.isFavorites && !appearance.isSye {
                         // The coffee glyph has two separate solid paths (cup and lid/face).
                         // Use the explicit palette technique already used by the Wi-Fi symbol.
                         Image(appearance.symbol(spec.off))
