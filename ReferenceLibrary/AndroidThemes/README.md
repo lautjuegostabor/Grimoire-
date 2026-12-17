@@ -18,7 +18,7 @@ Se conservan los originales, duplicados, estados, variantes de resolución, fuen
 
 ## Estado de almacenamiento
 
-La biblioteca completa fue empaquetada y comprobada localmente. Los archivos ZIP e índices todavía deben cargarse a esta carpeta: el conector no admite transferencia directa desde el almacenamiento de ejecución. No interpretar el presente README como prueba de que los binarios estén ya en GitHub.
+La biblioteca completa está referenciada en [Release android-themes-v1](https://github.com/lautjuegostabor/ClearControl/releases/tag/android-themes-v1). Se verificó mediante la API de GitHub que los 11 ZIP y los cuatro índices están enlazados en la descripción de la Release (no en Assets). Los 11 ZIP locales pasan las comprobaciones CRC y sus SHA-256 coinciden con la tabla de este documento. La integridad de los binarios remotos todavía no pudo verificarse porque el conector no admite descargas de estos adjuntos. Existe además una copia en la Biblioteca de ChatGPT, con el nombre `Grimoire_Biblioteca_Android.zip` (167797753 bytes), localizable por nombre en futuras conversaciones. Para consultar la colección sin descargar toda la Release, usar esa copia de Biblioteca. No se requiere compilar Grimoire.
 
 Cada ZIP es independiente. Extraer en una misma carpeta para reconstruir el árbol por colección, con `original/` y `decodificado/`. `manifest.json` contiene tamaños y hashes SHA-256; `inventario.tsv` identifica cada entrada; `temas.tsv` indexa grupos y paquetes objetivo. `Catalogos_y_Sye` contiene láminas anteriores y archivos Sye complementarios. Para buscar un diseño, consultar primero el catálogo visual, después el índice de tema y por último el XML/PNG original. No modificar geometrías ni asumir que nombres iguales acreditan autoría.
 
