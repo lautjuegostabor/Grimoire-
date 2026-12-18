@@ -30,7 +30,7 @@ struct GraphiteView: View {
                     letters("qwertyuiop", hints: Array("1234567890"), unit: unit, h: h)
                     letters(state.spanish ? "asdfghjklñ" : "asdfghjkl", hints: Array("@#€:();&!?"), unit: unit, h: h)
                     HStack(spacing: 4) {
-                        key("⇧", action: .shift, h: h, fill: state.shifted ? .indigo : lilac, label: "Mayúsculas")
+                        key(state.locked ? "⇪" : "⇧", action: .shift, h: h, fill: state.shifted ? .indigo : lilac, label: "Mayúsculas")
                         letters("zxcvbnm", hints: Array("+-/.,'\""), unit: unit, h: h)
                         key("⌫", action: .erase, h: h, fill: coral, label: "Borrar")
                     }
@@ -45,20 +45,29 @@ struct GraphiteView: View {
                     letters("áéíóúüñ", unit: unit, h: h)
                     letters("¿¡«»“”", unit: unit, h: h)
                     HStack(spacing: 4) {
-                        key("⇧", action: .shift, h: h, fill: lilac, label: "Mayúsculas")
+                        key(state.locked ? "⇪" : "⇧", action: .shift, h: h, fill: lilac, label: "Mayúsculas")
                         key("ABC", action: .page(.letters), h: h)
                         key("⌫", action: .erase, h: h, fill: coral, label: "Borrar")
                     }
                 }
                 HStack(spacing: 4) {
                     key(state.page == .numbers ? "ABC" : "123", action: .page(state.page == .numbers ? .letters : .numbers), h: h).frame(width: unit * 1.2)
-                    key("áé", action: .page(.accents), h: h).frame(width: unit)
+                    if let symbol = state.fieldSymbol {
+                        key(symbol, action: .type(symbol), h: h).frame(width: unit)
+                    } else {
+                        key("áé", action: .page(.accents), h: h).frame(width: unit)
+                    }
                     key(state.spanish ? "espacio" : "space", action: .space, h: h)
-                    key(state.spanish ? "intro" : "return", action: .enter, h: h).frame(width: unit * 1.7)
+                    key(state.returnLabel, action: .enter, h: h).frame(width: unit * 1.7)
                 }
                 HStack {
+                    if state.needsGlobe {
                     Button { state.perform(.next) } label: { Image(systemName: "globe").frame(width: 44) }
                         .accessibilityLabel("Siguiente teclado")
+                    }
+                    Button { state.perform(.haptic); state.touchFeedback() } label: {
+                        Image(systemName: state.vibration ? "waveform" : "waveform.slash")
+                    }.accessibilityLabel(state.vibration ? "Desactivar vibración" : "Activar vibración")
                     Spacer()
                     Button(state.spanish ? "ES  ›  EN" : "EN  ›  ES") { state.perform(.language) }
                         .accessibilityLabel("Cambiar idioma")
@@ -83,9 +92,18 @@ struct GraphiteView: View {
 
     private func key(_ title: String, hint: String? = nil, action: KeyAction, h: CGFloat,
                      fill: Color = charcoal, label: String? = nil) -> some View {
-        GraphiteKey(title: title, hint: hint, height: h, fill: fill, label: label,
+        let extras = ["a":"á", "e":"é", "i":"í", "o":"ó", "u":"úü", "n":"ñ", "?":"¿", "!":"¡"]
+        let accents = (extras[title.lowercased()] ?? "").map(String.init)
+        let variants = (hint.map { [$0] } ?? []) + accents
+        let repeatDelete: Bool
+        if case .erase = action { repeatDelete = true } else { repeatDelete = false }
+        let cursor: Bool
+        if case .space = action { cursor = true } else { cursor = false }
+        return GraphiteKey(title: title, hint: hint, height: h, fill: fill, label: label,
+                    options: variants, repeatDelete: repeatDelete, cursor: cursor,
+                    down: { state.touchFeedback() },
                     tap: { state.perform(action) },
-                    hold: hint.map { text in { state.perform(.type(text)) } })
+                    alternate: { state.perform(.type($0)) }, move: { state.perform(.cursor($0)) })
     }
 }
 
@@ -95,9 +113,13 @@ private struct GraphiteKey: View {
     let height: CGFloat
     let fill: Color
     let label: String?
+    let options: [String]
+    let repeatDelete: Bool
+    let cursor: Bool
+    let down: () -> Void
     let tap: () -> Void
-    let hold: (() -> Void)?
-    @GestureState private var pressed = false
+    let alternate: (String) -> Void
+    let move: (Int) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -106,16 +128,11 @@ private struct GraphiteKey: View {
         }
         .lineLimit(1).minimumScaleFactor(0.7)
         .frame(maxWidth: .infinity).frame(height: height)
-        .background(RoundedRectangle(cornerRadius: 10).fill(fill.gradient))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.09), lineWidth: 1.5))
-        .shadow(color: .black.opacity(0.45), radius: 0.5, y: pressed ? 0 : 2)
-        .brightness(pressed ? 0.1 : 0)
-        .contentShape(Rectangle())
-        .gesture(LongPressGesture(minimumDuration: 0.42).exclusively(before: TapGesture())
-            .onEnded { value in
-                switch value { case .first: (hold ?? tap)(); case .second: tap() }
-            })
-        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($pressed) { _, down, _ in down = true })
+        .background(RoundedRectangle(cornerRadius: 11).fill(fill)
+            .shadow(color: .black.opacity(0.32), radius: 0.8, y: 1.5))
+        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.06), lineWidth: 1.5))
+        .overlay(KeyTouchSurface(title: title, options: options, repeatDelete: repeatDelete,
+                                 moveCursor: cursor, down: down, tap: tap, alternate: alternate, move: move))
         .accessibilityElement(children: .ignore).accessibilityLabel(label ?? title)
         .accessibilityAddTraits(.isButton).accessibilityAction { tap() }
     }
