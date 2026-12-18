@@ -1,0 +1,9 @@
+{
+  "name":"Gboard en Safari",
+  "build":{"dockerfile":"Dockerfile"},
+  "remoteUser":"vscode",
+  "forwardPorts":[8931],
+  "portsAttributes":{"8931":{"label":"Gboard en Safari","onAutoForward":"openBrowserOnce","visibility":"private"}},
+  "otherPortsAttributes":{"onAutoForward":"ignore"},
+  "postStartCommand":"nohup /usr/bin/python3 gboard/server.py >/tmp/gboard-start.log 2>&1 </dev/null &"
+}
