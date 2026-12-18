@@ -184,7 +184,8 @@ theme = json.loads((root/'theme-assets.json').read_text())
 # Wi-Fi color variants and Favorites overrides reuse the same source for XL.
 extras = {spec['asset']: spec for spec in list(theme['overrides'].values()) + theme['additional']}
 for name,spec in expected.items():
-    make_anchored(name,spec,SCALE)
+    # The three Glummy controls share one enlarged fixed size (all states).
+    make_anchored(name,spec,SCALE * (1.12 if name.startswith('cc_glummy_') else 1.0))
     if not name.startswith('cc_glummy_'):
         make_anchored(name+'_xl',spec,XL_SCALE)
 for name,spec in extras.items():

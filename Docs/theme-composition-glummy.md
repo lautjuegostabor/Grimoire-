@@ -7,3 +7,6 @@
 - Los 29 identificadores preexistentes conservan acciones y códigos. Se agregan tres alias, con estado y recarga compartidos. El nombre de galería distingue variantes, la etiqueta de estado es Activado/Desactivado.
 - Reducción de símbolos: 171 anteriores -> 147 planificados con los nuevos controles y combinaciones; se elimina la copia Small redundante.
 - Sin compilación ni pruebas en dispositivo. Revisión de licencias de recursos de terceros pendiente antes de redistribuir.
+
+### Optical sizing follow-up
+The approved Sye v1 release remains the base. AirDrop alone uses a new split-arc/rounded-triangle SVG. Sye Wi-Fi alternate receives +20% linear scale, data alternate +8%; independent Glummy Wi-Fi/data controls receive +12% fixed linear scale. All other geometry, state routing, and palettes remain unchanged. No build requested.

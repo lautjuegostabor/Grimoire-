@@ -38,6 +38,8 @@ def source_and_routes(root):
     manifest = json.loads((pack / 'manifest.json').read_text())
     assert manifest['family'] == 'Sye v1' and manifest['source_sha256'] == SHA
     assert len(sources) == 29 and all(n.endswith('.svg') for n in sources)
+    # AirDrop is the only replacement; keep the approved V6 archive immutable.
+    sources['AirDrop A.svg'] = (pack / 'AirDrop-revised.svg').read_text()
     controls = json.loads((root / 'controls.json').read_text())
     mapping = manifest['controls']
     assert set(mapping).isdisjoint(manifest['unchanged_controls'])
@@ -286,7 +288,11 @@ def generate(root, assets, scale, xl_scale):
     cache = {}
     count = 0
     for name, (source, palette) in specs(routes).items():
-        for suffix, factor in (('', scale), ('_xl', xl_scale)):
+        for suffix, base_factor in (('', scale), ('_xl', xl_scale)):
+            # Optical sizing: original alternate vectors stay untouched.
+            # Wi-Fi alternate is narrower; data alternate has finer strokes.
+            boost = {'Wi-Fi alternativo.svg': 1.20, 'Datos alternativos.svg': 1.08}.get(source, 1.0)
+            factor = base_factor * boost
             key = (source, factor)
             if key not in cache:
                 marked, markers = filled_svg(sources[source], factor)
