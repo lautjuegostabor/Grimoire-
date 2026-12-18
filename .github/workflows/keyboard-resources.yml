@@ -1,0 +1,43 @@
+name: Inspect iOS keyboard resources
+on:
+  push:
+    branches: [analysis/ios-27-3-keyboard]
+    paths: [.github/workflows/keyboard-resources.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Read Apple restore image and keyboard resources
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          brew install blacktop/tap/ipsw
+          curl --fail --location --retry 2 --silent --show-error 'https://updates.cdn-apple.com/2026FallFCS/4c230496-5bab-4de7-ba87-8c403bec5394/iPhone19,2,iPhone19,3,iPhone19,7_27.3_24C69_Restore.ipsw' -o image.ipsw
+          echo 'e057798f6fa3388ff4d535c2a381cb0046302932124af7d5dd0328275e6df4ff  image.ipsw' | shasum -a 256 -c -
+          ipsw mount fs image.ipsw --mount-point "$RUNNER_TEMP/ios" --detach
+          python3 - <<'PY'
+          import os, re, plistlib, collections
+          base=os.environ['RUNNER_TEMP']+'/ios'
+          groups=collections.Counter()
+          plists=[]
+          for root,dirs,files in os.walk(base):
+              rel=os.path.relpath(root,base)
+              if any(t in rel.lower() for t in ('/keyboard','/textinput','/linguisticdata','/linguisticassets')):
+                  group=re.split(r'(?i)(?:\.bundle/|\.framework/|\.keyboard/)',rel)[0]
+                  groups[group]+=len(files)
+                  for name in files:
+                      if name.endswith('.plist') and not name.startswith('Info') and '.lproj/' not in rel+'/':
+                          plists.append(os.path.join(root,name))
+                      if re.search(r'(?i)autocorrect|prediction|haptic|keyplane|geometry|spatial|lexicon|vibrat|touchmodel|language.?model|es[_-](AR|419|ES)|dynamicdictionary',name):
+                          print('RESOURCE',rel+'/'+name)
+          for group,count in groups.most_common(120): print('GROUP',group,count)
+          for path in sorted(plists)[:350]:
+              try:
+                  with open(path,'rb') as f: v=plistlib.load(f)
+                  print('PLIST',os.path.relpath(path,base),list(v)[:15] if isinstance(v,dict) else type(v).__name__)
+              except Exception: pass
+          assert groups, 'No keyboard resource directories found'
+          PY
