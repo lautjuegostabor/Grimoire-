@@ -9,4 +9,4 @@
 - Sin compilación ni pruebas en dispositivo. Revisión de licencias de recursos de terceros pendiente antes de redistribuir.
 
 ### Optical sizing follow-up
-The approved Sye v1 release remains the base. AirDrop alone uses a new split-arc/rounded-triangle SVG. Sye Wi-Fi alternate receives +20% linear scale, data alternate +8%; independent Glummy Wi-Fi/data controls receive +12% fixed linear scale. All other geometry, state routing, and palettes remain unchanged. No build requested.
+The approved Sye v1 release remains the base. AirDrop alone uses the user-approved variant C (contrast): primary outer/inner arc, secondary outer segment and rounded triangle. Sye Wi-Fi alternate receives +20% linear scale, data alternate +8%; independent Glummy Wi-Fi/data controls receive +12% fixed linear scale. All other geometry, state routing, and palettes remain unchanged. Build authorized for 1.1.12 (65).
