@@ -1,7 +1,7 @@
 name: Grafito iOS
 on:
   push:
-    branches: [development/teclado-grafito]
+    branches: [development/teclado-grafito, development/grafito-escritura]
     paths: ['Grafito/**', '.github/workflows/grafito.yml']
   workflow_dispatch:
 permissions:
