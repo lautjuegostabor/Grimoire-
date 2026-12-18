@@ -1,0 +1,40 @@
+name: Grafito iOS
+on:
+  push:
+    branches: [development/teclado-grafito]
+    paths: ['Grafito/**', '.github/workflows/grafito.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Grafito
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+      - name: Build device application and keyboard
+        run: xcodebuild -quiet -project Grafito.xcodeproj -scheme Grafito -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath Derived CODE_SIGNING_ALLOWED=NO build
+      - name: Verify extension and package IPA
+        run: |
+          set -eu
+          mkdir Payload
+          cp -R Derived/Build/Products/Release-iphoneos/Grafito.app Payload/
+          app=Payload/Grafito.app
+          ext="$app/PlugIns/GrafitoKeyboard.appex"
+          test -x "$app/Grafito"
+          test -x "$ext/GrafitoKeyboard"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$ext/Info.plist")" = com.apple.keyboard-service
+          test "$(plutil -extract NSExtension.NSExtensionPrincipalClass raw "$ext/Info.plist")" = GrafitoKeyboard.KeyboardController
+          zip -qry Grafito-0.1.ipa Payload
+          unzip -tq Grafito-0.1.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Grafito-IPA
+          path: Grafito/Grafito-0.1.ipa
