@@ -8,6 +8,10 @@ final class KeyboardController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         state.controller = self
+        requestSupplementaryLexicon { [weak self] lexicon in
+            let words = Set(lexicon.entries.map { $0.documentText.lowercased() })
+            DispatchQueue.main.async { self?.state.personalWords = words }
+        }
         let host = UIHostingController(rootView: KeyboardThemes.grafito(state))
         addChild(host)
         host.view.translatesAutoresizingMaskIntoConstraints = false
@@ -23,6 +27,11 @@ final class KeyboardController: UIInputViewController {
         height?.priority = .defaultHigh
         height?.isActive = true
     }
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        state.refresh()
+    }
+
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         height?.constant = traitCollection.verticalSizeClass == .compact ? 192 : 258
