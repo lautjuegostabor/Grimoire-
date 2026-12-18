@@ -1,0 +1,51 @@
+name: Grafito
+options:
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Grafito:
+    type: application
+    platform: iOS
+    sources: [App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito
+    info:
+      path: Build/App.plist
+      properties:
+        CFBundleDisplayName: Grafito
+        UILaunchScreen: {}
+    dependencies:
+      - target: GrafitoKeyboard
+        embed: true
+  GrafitoKeyboard:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Core, Themes]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito.keyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: Build/Keyboard.plist
+      properties:
+        CFBundleDisplayName: Grafito
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
+          NSExtensionAttributes:
+            PrimaryLanguage: es-AR
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            RequestsOpenAccess: false
+schemes:
+  Grafito:
+    build:
+      targets:
+        Grafito: all
