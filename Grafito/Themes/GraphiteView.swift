@@ -1,139 +1,190 @@
 import SwiftUI
+import CoreText
 
-private let graphite = Color(red: 0.14, green: 0.16, blue: 0.21)
-private let charcoal = Color(red: 0.23, green: 0.25, blue: 0.31)
-private let lilac = Color(red: 0.51, green: 0.49, blue: 0.78)
-private let coral = Color(red: 0.86, green: 0.39, blue: 0.43)
+private enum Ink {
+    static func rgb(_ hex: UInt32) -> Color {
+        Color(.sRGB, red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255, opacity: 1)
+    }
+    static let ground = rgb(0x2A2D36), face = rgb(0x3A3C48), rim = rgb(0x424451)
+    static let shadow = rgb(0x22252C), space = rgb(0x383B44), rule = rgb(0x3A3D46)
+    static let letters = rgb(0xCDD0D8), icons = rgb(0xC9CDD0)
+    static let lavender = rgb(0x8C8FD4), lavenderRim = rgb(0x6E71A6)
+    static let coral = rgb(0xEE8788), coralRim = rgb(0xCE6A6A)
+
+    private static let register: Void = {
+        if let url = Bundle.main.url(forResource: "VolteRounded-Bold", withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }()
+    static func font(_ size: CGFloat) -> Font {
+        _ = register
+        return .custom("VolteRounded-Bold", fixedSize: size)
+    }
+}
+
+private enum KeyStyle { case normal, band, shift, erase, space, bare }
 
 struct GraphiteView: View {
     @ObservedObject var state: KeyboardState
 
     var body: some View {
-        GeometryReader { geometry in
-            let unit = max(1, (geometry.size.width - 12 - 9 * 4) / 10)
-            let h = max(18, (geometry.size.height - 74) / 4)
-            VStack(spacing: 5) {
-                HStack(spacing: 0) {
-                    if state.candidates.isEmpty {
-                        Text(state.spanish ? "Español" : "English")
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .foregroundStyle(.white.opacity(0.65))
-                    } else {
-                        ForEach(state.candidates, id: \.self) { word in
-                            Button(word) { state.perform(.candidate(word)) }
-                                .frame(maxWidth: .infinity).lineLimit(1)
+        GeometryReader { box in
+            let width = box.size.width
+            let height = box.size.height
+            let gap = width * 0.011
+            let inset = width * 0.008
+            let inner = width - 2 * inset
+            let unit = (inner - 9 * gap) / 10
+            let h = height * 0.146
+            VStack(spacing: 0) {
+                suggestions
+                    .frame(height: height * 0.152)
+                VStack(spacing: height * 0.030) {
+                    switch state.page {
+                    case .letters:
+                        row("qwertyuiop", hints: "1234567890", unit: unit, gap: gap, h: h)
+                        row(state.spanish ? "asdfghjklñ" : "asdfghjkl",
+                            hints: "@#€:();&!?", unit: unit, gap: gap, h: h)
+                        HStack(spacing: gap) {
+                            key("⇧", action: .shift, style: .shift, h: h, label: "Mayúsculas")
+                            row("zxcvbnm", hints: "+-/.,'\"", unit: unit, gap: gap, h: h, bands: true)
+                            key("⌫", action: .erase, style: .erase, h: h, label: "Borrar")
+                        }
+                    case .numbers:
+                        row("1234567890", unit: unit, gap: gap, h: h)
+                        row("@#$%&*()-+", unit: unit, gap: gap, h: h)
+                        HStack(spacing: gap) {
+                            row("!?.,:;/¿¡", unit: unit, gap: gap, h: h)
+                            key("⌫", action: .erase, style: .erase, h: h, label: "Borrar")
+                        }
+                    case .accents:
+                        row("áéíóúüñ", unit: unit, gap: gap, h: h)
+                        row("¿¡«»“”", unit: unit, gap: gap, h: h)
+                        HStack(spacing: gap) {
+                            key("⇧", action: .shift, style: .shift, h: h, label: "Mayúsculas")
+                            key("ABC", action: .page(.letters), h: h)
+                            key("⌫", action: .erase, style: .erase, h: h, label: "Borrar")
                         }
                     }
-                }.frame(height: 29)
-                switch state.page {
-                case .letters:
-                    letters("qwertyuiop", hints: Array("1234567890"), unit: unit, h: h)
-                    letters(state.spanish ? "asdfghjklñ" : "asdfghjkl", hints: Array("@#€:();&!?"), unit: unit, h: h)
-                    HStack(spacing: 4) {
-                        key(state.locked ? "⇪" : "⇧", action: .shift, h: h, fill: state.shifted ? .indigo : lilac, label: "Mayúsculas")
-                        letters("zxcvbnm", hints: Array("+-/.,'\""), unit: unit, h: h)
-                        key("⌫", action: .erase, h: h, fill: coral, label: "Borrar")
+                    HStack(spacing: 0) {
+                        key(state.page == .numbers ? "ABC" : "123",
+                            action: .page(state.page == .numbers ? .letters : .numbers), style: .bare, h: h)
+                            .frame(width: inner * 0.125)
+                        if let symbol = state.fieldSymbol {
+                            key(symbol, action: .type(symbol), style: .bare, h: h)
+                        } else {
+                            key("áé", action: .page(.accents), style: .bare, h: h, label: "Acentos")
+                        }
+                        key(state.spanish ? "espacio" : "space", action: .space, style: .space, h: h)
+                            .frame(width: inner * 0.466)
+                        key(state.returnLabel, action: .enter, style: .bare, h: h)
+                            .frame(width: inner * 0.258)
                     }
-                case .numbers:
-                    letters("1234567890", unit: unit, h: h)
-                    letters("@#$%&*()-+", unit: unit, h: h)
-                    HStack(spacing: 4) {
-                        letters("!?.,:;/¿¡", unit: unit, h: h)
-                        key("⌫", action: .erase, h: h, fill: coral, label: "Borrar")
-                    }
-                case .accents:
-                    letters("áéíóúüñ", unit: unit, h: h)
-                    letters("¿¡«»“”", unit: unit, h: h)
-                    HStack(spacing: 4) {
-                        key(state.locked ? "⇪" : "⇧", action: .shift, h: h, fill: lilac, label: "Mayúsculas")
-                        key("ABC", action: .page(.letters), h: h)
-                        key("⌫", action: .erase, h: h, fill: coral, label: "Borrar")
-                    }
-                }
-                HStack(spacing: 4) {
-                    key(state.page == .numbers ? "ABC" : "123", action: .page(state.page == .numbers ? .letters : .numbers), h: h).frame(width: unit * 1.2)
-                    if let symbol = state.fieldSymbol {
-                        key(symbol, action: .type(symbol), h: h).frame(width: unit)
-                    } else {
-                        key("áé", action: .page(.accents), h: h).frame(width: unit)
-                    }
-                    key(state.spanish ? "espacio" : "space", action: .space, h: h)
-                    key(state.returnLabel, action: .enter, h: h).frame(width: unit * 1.7)
                 }
                 HStack {
                     if state.needsGlobe {
-                    Button { state.perform(.next) } label: { Image(systemName: "globe").frame(width: 44) }
-                        .accessibilityLabel("Siguiente teclado")
+                        Button { state.perform(.next) } label: { Image(systemName: "globe") }
+                            .accessibilityLabel("Siguiente teclado")
                     }
-                    Button { state.perform(.haptic); state.touchFeedback() } label: {
-                        Image(systemName: state.vibration ? "waveform" : "waveform.slash")
-                    }.accessibilityLabel(state.vibration ? "Desactivar vibración" : "Activar vibración")
                     Spacer()
-                    Button(state.spanish ? "ES  ›  EN" : "EN  ›  ES") { state.perform(.language) }
+                    Button(state.spanish ? "Español" : "English") { state.perform(.language) }
                         .accessibilityLabel("Cambiar idioma")
-                }.font(.system(size: 13, weight: .medium, design: .rounded)).frame(height: 19)
+                    Spacer()
+                    Button(state.vibration ? "Háptica ✓" : "Háptica") {
+                        state.perform(.haptic); state.touchFeedback()
+                    }
+                }
+                .padding(.horizontal, width * 0.06)
+                .font(Ink.font(min(13, height * 0.05)))
+                .frame(maxHeight: .infinity)
             }
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundColor(.white).buttonStyle(.plain)
-        }.background(graphite)
+            .padding(.horizontal, inset)
+            .foregroundColor(Ink.letters).buttonStyle(.plain)
+        }.background(Ink.ground)
     }
 
-    private func letters(_ letters: String, hints: [Character] = [], unit: CGFloat, h: CGFloat) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Array(letters.enumerated()), id: \.offset) { index, character in
-                let value = String(character)
-                let hint = hints.indices.contains(index) ? String(hints[index]) : nil
-                key(state.shifted ? value.uppercased() : value, hint: hint, action: .type(value), h: h)
+    private var suggestions: some View {
+        HStack(spacing: 0) {
+            ForEach(0..<3) { slot in
+                if slot != 0 {
+                    Capsule().fill(Ink.rule).frame(width: 2, height: 20)
+                }
+                if state.candidates.indices.contains(slot) {
+                    let word = state.candidates[slot]
+                    Button { state.perform(.candidate(word)) } label: {
+                        Text(word).lineLimit(1).minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                } else {
+                    Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
+                }
+            }
+        }.font(Ink.font(14))
+    }
+
+    private func row(_ letters: String, hints: String = "", unit: CGFloat, gap: CGFloat,
+                     h: CGFloat, bands: Bool = false) -> some View {
+        let symbols = Array(hints)
+        return HStack(spacing: gap) {
+            ForEach(Array(letters.enumerated()), id: \.offset) { index, char in
+                let value = String(char)
+                key(state.shifted ? value.uppercased() : value, action: .type(value),
+                    style: bands && index < 4 ? .band : .normal,
+                    hint: symbols.indices.contains(index) ? String(symbols[index]) : nil, h: h)
                     .frame(width: unit)
             }
         }
     }
 
-    private func key(_ title: String, hint: String? = nil, action: KeyAction, h: CGFloat,
-                     fill: Color = charcoal, label: String? = nil) -> some View {
-        let extras = ["a":"á", "e":"é", "i":"í", "o":"ó", "u":"úü", "n":"ñ", "?":"¿", "!":"¡"]
-        let accents = (extras[title.lowercased()] ?? "").map(String.init)
-        let variants = (hint.map { [$0] } ?? []) + accents
-        let repeatDelete: Bool
-        if case .erase = action { repeatDelete = true } else { repeatDelete = false }
-        let cursor: Bool
-        if case .space = action { cursor = true } else { cursor = false }
-        return GraphiteKey(title: title, hint: hint, height: h, fill: fill, label: label,
-                    options: variants, repeatDelete: repeatDelete, cursor: cursor,
-                    down: { state.touchFeedback() },
-                    tap: { state.perform(action) },
-                    alternate: { state.perform(.type($0)) }, move: { state.perform(.cursor($0)) })
-    }
-}
-
-private struct GraphiteKey: View {
-    let title: String
-    let hint: String?
-    let height: CGFloat
-    let fill: Color
-    let label: String?
-    let options: [String]
-    let repeatDelete: Bool
-    let cursor: Bool
-    let down: () -> Void
-    let tap: () -> Void
-    let alternate: (String) -> Void
-    let move: (Int) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if let hint { Text(hint).font(.system(size: min(10, height * 0.23), design: .rounded)).opacity(0.8) }
-            Text(title).font(.system(size: min(title.count > 2 ? 16 : 23, height * 0.52), design: .rounded))
+    private func key(_ title: String, action: KeyAction, style: KeyStyle = .normal,
+                     hint: String? = nil, h: CGFloat, label: String? = nil) -> some View {
+        let accents = ["a":"á", "e":"é", "i":"í", "o":"ó", "u":"úü", "n":"ñ", "?":"¿", "!":"¡"]
+        let variants = (hint.map { [$0] } ?? []) + (accents[title.lowercased()] ?? "").map(String.init)
+        let tap = { state.perform(action) }
+        return ZStack {
+            if style != .bare { keyCap(style, height: h) }
+            if style == .shift || style == .erase {
+                Image("CalendarYearWhiteBack").renderingMode(.template)
+                    .resizable().scaledToFit().foregroundColor(Ink.letters)
+                    .frame(width: h * 0.31, height: h * 0.31)
+                    .rotationEffect(.degrees(style == .shift ? 90 : 0))
+                if style == .shift && state.shifted {
+                    Capsule().fill(Ink.letters).frame(width: state.locked ? 12 : 6, height: 2)
+                        .offset(y: h * 0.24)
+                }
+            } else {
+                if let hint {
+                    Text(hint).font(Ink.font(h * 0.18)).offset(y: -h * 0.265)
+                }
+                Text(title).lineLimit(1).minimumScaleFactor(0.72)
+                    .font(Ink.font(h * (style == .normal || style == .band ? 0.40 : 0.34)))
+                    .offset(y: hint == nil ? 0 : h * 0.115)
+            }
         }
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .frame(maxWidth: .infinity).frame(height: height)
-        .background(RoundedRectangle(cornerRadius: 11).fill(fill)
-            .shadow(color: .black.opacity(0.32), radius: 0.8, y: 1.5))
-        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(.white.opacity(0.06), lineWidth: 1.5))
-        .overlay(KeyTouchSurface(title: title, options: options, repeatDelete: repeatDelete,
-                                 moveCursor: cursor, down: down, tap: tap, alternate: alternate, move: move))
+        .frame(maxWidth: .infinity).frame(height: h)
+        .overlay(KeyTouchSurface(title: title, options: variants, repeatDelete: style == .erase,
+                                 moveCursor: style == .space, down: { state.touchFeedback() },
+                                 tap: tap, alternate: { state.perform(.type($0)) },
+                                 move: { state.perform(.cursor($0)) }))
         .accessibilityElement(children: .ignore).accessibilityLabel(label ?? title)
         .accessibilityAddTraits(.isButton).accessibilityAction { tap() }
+    }
+
+    private func keyCap(_ style: KeyStyle, height h: CGFloat) -> some View {
+        let radius = h * 0.285
+        let border = h * (style == .shift || style == .erase ? 0.09 : 0.065)
+        let face = style == .shift ? Ink.lavender : style == .erase ? Ink.coral : style == .space ? Ink.space : Ink.face
+        let rim = style == .shift ? Ink.lavenderRim : style == .erase ? Ink.coralRim : Ink.rim
+        return ZStack {
+            RoundedRectangle(cornerRadius: radius).fill(Ink.shadow).offset(y: h * 0.042)
+            RoundedRectangle(cornerRadius: radius).fill(rim)
+            RoundedRectangle(cornerRadius: max(1, radius - border)).fill(face)
+                .overlay(alignment: .top) {
+                    if style == .band { Rectangle().fill(rim).frame(height: h * 0.40) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: max(1, radius - border)))
+                .padding(border)
+        }
     }
 }

@@ -27,7 +27,7 @@ targets:
   GrafitoKeyboard:
     type: app-extension
     platform: iOS
-    sources: [Keyboard, Core, Themes]
+    sources: [Keyboard, Core, Themes, Resources]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito.keyboard
@@ -36,6 +36,7 @@ targets:
       path: Build/Keyboard.plist
       properties:
         CFBundleDisplayName: Grafito
+        UIAppFonts: [VolteRounded-Bold.ttf]
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
