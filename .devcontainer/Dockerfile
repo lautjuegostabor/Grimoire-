@@ -1,0 +1,4 @@
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+RUN apt-get update && apt-get install -y --no-install-recommends python3-aiohttp curl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 3 https://github.com/majd/ipatool/releases/download/v2.8.1/ipatool-2.8.1-linux-amd64.tar.gz -o /tmp/i.tgz && echo 'c5a7d35d98a0ac41fbb9d21c19437c3e6006c6e32556f484d09ed26872f9c283  /tmp/i.tgz' | sha256sum -c - && tar -xOzf /tmp/i.tgz bin/ipatool-2.8.1-linux-amd64 > /usr/local/bin/ipatool && chmod 755 /usr/local/bin/ipatool && rm /tmp/i.tgz && ipatool --version
+RUN curl -fsSL --retry 3 https://github.com/tsl0922/ttyd/releases/download/1.7.7/ttyd.x86_64 -o /usr/local/bin/ttyd && echo '8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55  /usr/local/bin/ttyd' | sha256sum -c - && chmod 755 /usr/local/bin/ttyd
