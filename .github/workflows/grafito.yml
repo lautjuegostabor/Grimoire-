@@ -32,9 +32,9 @@ jobs:
           test -x "$ext/GrafitoKeyboard"
           test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$ext/Info.plist")" = com.apple.keyboard-service
           test "$(plutil -extract NSExtension.NSExtensionPrincipalClass raw "$ext/Info.plist")" = GrafitoKeyboard.KeyboardController
-          zip -qry Grafito-0.1.ipa Payload
-          unzip -tq Grafito-0.1.ipa
+          zip -qry Grafito-Escritura.ipa Payload
+          unzip -tq Grafito-Escritura.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Grafito-IPA
-          path: Grafito/Grafito-0.1.ipa
+          path: Grafito/Grafito-Escritura.ipa
