@@ -16,6 +16,7 @@
 - (NSArray<UIView *> *)allViews;
 - (NSArray<UIView *> *)languageViews;
 - (void)hideUnusedViews;
+- (void)resetMenuItem:(UIView *)menuItem;
 + (NSInteger)rowCountForLanguageCount:(NSInteger)languageCount
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
@@ -68,6 +69,25 @@
         ((void (*)(id, SEL, BOOL))objc_msgSend)(
             menuView, @selector(setHidden:), definition == nil
         );
+    }
+}
+
+@end
+
+@implementation GKBMenuKeyboardView (ReconstructedResetMenuItem)
+
+- (void)resetMenuItem:(UIView *)menuItem {
+    // IMP 0x1002738c8. ARM64 sequence:
+    // retain argument -> obtain subviews -> enumerate direct children ->
+    // isKindOfClass:[GKBMenuItemSoftKeyView class] -> send reset.
+    Class menuItemClass = NSClassFromString(@"GKBMenuItemSoftKeyView");
+    SEL resetSelector = NSSelectorFromString(@"reset");
+
+    for (UIView *subview in menuItem.subviews) {
+        if (menuItemClass && [subview isKindOfClass:menuItemClass] &&
+            [subview respondsToSelector:resetSelector]) {
+            ((void (*)(id, SEL))objc_msgSend)(subview, resetSelector);
+        }
     }
 }
 
