@@ -218,8 +218,10 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
     double dx = fabs((double)windowPoint.x - CGRectGetMinX(anchorBounds));
     double dy = fabs((double)windowPoint.y - CGRectGetMinY(anchorBounds));
 
-    if (dx > CGRectGetWidth(anchorBounds) * 2.0 ||
-        dy > CGRectGetHeight(anchorBounds) * 2.0) {
+    // The comparison uses this popup's bounds.size (d9/d8 in ARM64),
+    // not the anchor's contentBounds dimensions.
+    if (dx > CGRectGetWidth(self.bounds) * 2.0 ||
+        dy > CGRectGetHeight(self.bounds) * 2.0) {
         [self deselectCurrentItem];
         return nil;
     }
