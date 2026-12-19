@@ -27,6 +27,9 @@
 - (void)resetView;
 - (void)clearLabelAndIcons;
 - (NSDictionary *)idToViewDict;
+- (UIView *)loadViewFromNibNamed:(NSString *)name;
+- (UIImage *)imageNamed:(NSString *)name;
+- (void)initSubViewsIDs;
 - (void)initView;
 - (void)updateView;
 - (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
@@ -212,6 +215,86 @@ static void MGClearObjectIvar(id object, const char *name) {
     if (ivar) {
         uint8_t *bytes = (uint8_t *)(__bridge void *)self;
         *(BOOL *)(bytes + ivar_getOffset(ivar)) = highlighted;
+    }
+}
+
+@end
+
+@implementation GKBSoftKeyView (ReconstructedNibAndSubviewIndex)
+
+- (UIView *)loadViewFromNibNamed:(NSString *)name {
+    // IMP 0x10027dff0. Prefer a predefined soft-key view. If none exists,
+    // load the named nib from Gboard's keyboard bundle and return its first root.
+    Class predefinedClass = NSClassFromString(@"GKBPredefinedSoftkeys");
+    SEL predefinedSelector = NSSelectorFromString(@"softkeyViewNamed:");
+    id predefined = nil;
+    if ([predefinedClass respondsToSelector:predefinedSelector]) {
+        predefined = ((id (*)(id, SEL, id))objc_msgSend)(
+            predefinedClass, predefinedSelector, name
+        );
+    }
+    if (predefined) return predefined;
+
+    Class bundleClass = NSBundle.class;
+    SEL keyboardBundleSelector = NSSelectorFromString(@"gkb_keyboardBundle");
+    NSBundle *keyboardBundle = nil;
+    if ([bundleClass respondsToSelector:keyboardBundleSelector]) {
+        keyboardBundle = ((id (*)(id, SEL))objc_msgSend)(
+            bundleClass, keyboardBundleSelector
+        );
+    }
+    SEL loadNibSelector = @selector(loadNibNamed:owner:options:);
+    NSArray *roots = [keyboardBundle loadNibNamed:name owner:self options:nil];
+    (void)loadNibSelector;
+    return roots.firstObject;
+}
+
+- (UIImage *)imageNamed:(NSString *)name {
+    // IMP 0x10027e0e4: resolve images against Gboard's keyboard bundle, with
+    // no explicit trait collection override.
+    SEL keyboardBundleSelector = NSSelectorFromString(@"gkb_keyboardBundle");
+    NSBundle *keyboardBundle = nil;
+    if ([NSBundle respondsToSelector:keyboardBundleSelector]) {
+        keyboardBundle = ((id (*)(id, SEL))objc_msgSend)(
+            NSBundle.class, keyboardBundleSelector
+        );
+    }
+    return [UIImage imageNamed:name
+                       inBundle:keyboardBundle
+  compatibleWithTraitCollection:nil];
+}
+
+- (NSDictionary *)idToViewDict {
+    // IMP 0x10027e27c: return the stored identifier-to-subview map.
+    Ivar ivar = class_getInstanceVariable([self class], "_idToViewMap");
+    return ivar ? object_getIvar(self, ivar) : nil;
+}
+
+- (void)initSubViewsIDs {
+    // IMP 0x10027c858. Build the lookup map with a breadth-first traversal:
+    // begin with direct subviews, map each non-empty restorationIdentifier,
+    // and append its children to the pending queue.
+    NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithArray:self.subviews];
+    NSMutableDictionary<NSString *, UIView *> *index = [NSMutableDictionary dictionary];
+
+    Ivar mapIvar = class_getInstanceVariable([self class], "_idToViewMap");
+    if (mapIvar) {
+        id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(mapIvar));
+        objc_storeStrong(storage, index);
+    }
+
+    while (pending.count > 0) {
+        UIView *view = pending.firstObject;
+        [pending removeObjectAtIndex:0];
+
+        NSString *identifier = view.restorationIdentifier;
+        if (identifier.length > 0) {
+            index[identifier] = view;
+        }
+
+        if (view.subviews.count > 0) {
+            [pending addObjectsFromArray:view.subviews];
+        }
     }
 }
 
