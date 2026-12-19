@@ -90,9 +90,9 @@ original = original_path.read_bytes()
 modified = bytearray(modified_path.read_bytes())
 
 def commands(data):
-    if data[:4] == b"\\xcf\\xfa\\xed\\xfe":
+    if data[:4] == b"\xcf\xfa\xed\xfe":
         endian = "<"
-    elif data[:4] == b"\\xfe\\xed\\xfa\\xcf":
+    elif data[:4] == b"\xfe\xed\xfa\xcf":
         endian = ">"
     else:
         raise ValueError("Expected a thin 64-bit arm64 Mach-O executable.")
