@@ -24,7 +24,7 @@ Este repositorio contiene reconstrucciones analíticas de código compilado. **N
 
 ## 2. Clases ya identificadas pero no reconstruidas completamente
 
-- `GKBSelectorPopupView` (21 métodos): accessors y contrato básico publicados. Falta el selector completo: carga de nib, populateContent, layout, selección, manejo de toque, paginación y cálculo de offset.
+- `GKBSelectorPopupView` (21 métodos): accessors, `offsetX` y `nextViewIndex:` reconstruidos. Faltan inicialización/carga de nib, populateContent, layout principal, selección, manejo de toque y resolución de layout.
 - `GKBMenuKeyboardView` (31 métodos): arrays de vistas, reglas de filas/columnas, `hideUnusedViews`, `resetMenuItem:` y wrappers de configuración por columna/selección reconstruidos; falta la configuración principal por cantidad de idiomas/tamaño y validar las constraints reales.
 - `GKBMenuItemSoftKeyView` (32 métodos): 9 rutinas de lifecycle/estado/constraints reconstruidas (`awakeFromNib`, `reset` y siete configuradores); el resto de los accessors y configuración geométrica especial continúa en el binario original.
 - `GKBKeyboardViewLayoutHelper` (25 métodos): inventariado. Controla header/body/promo, keyboard holder, constraints y modo una mano/orientación. El original permanece intacto.
