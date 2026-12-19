@@ -3,6 +3,8 @@
 // intentionally left to the original Gboard implementation.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
+#import <math.h>
 
 @interface GKBSelectorPopupView : UIView
 - (id)initializeWithActionDef:(id)actionDef softKeyView:(UIView *)softKeyView touchPoint:(CGPoint)touchPoint;
@@ -18,6 +20,11 @@
 - (NSString *)itemLayout;
 - (void)setItemLayout:(NSString *)itemLayout;
 @end
+
+static id MGSelectorSendObject(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
 
 static NSInteger MGSelectorReadIntegerIvar(GKBSelectorPopupView *view,
                                                const char *name) {
