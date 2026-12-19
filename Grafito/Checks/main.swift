@@ -12,3 +12,10 @@ precondition(grafitoMayReplace(6,5.8,0,0) == 0)
 precondition(grafitoMayReplace(8,3,1,0) == 0)
 precondition(grafitoMayReplace(8,3,1,1) != 0)
 print("Grafito: correction rules OK")
+
+var spanish = ContextModel(language: "test-fixture")
+spanish.counts = ["hola": 100, "habla": 30, "casa": 40]
+precondition(spanish.typingRepairs("hloa", previous: "").contains("hola"))
+precondition(spanish.typingRepairs("holaa", previous: "").contains("hola"))
+precondition(spanish.typingRepairs("hols", previous: "").contains("hola"))
+precondition(spanish.typingRepairs("xyz", previous: "").isEmpty)

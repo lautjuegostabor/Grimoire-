@@ -11,6 +11,7 @@ struct GrafitoApp: App {
 struct KeyboardSettings: View {
     @State private var sample = ""
 
+    @State private var automatic = KeyboardHeight.followsSystem
     @State private var height = KeyboardHeight.percent
 
     var body: some View {
@@ -22,7 +23,10 @@ struct KeyboardSettings: View {
                 }
                 Section("Ajustes del teclado") {
                     if KeyboardHeight.shared != nil {
+                        Toggle("Altura del sistema", isOn: $automatic)
+                            .onChange(of: automatic) { KeyboardHeight.followsSystem = $0 }
                         Stepper("Altura: \(height) %", value: $height, in: KeyboardHeight.range, step: 1)
+                            .disabled(automatic)
                             .onChange(of: height) { KeyboardHeight.percent = $0 }
                     } else {
                         Text("Para ajustar la altura, abrí el menú Ajustes en el propio teclado.")

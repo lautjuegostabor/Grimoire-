@@ -1,12 +1,16 @@
 import UIKit
 import SwiftUI
 
+private final class TypingInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
+}
+
 final class KeyboardController: UIInputViewController {
     private let state = KeyboardState()
     private var height: NSLayoutConstraint?
 
     override func loadView() {
-        inputView = UIInputView(frame: .zero, inputViewStyle: .keyboard)
+        inputView = TypingInputView(frame: .zero, inputViewStyle: .keyboard)
     }
 
     private func applyFieldAppearance() {
@@ -41,7 +45,7 @@ final class KeyboardController: UIInputViewController {
         host.didMove(toParent: self)
         height = view.heightAnchor.constraint(equalToConstant: 258)
         height?.priority = .defaultHigh
-        height?.isActive = true
+        height?.isActive = !KeyboardHeight.followsSystem
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -53,6 +57,8 @@ final class KeyboardController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
+        height?.isActive = !KeyboardHeight.followsSystem
+        guard !KeyboardHeight.followsSystem else { return }
         let width = view.bounds.width
         guard width > 0 else { return }
         let target: CGFloat = traitCollection.verticalSizeClass == .compact ? 192 : min(328, max(258, width * 0.74))

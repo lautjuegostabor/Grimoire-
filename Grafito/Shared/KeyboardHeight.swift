@@ -11,6 +11,10 @@ enum KeyboardHeight {
         return UserDefaults(suiteName: group)
     }()
     static var store: UserDefaults { shared ?? .standard }
+    static var followsSystem: Bool {
+        get { store.object(forKey: "systemKeyboardHeight") as? Bool ?? (store.object(forKey: key) == nil) }
+        set { store.set(newValue, forKey: "systemKeyboardHeight") }
+    }
     static var percent: Int {
         get { clamp(store.object(forKey: key) as? Int ?? initial) }
         set { store.set(clamp(newValue), forKey: key) }

@@ -37,6 +37,46 @@ struct ContextModel {
         }.prefix(3).map(\.key)
     }
 
+    // Check common physical mistakes with bounded dictionary lookups on word boundaries.
+    func typingRepairs(_ literal: String, previous: String) -> [String] {
+        let chars = Array(literal)
+        guard (3...24).contains(chars.count) else { return [] }
+        var hits = Set<String>()
+        func consider(_ text: [Character]) {
+            let word = String(text)
+            if word != literal && counts[word] != nil { hits.insert(word) }
+        }
+        let rows = [Array("qwertyuiop"), Array("asdfghjklñ"), Array("zxcvbnm")]
+        for i in chars.indices {
+            var edit = chars
+            edit.remove(at: i)
+            consider(edit)
+            if i > 0 {
+                edit = chars
+                edit.swapAt(i, i-1)
+                consider(edit)
+            }
+            guard let row = rows.firstIndex(where: { $0.contains(chars[i]) }),
+                  let col = rows[row].firstIndex(of: chars[i]) else { continue }
+            for r in max(0,row-1)...min(2,row+1) {
+                for c in max(0,col-1)...(col+1) where rows[r].indices.contains(c) {
+                    edit = chars
+                    edit[i] = rows[r][c]
+                    consider(edit)
+                }
+            }
+            edit = chars
+            edit.insert(chars[i], at: i)
+            consider(edit)
+        }
+        return hits.sorted { a,b in
+            let ca = following[previous]?[a] ?? 0, cb = following[previous]?[b] ?? 0
+            if ca != cb { return ca > cb }
+            let fa = counts[a] ?? 0, fb = counts[b] ?? 0
+            return fa == fb ? a < b : fa > fb
+        }
+    }
+
     static func edgeEvidence(word: String, candidate: String, offsets: [Double]) -> Double {
         let a = Array(word), b = Array(candidate)
         guard a.count == b.count, offsets.count == a.count else { return 0 }

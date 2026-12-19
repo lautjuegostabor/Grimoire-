@@ -3,11 +3,11 @@ import UIKit
 
 // Shared only by the keys of one keyboard instance.
 final class TypingContacts: ObservableObject {
+    let keys = NSHashTable<TouchKey>.weakObjects()
     weak var pending: TouchKey?
 }
 
-// Native tracking keeps a short tap independent of the hold timer.
-struct KeyTouchSurface: UIViewRepresentable {
+struct KeyTouchSurface {
     let contacts: TypingContacts
     var title: String
     var options: [String]
@@ -18,10 +18,8 @@ struct KeyTouchSurface: UIViewRepresentable {
     var tapAt: (Double) -> Void
     var alternate: (String) -> Void
     var move: (Int) -> Void
-
-    func makeUIView(context: Context) -> TouchKey { TouchKey() }
-    func updateUIView(_ view: TouchKey, context: Context) { view.configuration = self }
-    static func dismantleUIView(_ view: TouchKey, coordinator: ()) { view.cancel() }
+    var beginLayer: (() -> Void)? = nil
+    var restoreLayer: (() -> Void)? = nil
 }
 
 final class TouchKey: UIView {
@@ -45,12 +43,13 @@ final class TouchKey: UIView {
         cancel()
         active = config
         trackedTouch = touch
-        if config.moveCursor || (config.title.count == 1 && config.title.first?.isLetter == true) {
+        if !config.repeatDelete {
             config.contacts.pending = self
         }
         initialOffset = Double(2 * touch.location(in: self).x / max(bounds.width,1) - 1)
         origin = touch.location(in: window).x
         config.down()
+        config.beginLayer?()
         backgroundColor = UIColor.white.withAlphaComponent(0.10)
         layer.cornerRadius = 10
         if config.title.count == 1 && config.title.first?.isLetter == true { showPreview(config.title) }
@@ -60,14 +59,37 @@ final class TouchKey: UIView {
         }
     }
 
-    // A second thumb starts a new character before the first thumb necessarily lifts.
-    // Resolve the pending short tap once, keeping long presses and cancelled drags intact.
-    fileprivate func finishBeforeNextTouch() {
-        guard !held, let config = active, let touch = trackedTouch,
-              bounds.insetBy(dx: -7, dy: -8).contains(touch.location(in: self)) else { return }
-        let position = initialOffset
+    // Resolve a normal stroke against the key under the finger at release.
+    private func destination(_ touch: UITouch, config: KeyTouchSurface) -> TouchKey? {
+        let here = touch.location(in: self)
+        if bounds.contains(here) { return self }
+        if config.beginLayer != nil || (config.title.count == 1 && config.title.first?.isLetter == true) {
+            for key in config.contacts.keys.allObjects where key.window === window && key.superview?.isHidden == false {
+                guard let title = key.configuration?.title, title.count == 1, key !== self, key.configuration?.repeatDelete == false,
+                      config.beginLayer != nil || title.first?.isLetter == true else { continue }
+                if key.bounds.contains(touch.location(in: key)) { return key }
+            }
+        }
+        return bounds.insetBy(dx: -5, dy: -6).contains(here) ? self : nil
+    }
+
+    private func commit(_ touch: UITouch, config: KeyTouchSurface) {
+        let target = destination(touch, config: config)
+        let action = target === self ? config : target?.configuration
+        let offset = target.map { Double(2 * touch.location(in: $0).x / max(1, $0.bounds.width) - 1) } ?? 0
         cancel()
-        config.tapAt(position)
+        if config.beginLayer != nil {
+            if target === self { return }
+            action?.tapAt(max(-1, min(1, offset)))
+            config.restoreLayer?()
+        } else {
+            action?.tapAt(max(-1, min(1, offset)))
+        }
+    }
+
+    fileprivate func finishBeforeNextTouch() {
+        guard !held, let config = active, let touch = trackedTouch else { return }
+        commit(touch, config: config)
     }
 
     private func showPreview(_ text: String) {
@@ -134,7 +156,14 @@ final class TouchKey: UIView {
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard held, let touch = touches.first, let config = active else { return }
+        guard let touch = touches.first, let config = active else { return }
+        if !held {
+            if !bounds.contains(touch.location(in: self)) {
+                timer?.invalidate(); timer = nil
+                preview?.removeFromSuperview(); preview = nil
+            }
+            return
+        }
         if let overlay {
             let point = touch.location(in: overlay)
             if abs(touch.location(in: window).x - origin) > 5 || point.y < overlay.bounds.height {
@@ -149,6 +178,7 @@ final class TouchKey: UIView {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let config = active else { return }
+        if !held, !config.repeatDelete, let touch = touches.first { commit(touch, config: config); return }
         let index = selected, wasHeld = held
         let inside = touches.first.map { bounds.insetBy(dx: -7, dy: -8).contains($0.location(in: self)) } ?? false
         let option = overlay?.arrangedSubviews.indices.contains(index) == true
@@ -158,7 +188,7 @@ final class TouchKey: UIView {
         else if inside && !config.repeatDelete && !(wasHeld && config.moveCursor) { config.tapAt(initialOffset) }
     }
 
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { cancel() }
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { active?.restoreLayer?(); cancel() }
     func cancel() {
         timer?.invalidate(); timer = nil
         preview?.removeFromSuperview(); preview = nil

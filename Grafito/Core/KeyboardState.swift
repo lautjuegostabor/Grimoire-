@@ -1,7 +1,7 @@
 import UIKit
 import Combine
 
-enum KeyboardPage { case letters, numbers, symbols }
+enum KeyboardPage: Equatable { case letters, numbers, symbols }
 enum KeyAction {
     case type(String), shift, erase, page(KeyboardPage), language, next, space, enter, candidate(String), cursor(Int), haptic, undoCorrection
 }
@@ -36,23 +36,37 @@ final class KeyboardState: ObservableObject {
     @Published var page = KeyboardPage.letters
     @Published var candidates = [String]()
     weak var controller: UIInputViewController?
-    private var feedback: UIImpactFeedbackGenerator?
+    private var feedback: UISelectionFeedbackGenerator?
     @Published private(set) var fullAccess = false
     func prepareFeedback() {
         guard let controller else { return }
         fullAccess = controller.hasFullAccess
         if #available(iOS 17.5, *) {
-            feedback = UIImpactFeedbackGenerator(style: .light, view: controller.view)
+            feedback = UISelectionFeedbackGenerator(view: controller.view)
         } else {
-            feedback = UIImpactFeedbackGenerator(style: .light)
+            feedback = UISelectionFeedbackGenerator()
         }
         if fullAccess && vibration { feedback?.prepare() }
     }
 
     func adjustLocalHeight(_ percent: Int) {
         guard KeyboardHeight.shared == nil else { return }
+        KeyboardHeight.followsSystem = false
         KeyboardHeight.percent = percent
         controller?.view.setNeedsLayout()
+    }
+    func useSystemHeight() {
+        KeyboardHeight.followsSystem = true
+        controller?.view.setNeedsLayout()
+    }
+    var numericPad: Bool {
+        switch proxy?.keyboardType {
+        case .decimalPad, .numberPad, .asciiCapableNumberPad: return true
+        default: return false
+        }
+    }
+    var decimalMark: String? {
+        proxy?.keyboardType == .decimalPad ? Locale.current.decimalSeparator ?? "." : nil
     }
     private let engine = SystemSuggestions()
     private var models = [Bool: ContextModel]()
@@ -199,26 +213,7 @@ final class KeyboardState: ObservableObject {
             || (cachedOnly && (model?.counts[literal] != nil || models[!spanish]?.counts[literal] != nil))
         let regional = spanish && previous == "vos"
             ? LanguageSupport.regionalWords.filter { ContextModel.plain($0) == literal && $0 != literal }.sorted() : []
-        // A fast space can arrive before the delayed dictionary lookup.
-        var local = Set<String>()
-        if cachedOnly, !recognized, primary.guesses.isEmpty, secondary.guesses.isEmpty,
-           let model, (3...24).contains(literal.count) {
-            let chars = Array(literal)
-            for i in 1..<chars.count {
-                var trial = chars
-                if chars[i] == chars[i - 1] {
-                    trial.remove(at: i)
-                } else {
-                    trial.swapAt(i, i - 1)
-                }
-                let candidate = String(trial)
-                if model.counts[candidate] != nil { local.insert(candidate) }
-            }
-        }
-        let quick = local.sorted { a, b in
-            let fa = model?.counts[a] ?? 0, fb = model?.counts[b] ?? 0
-            return fa == fb ? a < b : fa > fb
-        }
+        let quick = recognized ? [] : model?.typingRepairs(literal, previous: previous) ?? []
         let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? []) + quick
         var scores = [String: Double]()
         for (rank, raw) in variants.enumerated() {
@@ -242,8 +237,9 @@ final class KeyboardState: ObservableObject {
     }
 
     func touchFeedback() {
+        UIDevice.current.playInputClick()
         guard vibration, controller?.hasFullAccess == true else { return }
-        feedback?.impactOccurred(intensity: 0.72)
+        feedback?.selectionChanged()
         feedback?.prepare()
     }
 
