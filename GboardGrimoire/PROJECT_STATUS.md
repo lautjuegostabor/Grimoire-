@@ -1,31 +1,33 @@
 # Estado del proyecto — Gboard Grimoire
 
-## Lo que está publicado
-- Hook visual Objective-C sobre las vistas originales de Gboard.
-- Colores base, bordes, esquinas, sombras y Volte Rounded para las etiquetas alcanzadas por el recorrido visual.
-- Estilizado adicional de menús, candidatos y superficies de popup, sin reemplazar sus acciones originales.
-- Recursos de Volte Rounded y 44 PNG candidatos de Icons8 extraídos únicamente de Grimoire.
-- Reconstrucciones ARM64 de múltiples clases y métodos; ver `Reconstructed/RECONSTRUCTION_STATUS.md`.
-- Auditoría de cobertura y pendientes: `FINAL_AUDIT.md`.
-- Extracción de origen cotejada por ruta/tamaño/SHA-256: 2.051 archivos de Keyboard.ipa y 266 de Grimoire-v1.1.12.ipa.
+## Avance publicado en esta rama
+- Hook visual sobre las vistas originales: paleta carbón, teclas oscuras con relieve, Shift violeta, Delete coral y Volte Rounded.
+- Estilizado superficial de menús, candidatos y popups, preservando los handlers y la geometría especializada del binario original.
+- Reconstrucciones ARM64 de vistas clave, búsqueda táctil, colección de teclas alternativas, lista de variantes, contenedor de touches, menú de idiomas y popup selector.
+- Grilla paginada de teclas alternativas reconstruida con las conversiones ARM64 FCVTZU/FCVTPU.
+- GKBMenuItemSoftKeyView: awakeFromNib, reset, offsets de primera columna, alturas de background y constraints del checkmark (-10/-20), además de divisores por fila/columna.
+- GKBSelectorPopupView: inicialización, nib, ciclo de vida, layout row-major de celdas, mapeo de touch, selección con feedback háptico, anuncio de accesibilidad, offset y navegación entre páginas.
+- Auditoría detallada: [FINAL_AUDIT.md](FINAL_AUDIT.md) y [RECONSTRUCTION_STATUS.md](Reconstructed/RECONSTRUCTION_STATUS.md).
 
-## Lo que todavía no está terminado
-- `GKBSoftKeyView.updateView`, `GKBSoftKeyboardFragmentView.layoutSubviews` y `GKBSoftKeyCollectionView.layoutAttributesForCellsInRect:`.
-- Geometría del menú de idiomas, popups especializados y algunas rutinas del contenedor táctil.
-- Mapeo fiable de Shift/Delete/Return en todos los idiomas y layouts.
-- Verificación de que los 44 PNG sean de la familia Plumpy/licenciables e integración real de iconos en las teclas.
-- Cobertura visual completa de todos los elementos de Gboard, incluyendo candidatos, variantes, orientación y modo una mano.
-- Compilación, firma, instalación y pruebas en iPhone.
+## Pendientes técnicos reales
+- GKBSoftKeyView.updateView: pipeline completo de localización, texto atribuido, iconos, estados de botón y view attributes.
+- GKBSoftKeyboardFragmentView.layoutSubviews: frames y paddings exactos por tecla/stubType.
+- GKBSoftKeyboardViewWithFixedLayout.layoutSubviews: reconstrucción parcial; faltan otras ramas de frames/constraints.
+- GKBMenuKeyboardView.configureForLanguageCount:shouldShowOneHandMode:width:height:.
+- GKBSelectorPopupView.populateContent y resolveLayout: mapeo final de arrays de labels/icons y cálculo del frame/offset con límites de ventana.
+- Confirmar que los PNG de Icons8 sean de la familia Plumpy y su licencia; todavía no están asignados a teclas.
+- Mapear Shift/Delete/Return por definiciones reales y validar todos los layouts/idiomas.
 
 ## Build y entrega
-- El workflow `.github/workflows/gboard-grimoire-build.yml` es exclusivamente manual (`workflow_dispatch`). No se activa con push.
-- El Makefile de Theos compila solo `Injected.m`. Los archivos `.reconstructed.mm` no forman parte del target.
-- No se ha lanzado una compilación durante esta revisión. No hay dylib compilado ni IPA instalable confirmados.
-- `package-ipa.sh` genera una IPA sin firma; todavía requiere firma compatible y validación de instalación.
+- El workflow .github/workflows/gboard-grimoire-build.yml es exclusivamente manual (workflow_dispatch), sin trigger de push.
+- No se lanzó compilación durante este avance.
+- Theos compila únicamente Injected.m; las reconstrucciones .mm son código de referencia y no forman parte del target.
+- No hay dylib compilado, IPA firmada ni pruebas confirmadas en iPhone.
+- package-ipa.sh prepara una IPA sin firma y requiere firma con perfiles/entitlements compatibles antes de instalar.
 
-## Procedencia
-- Base funcional única: `Keyboard.ipa`.
-- Recursos: `Grimoire-v1.1.12.ipa`.
-- `Grafito-UIKit-26fc0a5.ipa`: excluido de código, recursos y dependencias de esta rama.
+## Fuentes permitidas
+- Base funcional: Keyboard.ipa, únicamente.
+- Recursos: Grimoire-v1.1.12.ipa, únicamente.
+- Grafito-UIKit-26fc0a5.ipa: excluido de código, recursos y dependencias.
 
-La rama debe considerarse una base avanzada de implementación y análisis, **no una entrega terminada**.
+La rama ya tiene una base de reconstrucción mucho más amplia, pero **todavía no es una IPA lista para instalar**.
