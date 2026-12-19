@@ -24,7 +24,6 @@
 - (void)resetView;
 - (void)clearContents;
 - (void)reset;
-- (void)resetView;
 - (void)clearLabelAndIcons;
 - (NSDictionary *)idToViewDict;
 - (UIView *)loadViewFromNibNamed:(NSString *)name;
@@ -98,6 +97,24 @@ static void MGClearObjectIvar(id object, const char *name) {
     }
 
     NSArray *icons = MGSendObject(definition, @selector(iconsArray));
+    if (!icons) {
+        // IMP 0x10027bec0 nil-icons branch: replace the current definition
+        // with a fresh GKBSoftKeyDef carrying the same layout identifier.
+        Class keyDefinitionClass = NSClassFromString(@"GKBSoftKeyDef");
+        id replacement = [[keyDefinitionClass alloc] init];
+        id layout = MGSendObject(definition, @selector(layout));
+        SEL setLayout = NSSelectorFromString(@"setLayout:");
+        if ([replacement respondsToSelector:setLayout]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(replacement, setLayout, layout);
+        }
+        Ivar definitionIvar = class_getInstanceVariable([self class], "_softKeyDef");
+        if (definitionIvar) {
+            id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(definitionIvar));
+            objc_storeStrong(storage, replacement);
+        }
+        return;
+    }
+
     for (id iconDefinition in icons) {
         NSString *key = MGSendObject(iconDefinition, @selector(key));
         UIView *iconView = key ? viewsByID[key] : nil;
@@ -112,11 +129,6 @@ static void MGClearObjectIvar(id object, const char *name) {
             [(UIButton *)iconView setImage:nil forState:UIControlStateSelected];
         }
     }
-
-    // The original also replaces the key definition with a minimal definition
-    // carrying the same layout when iconsArray has no entries. That fallback
-    // has not yet been verified in all nil/empty-array cases and is not
-    // reproduced here.
 }
 
 @end
