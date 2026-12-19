@@ -684,9 +684,14 @@ static void MGClearObjectIvar(id object, const char *name) {
         UIView *iconView = iconKey ? viewsByID[iconKey] : nil;
         if (!iconView || imageName.length == 0) continue;
 
-        // The binary has a device-specific globe image branch; the standard
-        // configured image is retained here until that branch's two inputs
-        // (icon key vs. icon value) are fully mapped.
+        // IMP 0x10027ca3c: the globe identifier switches to ic_settings
+        // on devices for which GKBDeviceUtilities reports a chin.
+        if ([iconKey isEqualToString:@"softkey_globe"] &&
+            MGSendBool(NSClassFromString(@"GKBDeviceUtilities"),
+                       @selector(isDeviceWithChin))) {
+            imageName = @"ic_settings";
+        }
+
         UIImage *image = [self imageNamed:imageName];
         if ([iconView isKindOfClass:UIImageView.class]) {
             ((UIImageView *)iconView).image = image;
