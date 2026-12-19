@@ -56,7 +56,9 @@ Los recursos incluidos proceden de Grimoire. Grafito queda excluido.
 ## Estado real
 - [x] Análisis ARM64 y metadatos Objective-C.
 - [x] Módulo visual Objective-C y Makefile Theos.
-- [x] Fuente Volte Rounded e inventario de 44 PNG candidatos de Icons8 procedentes de Grimoire.\n- [ ] Confirmar que los PNG sean de la familia Plumpy y su licencia de redistribución.\n- [ ] Mapear e integrar los iconos seleccionados en las teclas que correspondan; hoy el hook solo recolorea imágenes template ya existentes.
+- [x] Fuente Volte Rounded e inventario de 44 PNG candidatos de Icons8 procedentes de Grimoire.
+- [ ] Confirmar que los PNG sean de la familia Plumpy y su licencia de redistribución.
+- [ ] Mapear e integrar los iconos seleccionados en las teclas que correspondan; hoy el hook solo recolorea imágenes template ya existentes.
 - [x] Empaquetador para macOS que acepta el paquete de recursos como tercer argumento.
 - [x] Cotejo integral de los archivos de Gboard y Grimoire.
 - [ ] Compilar con Theos/Xcode.
