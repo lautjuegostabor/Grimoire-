@@ -63,6 +63,16 @@ static void MGCollectText(UIView *view, NSMutableArray<NSString *> *parts) {
 static NSString *MGKeySemantic(UIView *keyView) {
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
     MGCollectText(keyView, parts);
+
+    // The actual glyph/title may live under hostView's nib root rather than
+    // as a child of the logical key wrapper. Inspect that rendered hierarchy too.
+    SEL hostViewSelector = NSSelectorFromString(@"hostView");
+    UIView *hostView = [keyView respondsToSelector:hostViewSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(keyView, hostViewSelector)
+        : nil;
+    UIView *contentView = hostView.subviews.firstObject;
+    if (contentView && contentView != keyView) MGCollectText(contentView, parts);
+
     NSString *text = [[[parts componentsJoinedByString:@" "] lowercaseString]
                       stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 
@@ -155,6 +165,8 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
     }
     MGApplyKeySurface(renderedSurface, fill, border, radius, highlighted);
 
+    // Style both the rendered nib subtree and the wrapper's own metadata labels.
+    if (renderedSurface != view) MGStyleLabelsRecursively(renderedSurface, [semantic isEqualToString:@"return"]);
     MGStyleLabelsRecursively(view, [semantic isEqualToString:@"return"]);
 }
 
@@ -310,16 +322,23 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class selectorPopupClass = NSClassFromString(@"GKBSelectorPopupView");
         Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
         Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
-        if (!keyClass || !keyboardClass || !fragmentClass) {
-            NSLog(@"[GboardGrimoire] Gboard UI classes unavailable; check injection target");
-            return;
-        }
-
-        BOOL keyDef = MGInstallSwizzle(keyClass, @selector(setSoftKeyDef:), @selector(mg_setSoftKeyDef:));
-        BOOL highlight = MGInstallSwizzle(keyClass, @selector(setIsHighlighted:), @selector(mg_setIsHighlighted:));
-        BOOL layers = MGInstallSwizzle(keyClass, @selector(layoutSublayersOfLayer:), @selector(mg_layoutSublayersOfLayer:));
-        BOOL keyboardLayout = MGInstallSwizzle(keyboardClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews));
-        BOOL fragmentLayout = MGInstallSwizzle(fragmentClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews));
+        // Install each hook independently. A missing optional/private Gboard
+        // class must not disable styling for every other class that is present.
+        BOOL keyDef = keyClass
+            ? MGInstallSwizzle(keyClass, @selector(setSoftKeyDef:), @selector(mg_setSoftKeyDef:))
+            : NO;
+        BOOL highlight = keyClass
+            ? MGInstallSwizzle(keyClass, @selector(setIsHighlighted:), @selector(mg_setIsHighlighted:))
+            : NO;
+        BOOL layers = keyClass
+            ? MGInstallSwizzle(keyClass, @selector(layoutSublayersOfLayer:), @selector(mg_layoutSublayersOfLayer:))
+            : NO;
+        BOOL keyboardLayout = keyboardClass
+            ? MGInstallSwizzle(keyboardClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL fragmentLayout = fragmentClass
+            ? MGInstallSwizzle(fragmentClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
         BOOL fixedLayout = fixedLayoutClass
             ? MGInstallSwizzle(fixedLayoutClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
