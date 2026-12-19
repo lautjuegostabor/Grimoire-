@@ -9,6 +9,9 @@
 @property (nonatomic, strong) id softKeyDef;
 - (int)keyCodeForPressAction;
 - (CGRect)contentBounds;
+- (CGRect)roundedRect:(CGRect)rect;
+- (void)layoutSublayersOfLayer:(CALayer *)layer;
+- (CGSize)sizeThatFits:(CGSize)size;
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event;
 @property (nonatomic, weak) UIView *hostView;
 @property (nonatomic) CGFloat paddingLeft;
@@ -44,6 +47,25 @@
     // not delegate to UIView's normal recursive hitTest implementation.
     if (self.hidden || !self.softKeyDef) return nil;
     return CGRectContainsPoint(self.bounds, point) ? self : nil;
+}
+
+
+- (void)layoutSublayersOfLayer:(CALayer *)layer {
+    // IMP 0x10027b62c.
+    [super layoutSublayersOfLayer:layer];
+
+    UIView *host = self.hostView;
+    UIView *contentView = host.subviews.firstObject;
+    CGRect targetFrame = [self roundedRect:self.contentBounds];
+    if (!CGRectEqualToRect(contentView.frame, targetFrame)) {
+        contentView.frame = targetFrame;
+    }
+}
+
+- (CGSize)sizeThatFits:(CGSize)size {
+    // IMP 0x10027df3c: delegate sizing to the host view's first subview.
+    UIView *contentView = self.hostView.subviews.firstObject;
+    return [contentView sizeThatFits:size];
 }
 
 @end
