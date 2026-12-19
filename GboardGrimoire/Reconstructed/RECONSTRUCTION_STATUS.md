@@ -21,9 +21,9 @@ Fuente analizada: ARM64 del ejecutable original `Payload/Gboard.app/PlugIns/Gboa
 | `GKBSoftKeyboardView` | `addPoint:withinRect:toSet:` | Reconstruido: comprueba `CGRectContainsPoint`; ejecuta hit-test cuando el punto queda fuera y agrega la vista solo si es `GKBSoftKeyView`. IMP `0x10027ffe4`. |
 | `GKBSoftKeyboardView` | `layoutSubviews` | Reconstruido: llama a super y notifica `softKeyboardViewLayoutDidChange:` al delegado. IMP `0x10027f828`. |
 
-## Métodos y comportamientos todavía no cerrados
+| `GKBSoftKeyboardViewWithFixedLayout` | `layoutSubviews` | Reconstruido a partir del IMP `0x100280308`: aplica keyboardPadding, calcula área disponible, resuelve frame de cada fragmento con left/top/width/height, aplica `CGRectIntegral` y evita setFrame si no cambió. |\n\n## Métodos y comportamientos todavía no cerrados
 
-- `GKBSoftKeyboardFragmentView.layoutSubviews` (IMP `0x10027e4b0`): se confirmó que recorre líneas y teclas, resuelve estilos, usa `stubType`, `keyPos`, `heightValue`, `leftValue`, `rightValue` y padding; falta traducir toda la secuencia de cálculos geométricos y ramas condicionales a una implementación validada.
+- `GKBSoftKeyboardFragmentView.layoutSubviews` (IMP `0x10027e4b0`): sigue parcialmente reconstruido. Se confirmó el recorrido y los getters geométricos/paddings, pero todavía falta cerrar todas las ramas relacionadas con `stubType`, paddings heredados y la geometría por tecla.
 - En `getTouchedViewForTouch:`, falta resolver el umbral y criterio exacto de desempate del bloque de búsqueda recursiva.
 - En `nearbyKeysForTouch:`, falta fijar el valor del literal de desplazamiento y completar la lectura de las ramas geométricas.
 - En `distanceOfPoint:toRect:`, falta cerrar la combinación exacta de los gaps cuando X e Y quedan fuera del rectángulo.
