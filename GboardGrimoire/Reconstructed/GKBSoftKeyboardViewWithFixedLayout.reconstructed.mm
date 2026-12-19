@@ -18,11 +18,25 @@
 - (NSArray *)nameEntriesArray;
 @end
 
+@interface GKBKeyboardViewPaddingDef : NSObject
+- (float)leftValue;
+- (float)rightValue;
+- (float)topValue;
+- (float)bottomValue;
+@end
+
+@interface GKBKeyboardViewFragmentFrameDef : NSObject
+- (float)left;
+- (float)top;
+- (float)width;
+- (float)height;
+@end
+
 @interface GKBKeyboardViewStyleDef : NSObject
 + (instancetype)parseFromData:(NSData *)data error:(NSError **)error;
 - (NSArray *)stylesArray;
 - (NSArray *)fragmentsArray;
-- (id)keyboardPadding;
+- (GKBKeyboardViewPaddingDef *)keyboardPadding;
 @end
 
 @interface GKBKeyboardViewFragmentDef : NSObject
@@ -91,7 +105,8 @@ static float MGSendFloat(id object, SEL selector) {
 
     CGRect bounds = self.bounds;
     id styleDefinition = MGGetObjectIvar(self, "_styleDefinition");
-    id keyboardPadding = MGSendObject(styleDefinition, @selector(keyboardPadding));
+    GKBKeyboardViewPaddingDef *keyboardPadding =
+        MGSendObject(styleDefinition, @selector(keyboardPadding));
 
     CGFloat leftPadding = MGSendFloat(keyboardPadding, @selector(leftValue));
     CGFloat rightPadding = MGSendFloat(keyboardPadding, @selector(rightValue));
@@ -107,7 +122,8 @@ static float MGSendFloat(id object, SEL selector) {
     for (id fragmentDefinition in fragments) {
         NSString *type = MGSendObject(fragmentDefinition, @selector(type));
         UIView *fragmentView = type ? fragmentViews[type] : nil;
-        id frameDefinition = MGSendObject(fragmentDefinition, @selector(frame));
+        GKBKeyboardViewFragmentFrameDef *frameDefinition =
+            MGSendObject(fragmentDefinition, @selector(frame));
 
         CGFloat left = leftPadding +
             [self resolveSize:MGSendFloat(frameDefinition, @selector(left))
