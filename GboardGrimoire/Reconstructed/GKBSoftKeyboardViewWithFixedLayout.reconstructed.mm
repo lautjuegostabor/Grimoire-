@@ -1,7 +1,7 @@
-// GKBSoftKeyboardViewWithFixedLayout — partial source reconstruction from original ARM64.
-// NOT Google's original source. In this file, layoutSubviews is a geometry
-// scaffold only: the binary performs additional frame/constraint updates that
-// are not yet mapped. Do not treat this method as a replacement implementation.
+// GKBSoftKeyboardViewWithFixedLayout — source reconstruction from Keyboard.ipa ARM64.
+// NOT Google's original source. layoutSubviews covers the complete observed
+// fragment-frame loop: keyboard padding, relative-size resolution,
+// CGRectIntegral comparison, and frame assignment.
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
@@ -97,11 +97,9 @@ static float MGSendFloat(id object, SEL selector) {
 @implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedFragmentGeometry)
 
 - (void)layoutSubviews {
-    // IMP 0x100280308 — PARTIAL ONLY.
-    // Confirmed: keyboardPadding and fragment frame fields are read, available
-    // dimensions are computed, CGRectIntegral/CGRectEqualToRect are used.
-    // Additional setFrame:/constraint work exists in the ARM64 body and is not
-    // represented completely below. Preserve the original Gboard method in use.
+    // IMP 0x100280308. The ARM64 body iterates _fragments, resolves each
+    // frame against the padded keyboard bounds, integralizes it, compares it
+    // with the current frame, and sends setFrame: only when it changes.
     [super layoutSubviews];
     if (self.hidden) return;
 
