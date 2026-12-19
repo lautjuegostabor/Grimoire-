@@ -11,12 +11,13 @@ final class SystemSuggestions {
     private var cache = [String: Result]()
     private let spanishLanguage = LanguageSupport.spanishDictionary(in: UITextChecker.availableLanguages)
     private let checker = UITextChecker()
-    func lookup(_ word: String, spanish: Bool, complete: Bool = true) -> Result {
+    func lookup(_ word: String, spanish: Bool, complete: Bool = true, cachedOnly: Bool = false) -> Result {
         guard !word.isEmpty, word.count <= 36 else { return ([], [], false) }
         let range = NSRange(word.startIndex..., in: word)
         let language = spanish ? spanishLanguage : "en_US"
         let key = language + (complete ? "+" : "-") + word
         if let result = cache[key] { return result }
+        if cachedOnly { return ([], [], false) }
         let miss = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language)
         let guesses = miss == range ? checker.guesses(forWordRange: range, in: word, language: language) ?? [] : []
         let endings = complete ? checker.completions(forPartialWordRange: range, in: word, language: language) ?? [] : []
@@ -170,7 +171,7 @@ final class KeyboardState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.045, execute: work)
     }
 
-    private func updateSuggestions() {
+    private func updateSuggestions(cachedOnly: Bool = false) {
         let word = regularField && proxy?.autocorrectionType != .no ? TypingRules.token(before) : ""
         let context = before
         guard word != source || languageOfSource != spanish || context != sourceContext else { return }
@@ -190,14 +191,35 @@ final class KeyboardState: ObservableObject {
             return
         }
         let literal = word.lowercased()
-        let primary = engine.lookup(word, spanish: spanish)
+        let primary = engine.lookup(word, spanish: spanish, cachedOnly: cachedOnly)
         let secondary: SystemSuggestions.Result = primary.recognized
-            ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false)
+            ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false, cachedOnly: cachedOnly)
         let recognized = primary.recognized || secondary.recognized || personalWords.contains(literal)
             || LanguageSupport.regionalWords.contains(literal)
+            || (cachedOnly && (model?.counts[literal] != nil || models[!spanish]?.counts[literal] != nil))
         let regional = spanish && previous == "vos"
             ? LanguageSupport.regionalWords.filter { ContextModel.plain($0) == literal && $0 != literal }.sorted() : []
-        let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? [])
+        // A fast space can arrive before the delayed dictionary lookup.
+        var local = Set<String>()
+        if cachedOnly, !recognized, primary.guesses.isEmpty, secondary.guesses.isEmpty,
+           let model, (3...24).contains(literal.count) {
+            let chars = Array(literal)
+            for i in 1..<chars.count {
+                var trial = chars
+                if chars[i] == chars[i - 1] {
+                    trial.remove(at: i)
+                } else {
+                    trial.swapAt(i, i - 1)
+                }
+                let candidate = String(trial)
+                if model.counts[candidate] != nil { local.insert(candidate) }
+            }
+        }
+        let quick = local.sorted { a, b in
+            let fa = model?.counts[a] ?? 0, fb = model?.counts[b] ?? 0
+            return fa == fb ? a < b : fa > fb
+        }
+        let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? []) + quick
         var scores = [String: Double]()
         for (rank, raw) in variants.enumerated() {
             let w = raw.lowercased()
@@ -251,7 +273,7 @@ final class KeyboardState: ObservableObject {
             proxy?.insertText(separator)
             return
         }
-        updateSuggestions()
+        updateSuggestions(cachedOnly: true)
         guard var match = correction else { proxy?.insertText(separator); return }
         if word.first?.isUppercase == true { match = match.prefix(1).uppercased() + match.dropFirst() }
         replace(word.count, with: match + separator)

@@ -164,7 +164,9 @@ struct GraphiteView: View {
     private func key(_ title: String, action: KeyAction, style: KeyStyle = .normal,
                      hint: String? = nil, h: CGFloat, label: String? = nil, leadingPad: CGFloat = 0, trailingPad: CGFloat = 0) -> some View {
         let accents = ["a":"á", "e":"é", "i":"í", "o":"ó", "u":"úü", "n":"ñ", "?":"¿", "!":"¡"]
-        let variants = (hint.map { [$0] } ?? []) + (accents[title.lowercased()] ?? "").map(String.init)
+        let symbols = hint.map { [$0] } ?? []
+        let letters = (accents[title.lowercased()] ?? "").map(String.init)
+        let variants = state.spanish ? letters + symbols : symbols + letters
         let tap = { state.perform(action) }
         return ZStack {
             if style != .bare { keyCap(style, height: h).padding(.vertical, h * 0.045) }

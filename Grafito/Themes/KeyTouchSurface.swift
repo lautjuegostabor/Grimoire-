@@ -107,14 +107,19 @@ final class TouchKey: UIView {
             strip.clipsToBounds = true
             let width = min(window.bounds.width, CGFloat(config.options.count) * 34)
             let key = convert(bounds, to: window)
-            for option in config.options {
+            let opensLeft = key.midX > window.bounds.midX
+            let options = opensLeft ? Array(config.options.reversed()) : config.options
+            selected = opensLeft ? options.count - 1 : 0
+            for option in options {
                 let label = UILabel()
                 label.text = option
                 label.textColor = .white
                 label.textAlignment = .center
                 strip.addArrangedSubview(label)
             }
-            strip.frame = CGRect(x: min(max(0,key.midX - 17),window.bounds.width-width),
+            let cellWidth = width / CGFloat(options.count)
+            let start = key.midX - (CGFloat(selected) + 0.5) * cellWidth
+            strip.frame = CGRect(x: min(max(0,start),window.bounds.width-width),
                                  y: max(0,key.minY - 40), width: width, height: 38)
             window.addSubview(strip)
             overlay = strip
@@ -146,8 +151,10 @@ final class TouchKey: UIView {
         guard let config = active else { return }
         let index = selected, wasHeld = held
         let inside = touches.first.map { bounds.insetBy(dx: -7, dy: -8).contains($0.location(in: self)) } ?? false
+        let option = overlay?.arrangedSubviews.indices.contains(index) == true
+            ? (overlay?.arrangedSubviews[index] as? UILabel)?.text : nil
         cancel()
-        if wasHeld && config.options.indices.contains(index) { config.alternate(config.options[index]) }
+        if wasHeld, let option { config.alternate(option) }
         else if inside && !config.repeatDelete && !(wasHeld && config.moveCursor) { config.tapAt(initialOffset) }
     }
 
