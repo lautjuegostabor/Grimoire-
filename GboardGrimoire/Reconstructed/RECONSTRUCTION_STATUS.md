@@ -27,7 +27,7 @@ Este repositorio contiene reconstrucciones analíticas de código compilado. **N
 - `GKBPopupBubbleWrapper` y `GKBSlidePopupView`: se conserva su geometría y trayectoria original; el módulo visual solo cambia superficie/texto según clase.
 - `GKBSelectorItemView` y otras vistas auxiliares: identificadas como dependencias del popup; requieren análisis si se decide reconstruir el selector completo.
 
-Los detalles por IMP y los límites están en los archivos `*.analysis.md` de `Reconstructed/`.
+La auditoría adicional de componentes que siguen ejecutándose desde el binario original está en `RUNTIME_RETAINED_COMPONENTS.analysis.md`. Los detalles por IMP y los límites están en los archivos `*.analysis.md` de `Reconstructed/`.
 
 ## 3. Auditoría visual e integración: faltantes reales
 
