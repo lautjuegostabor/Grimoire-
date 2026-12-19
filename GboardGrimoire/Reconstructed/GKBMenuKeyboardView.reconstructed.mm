@@ -24,6 +24,10 @@
 - (void)configureAsSelectedLanguageInSecondColumn:(UIView *)container;
 - (void)configureFirstSecondColumn:(UIView *)container;
 - (void)configureLastSecondColumn:(UIView *)container;
+- (void)configureForLanguageCount:(NSInteger)languageCount
+             shouldShowOneHandMode:(BOOL)showOneHandMode
+                             width:(CGFloat)width
+                            height:(CGFloat)height;
 + (NSInteger)rowCountForLanguageCount:(NSInteger)languageCount
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
@@ -49,6 +53,148 @@ static void MGApplyMenuItemSelectorToSubviews(UIView *container,
         }
     }
 }
+
+@implementation GKBMenuKeyboardView (ReconstructedLanguageMenuLayout)
+
+- (void)configureForLanguageCount:(NSInteger)languageCount
+             shouldShowOneHandMode:(BOOL)showOneHandMode
+                             width:(CGFloat)width
+                            height:(CGFloat)height {
+    // IMP 0x1002722ac, reconstructed from the full Keyboard.ipa ARM64 body.
+    // This method rebuilds menu grouping and Auto Layout; original key
+    // definitions and the keyboard's touch/action handlers remain untouched.
+
+    NSArray<UIView *> *languageViews = self.languageViews;
+    NSInteger count = MAX(0, MIN(languageCount, (NSInteger)languageViews.count));
+    BOOL twoColumns = [[self class] isTwoColumnLayout:count
+                              shouldShowOneHandMode:showOneHandMode];
+    NSInteger rowCount = [[self class] rowCountForLanguageCount:count
+                                        shouldShowOneHandMode:showOneHandMode];
+    if (rowCount <= 0) rowCount = 1;
+
+    CGFloat columnWidth = twoColumns ? width * 0.5 : width;
+    CGFloat rowHeight = height / (CGFloat)rowCount;
+
+    NSMutableArray<UIView *> *firstColumn = [NSMutableArray array];
+    NSMutableArray<UIView *> *secondColumn = [NSMutableArray array];
+
+    if (self.settingsMenuView) [firstColumn addObject:self.settingsMenuView];
+
+    if (twoColumns) {
+        // The first two language slots stay in the first column. With
+        // one-hand mode and at least five languages, slot three stays there too.
+        if (count > 0) [firstColumn addObject:languageViews[0]];
+        if (count > 1) [firstColumn addObject:languageViews[1]];
+
+        NSInteger firstLanguageInSecondColumn = 2;
+        if (showOneHandMode && count >= 5) {
+            [firstColumn addObject:languageViews[2]];
+            firstLanguageInSecondColumn = 3;
+        }
+
+        if (showOneHandMode && self.oneHandModeMenuView) {
+            [secondColumn addObject:self.oneHandModeMenuView];
+        }
+        for (NSInteger index = firstLanguageInSecondColumn; index < count; index++) {
+            [secondColumn addObject:languageViews[(NSUInteger)index]];
+        }
+    } else {
+        if (showOneHandMode && self.oneHandModeMenuView) {
+            [firstColumn addObject:self.oneHandModeMenuView];
+        }
+        for (NSInteger index = 0; index < count; index++) {
+            [firstColumn addObject:languageViews[(NSUInteger)index]];
+        }
+    }
+
+    if (self.nextKeyboardMenuView) [firstColumn addObject:self.nextKeyboardMenuView];
+
+    // Remove the old constraints before rebuilding the view hierarchy geometry.
+    if (self.constraints.count > 0) {
+        [NSLayoutConstraint deactivateConstraints:self.constraints];
+    }
+    for (UIView *view in self.allViews) {
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+        if (view.constraints.count > 0) {
+            [NSLayoutConstraint deactivateConstraints:view.constraints];
+        }
+    }
+
+    // First column: leading edge is fixed; items are stacked at rowHeight.
+    UIView *previousFirstColumnView = nil;
+    for (NSUInteger index = 0; index < firstColumn.count; index++) {
+        UIView *view = firstColumn[index];
+        [self resetMenuItem:view];
+
+        NSMutableArray<NSLayoutConstraint *> *constraints =
+            [NSMutableArray arrayWithCapacity:4];
+        [constraints addObject:[view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor]];
+        if (previousFirstColumnView) {
+            [constraints addObject:
+                [view.topAnchor constraintEqualToAnchor:previousFirstColumnView.bottomAnchor]];
+        } else {
+            [constraints addObject:[view.topAnchor constraintEqualToAnchor:self.topAnchor]];
+        }
+        [constraints addObject:[view.widthAnchor constraintEqualToConstant:columnWidth]];
+        [constraints addObject:[view.heightAnchor constraintEqualToConstant:rowHeight]];
+        [NSLayoutConstraint activateConstraints:constraints];
+
+        if (index == 0) {
+            [self configureAsFirstColumn:view height:rowHeight];
+        } else {
+            [self configureAsFirstColumn:view];
+        }
+        if ([languageViews containsObject:view]) {
+            [self configureAsSelectedLanguageInFirstColumn:view];
+        }
+        previousFirstColumnView = view;
+    }
+
+    // Second column: fixed to the remaining width, aligned to the top and
+    // vertically stacked using the same row height.
+    UIView *previousSecondColumnView = nil;
+    UIView *firstSecondColumnView = secondColumn.firstObject;
+    for (UIView *view in secondColumn) {
+        [self resetMenuItem:view];
+
+        NSMutableArray<NSLayoutConstraint *> *constraints =
+            [NSMutableArray arrayWithCapacity:4];
+        if (previousSecondColumnView) {
+            [constraints addObject:
+                [view.leadingAnchor constraintEqualToAnchor:firstSecondColumnView.leadingAnchor]];
+            [constraints addObject:
+                [view.trailingAnchor constraintEqualToAnchor:firstSecondColumnView.trailingAnchor]];
+            [constraints addObject:
+                [view.topAnchor constraintEqualToAnchor:previousSecondColumnView.bottomAnchor]];
+        } else {
+            [constraints addObject:
+                [view.leadingAnchor constraintEqualToAnchor:self.leadingAnchor
+                                                    constant:columnWidth]];
+            [constraints addObject:
+                [view.trailingAnchor constraintEqualToAnchor:self.trailingAnchor]];
+            [constraints addObject:[view.topAnchor constraintEqualToAnchor:self.topAnchor]];
+        }
+        [constraints addObject:[view.heightAnchor constraintEqualToConstant:rowHeight]];
+        [NSLayoutConstraint activateConstraints:constraints];
+
+        [self configureAsSecondColumn:view height:rowHeight];
+        if ([languageViews containsObject:view]) {
+            [self configureAsSelectedLanguageInSecondColumn:view];
+        }
+        if (!previousSecondColumnView) {
+            [self configureFirstSecondColumn:view];
+        }
+        previousSecondColumnView = view;
+    }
+
+    if (previousSecondColumnView) {
+        [self configureLastSecondColumn:previousSecondColumnView];
+    }
+
+    [self hideUnusedViews];
+}
+
+@end
 
 @implementation GKBMenuKeyboardView (ReconstructedViewCollections)
 
