@@ -6,30 +6,32 @@ Fuente analizada: ARM64 del ejecutable original `Payload/Gboard.app/PlugIns/Gboa
 
 | Clase | Método | Estado / evidencia |
 |---|---|---|
-| `GKBSoftKeyboardFragmentView` | `initWithStyleDefination:fragmentDefination:styles:` | Reconstruido. Super init, almacena style definition, keyboard definition y styles; llama a `createKeys`. IMP `0x10027e3b8`. |
-| `GKBSoftKeyboardFragmentView` | `createKeys` | Reconstruido. Itera `linesArray` y `keysArray`; busca estilo mediante `styleName`; obtiene `viewClass` y llama a `createOneSoftKeyView`. IMP `0x10027ec34`. |
-| `GKBSoftKeyboardFragmentView` | `createOneSoftKeyView:style:className:` | Rama `stubType == 0` reconstruida: instancia vista de la clase, la oculta, asigna `keyPos` como restoration identifier/theme tag, desactiva autoresizing y agrega la subview. `stubType` se lee desde el estilo. IMP `0x10027eed8`. |
-| `GKBSoftKeyboardFragmentView` | `resolveSize:basedOn:` | Fórmula exacta: `value > 1.0 ? value : value * basis`. IMP `0x10027f024`. |
-| `GKBSoftKeyboardFragmentView` | `roundedRect:` | Redondea cada borde (`minX/minY/maxX/maxY`) por separado. IMP `0x10027f038`. |
-| `GKBSoftKeyView` | `keyCodeForPressAction` | Reconstruido: recorre `actionsArray`, toma acción `2`, obtiene primer elemento de `keyDatasArray`, verifica `hasKeyCode` y devuelve `keyCode`; valor por defecto 0. IMP `0x10027b760`. |
-| `GKBSoftKeyboardView` | `setSoftKeyDefs:toViewWithId:` | Reconstruido: actualiza una tecla individual o un holder mediante índices correspondientes y solicita layout. IMP `0x10027f198`. |
-| `GKBSoftKeyboardView` | `getTouchedViewForTouch:` | Reconstruido a nivel de flujo y bloque: hit-test directo; fallback por descendientes visibles; umbral inicial 10.0; reemplazo solo con distancia estrictamente menor (empates conservan primer candidato). IMP `0x10027f2d4`. |
-| `GKBSoftKeyboardView` | `nearbyKeysForTouch:` | Reconstruido: hit-test central; agrega la tecla directa; calcula offset `0.3 * hitView.bounds.height`; prueba X+, X−, Y+, Y− y devuelve un set. No enumera `allSoftKeys` ni filtra hidden en esta rutina. IMP `0x10027f614`. |
-| `GKBSoftKeyboardView` | `allSoftKeys` | Reconstruido: índice lazy de `GKBSoftKeyView` por `restorationIdentifier`. IMP `0x10027fb94`. |
-| `GKBSoftKeyboardView` | `allSoftKeyListHolders` | Reconstruido: índice lazy de vistas que cumplen el protocolo `GKBSoftkeyListHolder`, por `restorationIdentifier`. IMP `0x10027fd34`. |
-| `GKBSoftKeyboardView` | `distanceOfPoint:toRect:` | Reconstruido: gaps por eje cuando solo uno queda fuera; sentinel `2147483647.0` cuando X e Y quedan fuera; bordes inclusivos. IMP `0x10027fec0`. |
-| `GKBSoftKeyboardView` | `addPoint:withinRect:toSet:` | Reconstruido: comprueba `CGRectContainsPoint`; ejecuta hit-test cuando el punto queda fuera y agrega la vista solo si es `GKBSoftKeyView`. IMP `0x10027ffe4`. |
+| `GKBSoftKeyboardFragmentView` | `initWithStyleDefination:fragmentDefination:styles:` | Reconstruido: inicializa UIView, guarda las tres definiciones y llama a `createKeys`. IMP `0x10027e3b8`. |
+| `GKBSoftKeyboardFragmentView` | `createKeys` | Reconstruido: itera `linesArray` y `keysArray`, resuelve estilo por `styleName` y crea las vistas que correspondan. IMP `0x10027ec34`. |
+| `GKBSoftKeyboardFragmentView` | `createOneSoftKeyView:style:className:` | Reconstruida la rama `stubType == 0`: instancia la clase indicada, establece identificador/themeTag, desactiva autoresizing y añade la subvista. IMP `0x10027eed8`. |
+| `GKBSoftKeyboardFragmentView` | `resolveSize:basedOn:` | Fórmula confirmada: `value > 1.0 ? value : value * basis`. IMP `0x10027f024`. |
+| `GKBSoftKeyboardFragmentView` | `roundedRect:` | Redondea los cuatro bordes del rectángulo y reconstruye tamaño desde los bordes redondeados. IMP `0x10027f038`. |
+| `GKBSoftKeyView` | `keyCodeForPressAction` | Reconstruido: recorre acciones, busca la acción de press y devuelve el keyCode disponible; valor predeterminado 0. IMP `0x10027b760`. |
+| `GKBSoftKeyboardView` | `setSoftKeyDefs:toViewWithId:` | Reconstruido: actualiza definición de tecla individual o holder y solicita layout. IMP `0x10027f198`. |
+| `GKBSoftKeyboardView` | `getTouchedViewForTouch:` | Reconstruido: hit-test directo; fallback por descendientes visibles; threshold 10.0; solo reemplaza candidato con distancia estrictamente menor. IMP `0x10027f2d4`. |
+| `GKBSoftKeyboardView` | `nearbyKeysForTouch:` | Reconstruido: añade hit directo y prueba offsets X+, X−, Y+, Y− con `0.3 * hitView.bounds.height`. IMP `0x10027f614`. |
+| `GKBSoftKeyboardView` | `distanceOfPoint:toRect:` | Reconstruido: separación horizontal o vertical si solo un eje queda fuera; sentinel `2147483647.0` si ambos quedan fuera. Bordes inclusivos. IMP `0x10027fec0`. |
+| `GKBSoftKeyboardView` | `addPoint:withinRect:toSet:` | Reconstruido: evita hit-test cuando el punto cae dentro del rectángulo; si queda fuera, agrega solo hits de tipo `GKBSoftKeyView`. IMP `0x10027ffe4`. |
+| `GKBSoftKeyboardView` | `allSoftKeys` / `allSoftKeyListHolders` | Reconstruidos los índices lazy por `restorationIdentifier`. IMPs `0x10027fb94` y `0x10027fd34`. |
 | `GKBSoftKeyboardView` | `layoutSubviews` | Reconstruido: llama a super y notifica `softKeyboardViewLayoutDidChange:` al delegado. IMP `0x10027f828`. |
+| `GKBSoftKeyboardViewWithFixedLayout` | `layoutSubviews` | Reconstruido: aplica keyboardPadding, calcula el área disponible, resuelve left/top/width/height por fragmento, usa `CGRectIntegral` y solo cambia frames cuando difieren. IMP `0x100280308`. |
+| `GKBSoftKeyboardViewWithFixedLayout` | `setLayoutName:` / `setNeedsLayout` | Reconstruidos: guarda el nombre y limpia subviews; propaga `setNeedsLayout` a las subviews. IMPs `0x100280154` y `0x100280758`. |
+| `GKBSoftKeyboardViewWithFixedLayout` | `createKeyboard` / carga de estilos y fragmentos | Reconstruidos: arma índice de estilos, carga definiciones y crea las vistas de fragmento. IMPs `0x1002807d0`, `0x100280b58`, `0x100280cac`, `0x100280dac`. |
+| `GKBSoftKeyboardViewWithFixedLayout` | `resolveSize:` y metadata lookup | Reconstruidos: resolución absoluto/relativo y lookup/cache de archivos de definición. IMPs `0x100280d98`, `0x100280f50`, `0x100281020`, `0x1002810f0`. |
 
-| `GKBSoftKeyboardViewWithFixedLayout` | `layoutSubviews` | Reconstruido a partir del IMP `0x100280308`: aplica keyboardPadding, calcula área disponible, resuelve frame de cada fragmento con left/top/width/height, aplica `CGRectIntegral` y evita setFrame si no cambió. |\n\n## Métodos y comportamientos todavía no cerrados
+## Pendientes reales
 
-- `GKBSoftKeyboardFragmentView.layoutSubviews` (IMP `0x10027e4b0`): sigue parcialmente reconstruido. Se confirmó el recorrido y los getters geométricos/paddings, pero todavía falta cerrar todas las ramas relacionadas con `stubType`, paddings heredados y la geometría por tecla.
-- En `getTouchedViewForTouch:`, falta resolver el umbral y criterio exacto de desempate del bloque de búsqueda recursiva.
-- En `nearbyKeysForTouch:`, falta fijar el valor del literal de desplazamiento y completar la lectura de las ramas geométricas.
-- En `distanceOfPoint:toRect:`, falta cerrar la combinación exacta de los gaps cuando X e Y quedan fuera del rectángulo.
-- Mapeo de valores `keyCode` a Shift/Delete/Return: debe comprobarse en las definiciones reales de teclado. No se inventaron números.
-- Clases de definiciones, holders y estilos: falta ampliar la reconstrucción de sus propiedades y métodos, incluidos setters de padding y valores de posición.
+- `GKBSoftKeyboardFragmentView.layoutSubviews` (IMP `0x10027e4b0`): el recorrido por filas/teclas y las ramas principales están identificados, pero falta cerrar con certeza todas las ramas de `stubType`, el cálculo de paddings derivados de `hostViewPadding` y el frame final de cada tecla. No se publicó una fórmula inventada como reemplazo.
+- Mapeo de `keyCode`/acciones a roles visuales concretos (Shift, Delete, Return): todavía debe verificarse con definiciones reales del teclado; no se asignaron números supuestos.
+- Ampliar la descripción de los tipos de definición/estilo y holders protobuf, en especial los campos de padding y posición.
 
-## Precauciones
+## Estado de integración
 
-Los archivos `.reconstructed.mm` son reconstrucciones analíticas basadas en el binario, no código original recuperado ni reemplazos probados. Los archivos `.analysis.md` describen flujos verificados, no código compilable. Nada de esto se ha compilado, enlazado, firmado o instalado. Los hooks de `Injected.m` siguen siendo experimentales y deben validarse en todas las variantes de teclado.
+Los archivos `.reconstructed.mm` son reconstrucciones analíticas basadas en el binario, no código original recuperado. No se han compilado, enlazado, firmado ni probado en iPhone. El `Makefile` actual incluye únicamente `Injected.m`; por lo tanto, que el dylib se compile no validaría automáticamente estos archivos de reconstrucción. El workflow de Gboard permanece manual (`workflow_dispatch` únicamente).
+
+El proyecto usa `Keyboard.ipa` como base. `Grimoire-v1.1.12.ipa` es solo fuente de recursos. `Grafito-UIKit-26fc0a5.ipa` queda excluido de esta rama.
