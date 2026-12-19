@@ -19,11 +19,8 @@ RESOURCE_ROOT="$ROOT/Resources"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gboard-grimoire.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 if [[ ! -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" || ! -f "$RESOURCE_ROOT/icons-manifest.json" ]]; then
-  if [[ -z "$RESOURCE_ARCHIVE" ]]; then
-    RESOURCE_ARCHIVE="$ROOT/Resources/GrimoireResources.tar.gz"
-  fi
-  [[ -f "$RESOURCE_ARCHIVE" ]] || {
-    echo "Missing audited Grimoire resource archive: $RESOURCE_ARCHIVE" >&2
+  [[ -n "$RESOURCE_ARCHIVE" && -f "$RESOURCE_ARCHIVE" ]] || {
+    echo "Pass the Grimoire resource archive as argument 3." >&2
     exit 1
   }
   mkdir -p "$WORK/resource-unpack"
