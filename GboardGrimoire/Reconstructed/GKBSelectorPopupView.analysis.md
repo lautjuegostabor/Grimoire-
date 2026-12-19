@@ -14,6 +14,8 @@ Runtime metadata: 21 métodos de instancia. Archivo de referencia: `GKBSelectorP
 - `estimatedSize` (IMP `0x1002a1434`): devuelve el CGSize almacenado.
 - `offset` (IMP `0x1002a1448`): devuelve `(offsetX, 0)`.
 - `offsetX` (IMP `0x1002a1468`): calcula `-(firstKeyViewColomn * estimatedSize.width / itemsPerRow)`.
+- `layoutSubviews` (IMP `0x1002a0dfc`): distribuye las subviews en una grilla row-major con celda de ancho `estimatedSize.width / itemsPerRow` y alto `contentHeight`.
+- `deselectCurrentItem` (IMP `0x1002a1384`) y `reset` (IMP `0x1002a13c4`): quita highlight, limpia selección/contador y elimina subviews.
 - `position` (IMP `0x1002a14a4`): devuelve 0.
 - `nextViewIndex:` (IMP `0x1002a16a4`): convierte el índice a página/columna, aplica el mapeo de columna central y corrige los casos que cruzan el inicio/final de una fila/página.
 - `contentHeight` (IMP `0x1002a1714`): getter de `_contentHeight`.
