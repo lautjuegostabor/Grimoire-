@@ -3,6 +3,7 @@
 #import <CoreText/CoreText.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
+#import <objc/message.h>
 #import <string.h>
 
 // Visual-only injection into the existing Google Gboard keyboard extension.
@@ -203,7 +204,10 @@ static void MGStyleKeyboardTree(UIView *root) {
         // Preserve the custom popup path/shape layer; style its text only.
         MGStyleLabelsRecursively(root, NO);
     }
-    if ([className hasSuffix:@"SoftKeyView"]) MGStyleKey(root, NO);
+    if ([className hasSuffix:@"SoftKeyView"] &&
+        ![className isEqualToString:@"GKBMenuItemSoftKeyView"]) {
+        MGStyleKey(root, NO);
+    }
     for (UIView *child in root.subviews) MGStyleKeyboardTree(child);
 }
 
