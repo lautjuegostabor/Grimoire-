@@ -12,6 +12,9 @@
 - (CGRect)roundedRect:(CGRect)rect;
 - (void)layoutSublayersOfLayer:(CALayer *)layer;
 - (CGSize)sizeThatFits:(CGSize)size;
+- (BOOL)isHighlighted;
+- (void)setIsHighlighted:(BOOL)highlighted;
+- (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event;
 @property (nonatomic, weak) UIView *hostView;
 @property (nonatomic) CGFloat paddingLeft;
@@ -66,6 +69,43 @@
     // IMP 0x10027df3c: delegate sizing to the host view's first subview.
     UIView *contentView = self.hostView.subviews.firstObject;
     return [contentView sizeThatFits:size];
+}
+
+
+- (CGRect)roundedRect:(CGRect)rect {
+    // IMP 0x10027e1e0. The binary converts each coordinate to float, rounds
+    // with FRINTA (ties away from zero), then converts back to CGFloat.
+    CGFloat minX = round(CGRectGetMinX(rect));
+    CGFloat minY = round(CGRectGetMinY(rect));
+    CGFloat maxX = round(CGRectGetMaxX(rect));
+    CGFloat maxY = round(CGRectGetMaxY(rect));
+    return CGRectMake(minX, minY, maxX - minX, maxY - minY);
+}
+
+- (void)setIsHighlighted:(BOOL)highlighted {
+    // IMP 0x10027dc5c. If the state changes, propagate setHighlighted:
+    // to descendants that support it, then store _isHighlighted.
+    if (self.isHighlighted == highlighted) return;
+
+    [self gkb_recursivelyRunBlockForAllSubViews:^(UIView *view) {
+        SEL selector = NSSelectorFromString(@"setHighlighted:");
+        if (![view respondsToSelector:selector]) return;
+
+        NSMethodSignature *signature = [view methodSignatureForSelector:selector];
+        if (!signature) return;
+        NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
+        invocation.selector = selector;
+        invocation.target = view;
+        BOOL value = highlighted;
+        [invocation setArgument:&value atIndex:2];
+        [invocation invoke];
+    }];
+
+    Ivar highlightedIvar = class_getInstanceVariable(GKBSoftKeyView.class, "_isHighlighted");
+    if (highlightedIvar) {
+        uint8_t *bytes = (uint8_t *)(__bridge void *)self;
+        *(BOOL *)(bytes + ivar_getOffset(highlightedIvar)) = highlighted;
+    }
 }
 
 @end
