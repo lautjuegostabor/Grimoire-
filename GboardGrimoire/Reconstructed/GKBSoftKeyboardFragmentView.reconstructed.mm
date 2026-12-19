@@ -185,6 +185,9 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
                     MGSendCGFloatSetter(previousKeyView,
                                         @selector(setPaddingRight:),
                                         previousRightPadding + spacerWidth);
+                    // The binary advances the row cursor by the same spacer
+                    // width after extending the preceding key's frame.
+                    lineOriginX += spacerWidth;
                 }
 
                 previousStyle = style;
