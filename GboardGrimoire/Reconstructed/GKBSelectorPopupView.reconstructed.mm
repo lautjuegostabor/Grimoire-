@@ -6,6 +6,8 @@
 #import <objc/message.h>
 #import <math.h>
 
+extern NSString *_GKBLocalizedKeyboardString(NSString *input);
+
 @interface NSBundle (GKBSelectorKeyboardBundle)
 + (NSBundle *)gkb_keyboardBundle;
 @end
@@ -16,7 +18,8 @@
 - (UIView *)loadSelectorItemView;
 - (void)populateContent;
 - (void)didMoveToSuperview;
-- (id)selectItemByIndex:(NSUInteger)index;
+- (UIView *)selectItemByIndex:(NSUInteger)index;
+- (id)handleTouch:(id)touch;
 - (void)reset;
 - (void)deselectCurrentItem;
 - (void)layoutSubviews;
@@ -179,6 +182,119 @@ static void MGSelectorStoreIntegerIvar(GKBSelectorPopupView *view,
         [itemView setNeedsDisplay];
         index++;
     }
+}
+
+@end
+
+static double MGSelectorReadDoubleIvar(GKBSelectorPopupView *view,
+                                           const char *name) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return 0.0;
+    return *(double *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
+}
+
+static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
+                                       const char *name,
+                                       id value) {
+    MGSelectorStoreObjectIvar(view, name, value);
+}
+
+@implementation GKBSelectorPopupView (ReconstructedTouchAndSelection)
+
+- (id)handleTouch:(UITouch *)touch {
+    // IMP 0x1002a0ff0.
+    // Reject touches outside the anchor's expanded (2x width / 2x height)
+    // hit region. When accepted, transform the point into the popup window,
+    // clamp it to the popup frame minus one point, then map row/column using
+    // ARM64 FCVTZU (unsigned conversion rounded toward zero).
+    NSInteger itemCount = MGSelectorReadIntegerIvar(self, "_itemCount");
+    if (itemCount == 0) {
+        [self deselectCurrentItem];
+        return nil;
+    }
+
+    CGPoint windowPoint = [touch locationInView:nil];
+    CGRect anchorBounds = MGSelectorReadRectIvar(self, "_anchorBounds");
+    double dx = fabs((double)windowPoint.x - CGRectGetMinX(anchorBounds));
+    double dy = fabs((double)windowPoint.y - CGRectGetMinY(anchorBounds));
+
+    if (dx > CGRectGetWidth(anchorBounds) * 2.0 ||
+        dy > CGRectGetHeight(anchorBounds) * 2.0) {
+        [self deselectCurrentItem];
+        return nil;
+    }
+
+    UIView *superview = self.superview;
+    CGPoint popupOriginInWindow = [superview convertPoint:self.frame.origin toView:nil];
+
+    CGFloat localX = MIN(CGRectGetWidth(self.bounds) - 1.0,
+                         windowPoint.x - popupOriginInWindow.x);
+    CGFloat localY = MIN(CGRectGetHeight(self.bounds) - 1.0,
+                         windowPoint.y - popupOriginInWindow.y);
+    localX = MAX(localX, 0.0);
+    localY = MAX(localY, 0.0);
+
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    NSInteger numberOfRows = MGSelectorReadIntegerIvar(self, "_numberOfRows");
+    if (itemsPerRow <= 0 || numberOfRows <= 0) {
+        [self deselectCurrentItem];
+        return nil;
+    }
+
+    double itemWidth = CGRectGetWidth(self.bounds) / (double)itemsPerRow;
+    double itemHeight = CGRectGetHeight(self.bounds) / (double)numberOfRows;
+    if (itemWidth <= 0.0 || itemHeight <= 0.0) {
+        [self deselectCurrentItem];
+        return nil;
+    }
+
+    NSUInteger row = (NSUInteger)(localY / itemHeight);
+    NSUInteger column = (NSUInteger)(localX / itemWidth);
+    NSUInteger index = row * (NSUInteger)itemsPerRow + column;
+
+    UIView *selectedItem = [self selectItemByIndex:index];
+    return MGSelectorSendObject(selectedItem, NSSelectorFromString(@"keyData"));
+}
+
+- (UIView *)selectItemByIndex:(NSUInteger)index {
+    // IMP 0x1002a11e4. Fetch subviews[index] when in range, otherwise nil.
+    // If the selection changes, fire haptics, unhighlight the previous item,
+    // store/highlight the new item and announce its localized accessibility
+    // label. Re-selecting the same view has no side effects.
+    NSArray<UIView *> *items = self.subviews;
+    UIView *newSelection = index < items.count ? items[index] : nil;
+
+    UIView *oldSelection = MGSelectorReadObjectIvar(self, "_selectedItem");
+    if (oldSelection == newSelection) return oldSelection;
+
+    Class hapticClass = NSClassFromString(@"GKBHapticFeedbackManager");
+    id hapticManager = MGSelectorSendObject(hapticClass, @selector(sharedInstance));
+    SEL selectionChanged = NSSelectorFromString(@"selectionChanged");
+    if ([hapticManager respondsToSelector:selectionChanged]) {
+        ((void (*)(id, SEL))objc_msgSend)(hapticManager, selectionChanged);
+    }
+
+    if ([oldSelection respondsToSelector:@selector(setHighlighted:)]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(
+            oldSelection, @selector(setHighlighted:), NO
+        );
+    }
+
+    MGSelectorStoreObjectValue(self, "_selectedItem", newSelection);
+
+    if ([newSelection respondsToSelector:@selector(setHighlighted:)]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(
+            newSelection, @selector(setHighlighted:), YES
+        );
+    }
+
+    NSString *label = MGSelectorSendObject(newSelection, @selector(accessibilityLabel));
+    NSString *localizedLabel = label ? _GKBLocalizedKeyboardString(label) : nil;
+    if (localizedLabel) {
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,
+                                        localizedLabel);
+    }
+    return newSelection;
 }
 
 @end
