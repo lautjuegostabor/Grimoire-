@@ -152,6 +152,12 @@ static NSString *MGKeySemantic(UIView *keyView) {
     return @"key";
 }
 
+static BOOL MGKeyIsHighlighted(UIView *view) {
+    SEL selector = NSSelectorFromString(@"isHighlighted");
+    if (![view respondsToSelector:selector]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(view, selector);
+}
+
 static void MGStyleLabelsRecursively(UIView *view, BOOL muted) {
     if ([view isKindOfClass:UILabel.class]) {
         UILabel *label = (UILabel *)view;
@@ -384,7 +390,7 @@ static void MGStyleKeyboardTree(UIView *root) {
     }
     if ([className hasSuffix:@"SoftKeyView"] &&
         ![className isEqualToString:@"GKBMenuItemSoftKeyView"]) {
-        MGStyleKey(root, NO);
+        MGStyleKey(root, MGKeyIsHighlighted(root));
     }
     for (UIView *child in root.subviews) MGStyleKeyboardTree(child);
 }
@@ -493,12 +499,16 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
 @implementation NSObject (GboardGrimoireHooks)
 - (void)mg_setSoftKeyDef:(id)definition {
     [self mg_setSoftKeyDef:definition];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+    if ([self isKindOfClass:UIView.class]) {
+        MGStyleKey((UIView *)self, MGKeyIsHighlighted((UIView *)self));
+    }
 }
 - (void)mg_updateView {
     // Reapply the visual layer after Gboard refreshes labels, images and attributes.
     [self mg_updateView];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+    if ([self isKindOfClass:UIView.class]) {
+        MGStyleKey((UIView *)self, MGKeyIsHighlighted((UIView *)self));
+    }
 }
 - (void)mg_configureForLanguageCount:(NSInteger)languageCount
              shouldShowOneHandMode:(BOOL)showOneHandMode
@@ -539,7 +549,9 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
 }
 - (void)mg_layoutSublayersOfLayer:(CALayer *)layer {
     [self mg_layoutSublayersOfLayer:layer];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+    if ([self isKindOfClass:UIView.class]) {
+        MGStyleKey((UIView *)self, MGKeyIsHighlighted((UIView *)self));
+    }
 }
 - (void)mg_keyboardLayoutSubviews {
     // Base GKBSoftKeyboardView owns this alias. Subclasses with their own
