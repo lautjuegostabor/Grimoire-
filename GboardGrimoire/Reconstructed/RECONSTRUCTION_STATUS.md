@@ -27,7 +27,7 @@ Este repositorio contiene reconstrucciones analíticas de código compilado. **N
 - `GKBSelectorPopupView` (21 métodos): inicialización, `didMoveToSuperview`, carga de nib, layout de celdas, `offsetX`, `nextViewIndex:`, `handleTouch:`, `selectItemByIndex:`, `deselectCurrentItem`, `reset` y accessors reconstruidos. Faltan `populateContent` (mapeo completo keyData/labels/icons/estados) y `resolveLayout` (frame y posicionamiento relativo al ancla/ventana).
 - `GKBMenuKeyboardView` (31 métodos): arrays de vistas, reglas de filas/columnas, `hideUnusedViews`, `resetMenuItem:` y wrappers de configuración por columna/selección reconstruidos; falta la configuración principal por cantidad de idiomas/tamaño y validar las constraints reales.
 - `GKBMenuItemSoftKeyView` (32 métodos): 9 rutinas de lifecycle/estado/constraints reconstruidas (`awakeFromNib`, `reset` y siete configuradores); el resto de los accessors y configuración geométrica especial continúa en el binario original.
-- `GKBKeyboardViewLayoutHelper` (25 métodos): inventariado. Controla header/body/promo, keyboard holder, constraints y modo una mano/orientación. El original permanece intacto.
+- `GKBKeyboardViewLayoutHelper` (25 métodos): el original conserva todas sus rutinas de constraints/layout; se añadieron hooks posteriores a setters de header/body/promo/superview/keyboard holder y cambios de una mano/orientación para volver a estilizar las jerarquías montadas. Pendiente validación en iPhone.
 - `GKBPopupBubbleWrapper` y `GKBSlidePopupView`: se conserva su geometría y trayectoria original; el módulo visual solo cambia superficie/texto según clase.
 - `GKBSelectorItemView` y otras vistas auxiliares: identificadas como dependencias del popup; requieren análisis si se decide reconstruir el selector completo.
 
@@ -38,12 +38,13 @@ La auditoría adicional de componentes que siguen ejecutándose desde el binario
 - La fuente Volte Rounded está registrada desde los recursos empaquetados.
 - Los 44 PNG auditados de Grimoire son recursos UI genéricos en variantes blanco/negro. El inventario no verifica que sean la familia **Plumpy** ni aporta un mapping de esos iconos a acciones/teclas de Gboard. **No se puede afirmar que el requisito Plumpy ya esté implementado.**
 - La identificación visual de Shift/Delete/Return sigue siendo heurística por labels/accesibilidad; falta mapear acciones/keyCode con definiciones reales de layout. No se inventaron keyCodes.
-- El módulo de estilo aplica superficie carbón, keycaps, relieve/bordes/sombras, color Shift violeta, Delete coral y tipografía. No reemplaza el motor de layout ni los handlers táctiles originales.
+- El módulo de estilo aplica superficie carbón, keycaps, relieve/bordes/sombras, color Shift violeta, Delete coral y tipografía. La keycap se aplica a la primera subview del `hostView` del nib además del wrapper. No reemplaza el motor de layout ni los handlers táctiles originales.
 - Los recursos binarios se pasan al empaquetador como archivo externo; no se incorporó ningún recurso de Grafito.
 
 ## 4. Build, empaquetado y validación
 
 - Workflow: `.github/workflows/gboard-grimoire-build.yml` tiene **solo `workflow_dispatch`**. No ejecuta compilación en push.
+- La instalación de hooks es independiente por clase y valida la firma del selector antes de reemplazarlo.
 - Build actual: Theos compila únicamente `Injected.m`; no compila los archivos `.reconstructed.mm` ni produce por sí solo un IPA integrado.
 - El empaquetador prepara un IPA sin firma tras inyectar dylib/recursos. Hace falta firmar con perfiles/entitlements compatibles.
 - **Todavía no se compiló, firmó, instaló ni probó en iPhone.** La compilación de reconstrucciones seguirá requiriendo un target de validación separado y no se debe confundir con el build de la dylib.
