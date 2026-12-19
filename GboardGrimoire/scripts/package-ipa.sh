@@ -18,7 +18,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RESOURCE_ROOT="$ROOT/Resources"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gboard-grimoire.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
-if [[ ! -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" || ! -f "$RESOURCE_ROOT/icons-manifest.json" ]]; then
+if [[ ! -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" ]]; then
   [[ -n "$RESOURCE_ARCHIVE" && -f "$RESOURCE_ARCHIVE" ]] || {
     echo "Pass the Grimoire resource archive as argument 3." >&2
     exit 1
@@ -27,8 +27,8 @@ if [[ ! -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" || ! -f "$RESOURCE_ROOT/icons-
   tar -xzf "$RESOURCE_ARCHIVE" -C "$WORK/resource-unpack"
   RESOURCE_ROOT="$WORK/resource-unpack/Resources"
 fi
-[[ -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" && -f "$RESOURCE_ROOT/icons-manifest.json" ]] || {
-  echo "The resource package is incomplete." >&2; exit 1;
+[[ -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" ]] || {
+  echo "The resource package does not contain VolteRounded-Bold.ttf." >&2; exit 1;
 }
 
 unzip -q "$IPA" -d "$WORK"
@@ -62,12 +62,14 @@ if otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The input IPA already loads GboardGrimoire.dylib; refusing duplicate injection." >&2
   exit 1
 fi
-mkdir -p "$APPEX/Frameworks" "$APPEX/Resources/Icons8-Audit-Candidates"
+mkdir -p "$APPEX/Frameworks" "$APPEX/Resources"
 cp "$DYLIB" "$APPEX/Frameworks/GboardGrimoire.dylib"
 cp "$RESOURCE_ROOT/VolteRounded-Bold.ttf" "$APPEX/Resources/VolteRounded-Bold.ttf"
-cp "$RESOURCE_ROOT"/Icons8-Audit-Candidates/*.png "$APPEX/Resources/Icons8-Audit-Candidates/"
-cp "$RESOURCE_ROOT/icons-manifest.json" "$APPEX/Resources/icons-manifest.json"
-cp "$RESOURCE_ROOT/THIRD_PARTY_NOTICES.md" "$APPEX/Resources/THIRD_PARTY_NOTICES.md"
+# The Icons8 files are unverified audit candidates and are not used by the
+# runtime theme; do not ship them in the installed keyboard bundle.
+if [[ -f "$RESOURCE_ROOT/THIRD_PARTY_NOTICES.md" ]]; then
+  cp "$RESOURCE_ROOT/THIRD_PARTY_NOTICES.md" "$APPEX/Resources/THIRD_PARTY_NOTICES.md"
+fi
 
 install_name_tool -add_dylib "$LOAD" "$EXEC"
 if ! otool -L "$EXEC" | grep -Fq "$LOAD"; then
