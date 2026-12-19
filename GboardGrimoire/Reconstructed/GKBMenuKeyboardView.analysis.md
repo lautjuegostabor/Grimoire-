@@ -12,8 +12,11 @@ Clase del menú de idiomas/ajustes. Runtime metadata: 31 métodos de instancia y
 ## Métodos aún no reconstruidos
 
 - `configureForLanguageCount:shouldShowOneHandMode:width:height:` (IMP `0x1002722ac`): configuración principal de filas/columnas, tamaños y elementos activos.
-- `hideUnusedViews` (IMP `0x1002733e8`): oculta las vistas no usadas por la configuración actual.
 - `resetMenuItem:` (IMP `0x1002738c8`): restablece el estado y contenido de un elemento.
 - `configureAsFirstColumn:height:`, `configureAsFirstColumn:`, `configureAsSecondColumn:height:`, `configureAsSelectedLanguageInFirstColumn:`, `configureAsSelectedLanguageInSecondColumn:`, `configureFirstSecondColumn`, `configureLastSecondColumn` (IMPs `0x100273a84`–`0x10027450c`): reglas geométricas y de estado del menú. No se sustituyeron por una grilla genérica.
 
 Los outlets restantes tienen getters/setters de almacenamiento para settings, modo una mano, seis idiomas y el teclado siguiente. La capa visual puede cambiar color, tipografía y fondo, pero no reescribe los algoritmos de disposición ni de selección.
+
+## Método adicional reconstruido
+
+- `hideUnusedViews` (IMP `0x1002733e8`): itera `allViews` y establece `hidden = (softKeyDef == nil)`. La implementación de referencia está en `GKBMenuKeyboardView.reconstructed.mm`.
