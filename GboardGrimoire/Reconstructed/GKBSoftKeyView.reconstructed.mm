@@ -8,6 +8,13 @@
 @interface GKBSoftKeyView : UIView
 @property (nonatomic, strong) id softKeyDef;
 - (int)keyCodeForPressAction;
+- (CGRect)contentBounds;
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event;
+@property (nonatomic, weak) UIView *hostView;
+@property (nonatomic) CGFloat paddingLeft;
+@property (nonatomic) CGFloat paddingTop;
+@property (nonatomic) CGFloat paddingRight;
+@property (nonatomic) CGFloat paddingBottom;
 - (void)initializeIfNeeded;
 - (void)clearContents;
 - (void)reset;
@@ -15,6 +22,30 @@
 - (void)clearLabelAndIcons;
 - (void)initView;
 - (void)updateView;
+
+- (CGRect)contentBounds {
+    // IMP 0x10027de08:
+    // Use hostView.bounds and inset it by the four stored padding values.
+    CGRect bounds = self.hostView.bounds;
+    CGFloat left = self.paddingLeft;
+    CGFloat top = self.paddingTop;
+    CGFloat right = self.paddingRight;
+    CGFloat bottom = self.paddingBottom;
+    return CGRectMake(CGRectGetMinX(bounds) + left,
+                      CGRectGetMinY(bounds) + top,
+                      CGRectGetWidth(bounds) - left - right,
+                      CGRectGetHeight(bounds) - top - bottom);
+}
+
+- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
+    // IMP 0x10027deb8:
+    // Hidden keys and keys without a softKeyDef return nil. Otherwise the
+    // method returns self only when point lies inside self.bounds; it does
+    // not delegate to UIView's normal recursive hitTest implementation.
+    if (self.hidden || !self.softKeyDef) return nil;
+    return CGRectContainsPoint(self.bounds, point) ? self : nil;
+}
+
 @end
 
 @interface GKBLanguageID : NSObject
