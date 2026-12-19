@@ -12,7 +12,7 @@ DYLIB="$2"
 RESOURCE_ARCHIVE="${3:-}"
 OUT="${4:-$(pwd)/Gboard-Grimoire-ready-to-sign.ipa}"
 for file in "$IPA" "$DYLIB"; do [[ -f "$file" ]] || { echo "Missing input: $file" >&2; exit 1; }; done
-for tool in unzip ditto install_name_tool otool lipo codesign; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
+for tool in unzip ditto install_name_tool otool lipo python3; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RESOURCE_ROOT="$ROOT/Resources"
@@ -63,16 +63,12 @@ if otool -L "$EXEC" | grep -Fq "$LOAD"; then
   exit 1
 fi
 
-# Remove the original Mach-O signature before changing load commands. Deleting
-# only the bundle's _CodeSignature folders leaves a stale LC_CODE_SIGNATURE
-# command in the executable, which still points at the invalidated signature.
-if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
-  codesign --remove-signature "$EXEC"
-fi
-if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
-  echo "The original Mach-O code signature could not be removed." >&2
-  exit 1
-fi
+# Preserve the original executable's embedded signature blob. BariStore (and
+# other IPA re-signers) reads its entitlements from LC_CODE_SIGNATURE before
+# replacing that signature. install_name_tool drops this load command when it
+# adds LC_LOAD_DYLIB, even though the SuperBlob bytes remain in the file.
+ORIGINAL_EXEC="$WORK/Gboard-extension-original"
+cp "$EXEC" "$ORIGINAL_EXEC"
 
 mkdir -p "$APPEX/Frameworks" "$APPEX/Resources"
 cp "$DYLIB" "$APPEX/Frameworks/GboardGrimoire.dylib"
@@ -84,12 +80,74 @@ if [[ -f "$RESOURCE_ROOT/THIRD_PARTY_NOTICES.md" ]]; then
 fi
 
 install_name_tool -add_dylib "$LOAD" "$EXEC"
+python3 - "$ORIGINAL_EXEC" "$EXEC" <<'PY'
+from pathlib import Path
+import struct
+import sys
+
+original_path, modified_path = map(Path, sys.argv[1:3])
+original = original_path.read_bytes()
+modified = bytearray(modified_path.read_bytes())
+
+def commands(data):
+    if data[:4] == b"\\xcf\\xfa\\xed\\xfe":
+        endian = "<"
+    elif data[:4] == b"\\xfe\\xed\\xfa\\xcf":
+        endian = ">"
+    else:
+        raise ValueError("Expected a thin 64-bit arm64 Mach-O executable.")
+    ncmds, sizeofcmds = struct.unpack_from(endian + "II", data, 16)
+    cursor = 32
+    signature = None
+    sections = []
+    for _ in range(ncmds):
+        cmd, size = struct.unpack_from(endian + "II", data, cursor)
+        if size < 8 or cursor + size > 32 + sizeofcmds:
+            raise ValueError("Malformed Mach-O load command.")
+        if cmd == 0x1D:
+            if size < 16:
+                raise ValueError("Malformed LC_CODE_SIGNATURE.")
+            dataoff, datasize = struct.unpack_from(endian + "II", data, cursor + 8)
+            signature = (cursor, bytes(data[cursor:cursor + size]), dataoff, datasize)
+        if cmd == 0x19:
+            nsects = struct.unpack_from(endian + "I", data, cursor + 64)[0]
+            for index in range(nsects):
+                section = cursor + 72 + index * 80
+                section_offset = struct.unpack_from(endian + "I", data, section + 48)[0]
+                if section_offset:
+                    sections.append(section_offset)
+        cursor += size
+    return endian, ncmds, sizeofcmds, cursor, signature, sections
+
+oe, _, _, _, old_signature, old_sections = commands(original)
+me, ncmds, sizeofcmds, end, new_signature, new_sections = commands(modified)
+if old_signature is None:
+    raise SystemExit("Original Gboard executable has no embedded signature/entitlements to preserve.")
+if new_signature is not None:
+    raise SystemExit("The modified executable already has LC_CODE_SIGNATURE; refusing duplicate insertion.")
+_, command, dataoff, datasize = old_signature
+if not datasize or dataoff + datasize > len(modified):
+    raise SystemExit("Original embedded signature range is invalid.")
+if original[dataoff:dataoff + datasize] != modified[dataoff:dataoff + datasize]:
+    raise SystemExit("install_name_tool changed embedded signature bytes; cannot safely preserve entitlements.")
+new_end = end + len(command)
+first_section = min(new_sections or old_sections or [len(modified)])
+if new_end > first_section or any(modified[end:new_end]):
+    raise SystemExit("No safe empty Mach-O header padding remains for LC_CODE_SIGNATURE.")
+struct.pack_into(me + "II", modified, 16, ncmds + 1, sizeofcmds + len(command))
+modified[end:new_end] = command
+modified_path.write_bytes(modified)
+_, _, _, _, restored, _ = commands(modified)
+if restored is None or modified[restored[2]:restored[2] + restored[3]] != original[dataoff:dataoff + datasize]:
+    raise SystemExit("Restored LC_CODE_SIGNATURE did not validate.")
+print("Preserved original embedded entitlements for BariStore re-signing.")
+PY
 if ! otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The injected load command was not present after install_name_tool." >&2
   exit 1
 fi
-if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
-  echo "A stale Mach-O code-signature command remains after injection." >&2
+if ! otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
+  echo "The original LC_CODE_SIGNATURE was not preserved for IPA re-signing." >&2
   exit 1
 fi
 if [[ ! -f "$APPEX/Frameworks/GboardGrimoire.dylib" ]]; then
