@@ -5,13 +5,15 @@
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
+#import <math.h>
 
 @interface GKBSoftKeyboardFragmentView : UIView
 - (instancetype)initWithStyleDefination:(id)styleDefinition
                     fragmentDefination:(id)fragmentDefinition
                                  styles:(NSMutableDictionary *)styles;
 - (void)createKeys;
-- (id)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className;
+- (NSDictionary *)allSoftKeys;
+- (void)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className;
 - (double)resolveSize:(double)value basedOn:(double)basis;
 - (CGRect)roundedRect:(CGRect)rect;
 @end
@@ -24,6 +26,26 @@ static id MGSendObject(id object, SEL selector) {
 static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
     if (!object || ![object respondsToSelector:selector]) return fallback;
     return ((NSInteger (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static float MGSendFloat(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return 0.0f;
+    return ((float (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static BOOL MGSendBool(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static CGFloat MGSendCGFloat(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return 0.0;
+    return ((CGFloat (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static void MGSendCGFloatSetter(id object, SEL selector, CGFloat value) {
+    if (!object || ![object respondsToSelector:selector]) return;
+    ((void (*)(id, SEL, CGFloat))objc_msgSend)(object, selector, value);
 }
 
 static id MGGetObjectIvar(id object, const char *name) {
@@ -121,19 +143,132 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
     return CGRectMake(minX, minY, maxX - minX, maxY - minY);
 }
 
+
+- (void)layoutSubviews {
+    // IMP 0x10027e4b0. Reconstructed from the complete ARM64 instruction range.
+    [super layoutSubviews];
+    if (self.hidden) return;
+
+    CGRect bounds = self.bounds;
+    CGFloat keyboardWidth = CGRectGetWidth(bounds);
+    CGFloat keyboardHeight = CGRectGetHeight(bounds);
+
+    id fragmentDefinition = MGGetObjectIvar(self, "_keyboardDefinition");
+    NSDictionary *styles = MGGetObjectIvar(self, "_styles");
+    NSArray *lines = MGSendObject(fragmentDefinition, @selector(linesArray));
+    NSDictionary *allSoftKeys = MGSendObject(self, @selector(allSoftKeys));
+
+    CGFloat lineOriginY = 0.0;
+
+    for (id line in lines) {
+        NSArray *keys = MGSendObject(line, @selector(keysArray));
+        CGFloat lineOriginX = 0.0;
+        CGFloat lineHeight = 0.0;
+
+        id previousStyle = nil;
+        UIView *previousKeyView = nil;
+
+        for (id keyDefinition in keys) {
+            NSString *styleName = MGSendObject(keyDefinition, @selector(styleName));
+            id style = styleName ? styles[styleName] : nil;
+            NSInteger stubType = MGSendInteger(style, @selector(stubType), 0);
+
+            // stubType 1 is a trailing spacer: grow the preceding key's host
+            // frame and move its content by the same amount via paddingRight.
+            if (stubType != 0) {
+                CGFloat spacerWidth = [self resolveSize:
+                    (double)MGSendFloat(style, @selector(widthValue))
+                    basedOn:(double)keyboardWidth];
+
+                if (stubType == 1 && previousKeyView) {
+                    CGRect previousFrame = previousKeyView.frame;
+                    previousFrame.size.width += spacerWidth;
+                    previousKeyView.frame = previousFrame;
+
+                    CGFloat previousRightPadding =
+                        MGSendCGFloat(previousKeyView, @selector(paddingRight));
+                    MGSendCGFloatSetter(previousKeyView,
+                                        @selector(setPaddingRight:),
+                                        previousRightPadding + spacerWidth);
+                }
+
+                previousStyle = style;
+                continue;
+            }
+
+            id keyPosition = MGSendObject(keyDefinition, @selector(keyPos));
+            UIView *keyView = keyPosition ? allSoftKeys[keyPosition] : nil;
+
+            // The binary skips hidden key views before resolving their frame.
+            if (keyView.hidden) {
+                previousStyle = style;
+                previousKeyView = nil;
+                continue;
+            }
+
+            // A preceding stubType 2 contributes a leading spacer to this key.
+            CGFloat leadingStubWidth = 0.0;
+            if (MGSendInteger(previousStyle, @selector(stubType), 0) == 2) {
+                leadingStubWidth = [self resolveSize:
+                    (double)MGSendFloat(previousStyle, @selector(widthValue))
+                    basedOn:(double)keyboardWidth];
+            }
+
+            CGFloat keyWidth = [self resolveSize:
+                (double)MGSendFloat(style, @selector(widthValue))
+                basedOn:(double)keyboardWidth];
+            CGFloat keyHeight = [self resolveSize:
+                (double)MGSendFloat(style, @selector(heightValue))
+                basedOn:(double)keyboardHeight];
+
+            if (MGSendBool(style, @selector(affectLineHeight))) {
+                lineHeight = keyHeight;
+            }
+
+            CGFloat keyOriginY = lineOriginY;
+            if (keyOriginY + keyHeight > keyboardHeight) {
+                keyOriginY = keyboardHeight - keyHeight;
+            }
+
+            CGRect targetFrame = [self roundedRect:CGRectMake(
+                lineOriginX,
+                keyOriginY,
+                leadingStubWidth + keyWidth,
+                keyHeight
+            )];
+
+            // Resolve nested hostViewPadding using key dimensions as the basis.
+            id hostPadding = MGSendObject(style, @selector(hostViewPadding));
+            CGFloat paddingLeft = leadingStubWidth + [self resolveSize:
+                (double)MGSendFloat(hostPadding, @selector(leftValue))
+                basedOn:(double)keyWidth];
+            CGFloat paddingRight = [self resolveSize:
+                (double)MGSendFloat(hostPadding, @selector(rightValue))
+                basedOn:(double)keyWidth];
+            CGFloat paddingTop = [self resolveSize:
+                (double)MGSendFloat(hostPadding, @selector(topValue))
+                basedOn:(double)keyHeight];
+            CGFloat paddingBottom = [self resolveSize:
+                (double)MGSendFloat(hostPadding, @selector(bottomValue))
+                basedOn:(double)keyHeight];
+
+            MGSendCGFloatSetter(keyView, @selector(setPaddingLeft:), paddingLeft);
+            MGSendCGFloatSetter(keyView, @selector(setPaddingRight:), paddingRight);
+            MGSendCGFloatSetter(keyView, @selector(setPaddingTop:), paddingTop);
+            MGSendCGFloatSetter(keyView, @selector(setPaddingBottom:), paddingBottom);
+
+            if (!CGRectEqualToRect(keyView.frame, targetFrame)) {
+                keyView.frame = targetFrame;
+            }
+
+            lineOriginX += CGRectGetWidth(targetFrame);
+            previousKeyView = keyView;
+            previousStyle = style;
+        }
+
+        lineOriginY += lineHeight;
+    }
+}
+
 @end
 
-/*
- layoutSubviews (IMP 0x10027e4b0) remains deliberately unimplemented here.
- Confirmed from ARM64:
- - super layoutSubviews, hidden early-return, bounds and linesArray/keysArray enumeration.
- - styles are resolved by styleName; key views are indexed by keyPos in allSoftKeys.
- - separate stubType paths exist. One resolves widthValue and advances horizontal
-   layout; the stubType==0 path looks up the key view, checks isHidden, then
-   calculates frame/padding.
- - heightValue and affectLineHeight feed row-height handling; hostViewPadding and
-   the four padding setters are used.
- - roundedRect: and CGRectEqualToRect gate frame updates.
- The exact per-branch padding arguments and final key rectangles are not fully
- mapped yet, so no substitute implementation is added rather than guessing.
-*/
