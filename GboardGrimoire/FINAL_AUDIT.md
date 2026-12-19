@@ -22,7 +22,7 @@ La rama tiene un módulo de estilo visual extendido y una cobertura de análisis
 | `GKBSpaceSoftKeyView` | Texto/idiomas del espacio, caption y tamaño de caption. | Validar idiomas y dependencias de localización/font. |
 | `GKBBasicPopupView` | Tamaño, keyData, etiqueta, reset y accessors. | Referencia, no validada. |
 | `GKBSelectorPopupView` | Accessors y contrato básico. | Carga de nib, población, layout, selección, touch, paginación y offset todavía sin reconstrucción completa. |
-| `GKBMenuKeyboardView` | Arrays de outlets y reglas de filas/columnas. | Configuración geométrica principal, ocultación/restablecimiento y configuración de columnas/selección. |
+| `GKBMenuKeyboardView` | Arrays de outlets, reglas de filas/columnas y `hideUnusedViews`. | Configuración geométrica principal, `resetMenuItem:` y configuración de columnas/selección. |
 
 Documentación relacionada: `Reconstructed/RECONSTRUCTION_STATUS.md`, `GKBSoftKeyViewUpdate.analysis.md`, `GKBSoftKeyboardFragmentViewLayout.analysis.md`, `GKBSelectorPopupView.analysis.md` y `RUNTIME_RETAINED_COMPONENTS.analysis.md`.
 
@@ -53,7 +53,7 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 1. Completar `GKBSoftKeyView.updateView`.
 2. Completar `GKBSoftKeyboardFragmentView.layoutSubviews`.
 3. Completar y validar `GKBSoftKeyboardViewWithFixedLayout.layoutSubviews`.
-4. Terminar selector de variantes y configuración del menú de idiomas.
+4. Terminar selector de variantes y completar configuración geométrica/restablecimiento del menú de idiomas.
 5. Confirmar Shift/Delete/Return con mapping de acciones, no solo accesibilidad.
 6. Confirmar la familia/licencia de iconos y asignarlos a teclas, si el catálogo corresponde.
 7. Ejecutar el workflow manual, resolver errores reales de compilación, empaquetar y firmar.
