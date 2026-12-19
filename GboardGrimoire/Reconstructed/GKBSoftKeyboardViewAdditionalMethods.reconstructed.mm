@@ -11,6 +11,8 @@
 @interface GKBSoftKeyboardView : UIView
 - (NSMutableDictionary *)allSoftKeys;
 - (NSDictionary<GKBSoftKeyDef *, NSValue *> *)layoutData;
+- (id)delegate;
+- (void)setDelegate:(id)delegate;
 @property (nonatomic, weak) id delegate;
 @end
 
@@ -18,6 +20,26 @@
 @property (nonatomic, strong) GKBSoftKeyDef *softKeyDef;
 @property (nonatomic, weak) UIView *hostView;
 - (CGRect)contentBounds;
+@end
+
+@implementation GKBSoftKeyboardView (ReconstructedDelegateAccessors)
+
+- (id)delegate {
+    // IMP 0x1002800d0 — zeroing-weak load of _delegate.
+    Ivar ivar = class_getInstanceVariable([self class], "_delegate");
+    if (!ivar) return nil;
+    id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar));
+    return objc_loadWeakRetained(storage);
+}
+
+- (void)setDelegate:(id)delegate {
+    // IMP 0x1002800f0 — zeroing-weak store of _delegate.
+    Ivar ivar = class_getInstanceVariable([self class], "_delegate");
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar));
+    objc_storeWeak(storage, delegate);
+}
+
 @end
 
 @implementation GKBSoftKeyboardView (ReconstructedInitializationAndLayoutData)
