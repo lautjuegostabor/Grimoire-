@@ -77,13 +77,13 @@
     CGFloat displacement = CGRectGetHeight(hitBounds) * 0.3;
     CGRect hitRectInKeyboard = [hitView convertRect:hitBounds toView:self];
 
-    [self addPoint:CGPointMake(point.x, point.y + displacement)
-        withinRect:hitRectInKeyboard toSet:nearbyKeys];
-    [self addPoint:CGPointMake(point.x, point.y - displacement)
-        withinRect:hitRectInKeyboard toSet:nearbyKeys];
     [self addPoint:CGPointMake(point.x + displacement, point.y)
         withinRect:hitRectInKeyboard toSet:nearbyKeys];
     [self addPoint:CGPointMake(point.x - displacement, point.y)
+        withinRect:hitRectInKeyboard toSet:nearbyKeys];
+    [self addPoint:CGPointMake(point.x, point.y + displacement)
+        withinRect:hitRectInKeyboard toSet:nearbyKeys];
+    [self addPoint:CGPointMake(point.x, point.y - displacement)
         withinRect:hitRectInKeyboard toSet:nearbyKeys];
 
     return nearbyKeys;
