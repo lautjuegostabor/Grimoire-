@@ -46,7 +46,7 @@
     __block CGFloat bestDistance = 10.0;
 
     [self gkb_recursivelyRunBlockForVisibleSubViews:^(UIView *candidate) {
-        if (![candidate isKindOfClass:GKBSoftKeyView.class] || candidate.hidden) return;
+        if (![candidate isKindOfClass:GKBSoftKeyView.class]) return;
 
         CGRect candidateRect = [candidate convertRect:candidate.bounds toView:self];
         CGFloat distance = [self distanceOfPoint:point toRect:candidateRect];
@@ -62,7 +62,7 @@
 - (NSSet<GKBSoftKeyView *> *)nearbyKeysForTouch:(UITouch *)touch {
     // IMP 0x10027f614:
     // The direct hit is added if it is a key, then four points are tested
-    // around that hit view. The displacement is 30% of its bounds height.
+    // around that hit view in this order: X+, X-, Y+, Y-. The displacement is 30% of its bounds height.
     [self layoutIfNeeded];
 
     NSMutableSet<GKBSoftKeyView *> *nearbyKeys = [NSMutableSet set];
@@ -93,7 +93,7 @@
     // IMP 0x10027fec0.
     // If the point is aligned with the rectangle on one axis, return the gap
     // on the other axis. A point outside on both axes receives a large sentinel
-    // (2147483647.0), rather than a diagonal Euclidean distance.
+    // (2147483392.0, decoded from the ARM64 immediate), rather than a diagonal distance.
     CGFloat minX = CGRectGetMinX(rect);
     CGFloat maxX = CGRectGetMaxX(rect);
     CGFloat minY = CGRectGetMinY(rect);
