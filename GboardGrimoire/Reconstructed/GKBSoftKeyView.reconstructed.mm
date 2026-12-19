@@ -81,6 +81,60 @@ static void MGClearObjectIvar(id object, const char *name) {
 @implementation GKBSoftKeyView (ReconstructedGeometryAndHighlight)
 
 
+- (void)initView {
+    // IMP 0x10027c530. Create the default-attribute map, restore the key's
+    // visible state unless it is the force-touch sentinel, apply the zero-width
+    // sentinel constraint, and skip nib loading for the visible-empty sentinel.
+    NSMutableDictionary *defaultAttributes = [NSMutableDictionary dictionary];
+    Ivar attributesIvar = class_getInstanceVariable([self class], "_defaultAttributes");
+    if (attributesIvar) {
+        id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(attributesIvar));
+        objc_storeStrong(storage, defaultAttributes);
+    }
+
+    id definition = self.softKeyDef;
+    NSString *identifier = MGSendObject(definition, @selector(id_p));
+
+    if (![identifier isEqualToString:@"softkey_force_touch"]) {
+        self.hidden = NO;
+        [self.superview setNeedsLayout];
+    }
+
+    if ([identifier isEqualToString:@"softkey_zero_size"]) {
+        NSLayoutConstraint *zeroWidth =
+            [NSLayoutConstraint constraintWithItem:self
+                                         attribute:NSLayoutAttributeWidth
+                                         relatedBy:NSLayoutRelationEqual
+                                            toItem:nil
+                                         attribute:NSLayoutAttributeNotAnAttribute
+                                        multiplier:1.0
+                                          constant:0.0];
+        Ivar widthIvar = class_getInstanceVariable([self class], "_widthConstraint");
+        if (widthIvar) {
+            id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(widthIvar));
+            objc_storeStrong(storage, zeroWidth);
+        }
+        [self addConstraint:zeroWidth];
+    }
+
+    if ([identifier isEqualToString:@"softkey_visible_empty"]) return;
+
+    NSString *layoutName = MGSendObject(definition, @selector(layout));
+    UIView *contentView = [self loadViewFromNibNamed:layoutName];
+    if (!contentView) return;
+
+    contentView.translatesAutoresizingMaskIntoConstraints =
+        (contentView.constraints.count != 0);
+    contentView.autoresizingMask = UIViewAutoresizingNone;
+    contentView.userInteractionEnabled = NO;
+    [self.hostView addSubview:contentView];
+    contentView.frame = self.contentBounds;
+
+    [self initSubViewsIDs];
+    [self updateView];
+    [self setNeedsLayout];
+}
+
 - (void)initializeIfNeeded {
     // IMP 0x10027bd4c.
     if (MGReadBoolIvar(self, "_initialized", NO)) return;
