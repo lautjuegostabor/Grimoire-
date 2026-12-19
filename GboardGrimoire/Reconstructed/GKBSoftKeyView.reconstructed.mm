@@ -32,6 +32,8 @@
 - (void)initView;
 - (void)updateView;
 - (void)updateAccessibilityFromSoftKeyDefinition;
+- (void)updateLabelsAndIconsFromSoftKeyDefinition;
+- (void)applyViewAttributesFromSoftKeyDefinition;
 - (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
 @end
 
@@ -41,6 +43,8 @@
 @end
 
 extern NSString *_GKBLocalizedKeyboardString(NSString *input);
+extern NSString *_GKBLocalizedForInputLanguageForCommonString(NSString *input);
+extern NSString *_GKBLocalizedForInputLanguageForKeyboardString(NSString *input);
 
 static id MGSendObject(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector]) return nil;
@@ -601,3 +605,135 @@ static void MGClearObjectIvar(id object, const char *name) {
 }
 
 @end
+
+
+@implementation GKBSoftKeyView (ReconstructedContentRendering)
+
+- (void)updateLabelsAndIconsFromSoftKeyDefinition {
+    // Verified content-rendering portion of updateView (IMP 0x10027ca3c).
+    id definition = self.softKeyDef;
+    if (!definition) return;
+
+    NSString *keyIdentifier = MGSendObject(definition, @selector(id_p));
+    if (![keyIdentifier isEqualToString:@"softkey_force_touch"]) {
+        self.hidden = NO;
+    }
+
+    NSDictionary *viewsByID = [self idToViewDict];
+    NSArray *labels = MGSendObject(definition, @selector(labelsArray));
+    GKBLanguageID *language = [GKBLanguageID currentLanguage];
+
+    for (id labelDefinition in labels) {
+        id value = MGSendObject(labelDefinition, @selector(value));
+        if (![value isKindOfClass:NSString.class]) {
+            value = [value description] ?: @"";
+        }
+
+        NSString *labelKey = MGSendObject(labelDefinition, @selector(key));
+        BOOL shouldLocalize = MGSendBool(labelDefinition, @selector(shouldLocalizeLabel));
+        BOOL useCommonBundle = MGSendBool(labelDefinition, @selector(useCommonLocalizeBundle));
+
+        NSString *text = (NSString *)value;
+        if (shouldLocalize) {
+            text = useCommonBundle
+                ? _GKBLocalizedForInputLanguageForCommonString(text)
+                : _GKBLocalizedForInputLanguageForKeyboardString(text);
+        }
+
+        // Gboard's language-model download prompt interpolates the current
+        // language's display name into the localized prompt.
+        if ([labelKey isEqualToString:@"softkey_lm_download_prompt"]) {
+            NSString *languageName = [language displayName] ?: @"";
+            text = [NSString stringWithFormat:text ?: @"", languageName];
+        }
+
+        UIView *labelView = labelKey ? viewsByID[labelKey] : nil;
+        if (!labelView) continue;
+
+        if ([labelView isKindOfClass:UILabel.class]) {
+            UILabel *label = (UILabel *)labelView;
+            NSAttributedString *existing = label.attributedText;
+            if (existing.length > 0) {
+                NSMutableAttributedString *updated =
+                    [[NSMutableAttributedString alloc] initWithAttributedString:existing];
+                [updated replaceCharactersInRange:NSMakeRange(0, updated.length)
+                                       withString:text ?: @""];
+                label.attributedText = updated;
+            } else {
+                label.text = text;
+            }
+        } else if ([labelView isKindOfClass:UIButton.class]) {
+            UIButton *button = (UIButton *)labelView;
+            [button setTitle:text forState:UIControlStateNormal];
+            [button setTitle:text forState:UIControlStateSelected];
+        } else {
+            SEL setText = NSSelectorFromString(@"setText:");
+            if ([labelView respondsToSelector:setText]) {
+                ((void (*)(id, SEL, id))objc_msgSend)(labelView, setText, text ?: @"");
+            }
+        }
+    }
+
+    NSArray *icons = MGSendObject(definition, @selector(iconsArray));
+    for (id iconDefinition in icons) {
+        NSString *iconKey = MGSendObject(iconDefinition, @selector(key));
+        NSString *imageName = MGSendObject(iconDefinition, @selector(value));
+        UIView *iconView = iconKey ? viewsByID[iconKey] : nil;
+        if (!iconView || imageName.length == 0) continue;
+
+        // On devices without a chin, Gboard substitutes ic_settings for the
+        // special globe slot. Devices with a chin keep the configured artwork.
+        if ([iconKey isEqualToString:@"softkey_globe"] &&
+            !MGSendBool(NSClassFromString(@"GKBDeviceUtilities"),
+                        @selector(isDeviceWithChin))) {
+            imageName = @"ic_settings";
+        }
+
+        UIImage *image = [self imageNamed:imageName];
+        if ([iconView isKindOfClass:UIImageView.class]) {
+            ((UIImageView *)iconView).image = image;
+        } else if ([iconView isKindOfClass:UIButton.class]) {
+            UIButton *button = (UIButton *)iconView;
+            [button setImage:image forState:UIControlStateNormal];
+            [button setImage:image forState:UIControlStateSelected];
+        } else {
+            SEL setImage = NSSelectorFromString(@"setImage:");
+            if ([iconView respondsToSelector:setImage]) {
+                ((void (*)(id, SEL, id))objc_msgSend)(iconView, setImage, image);
+            }
+        }
+    }
+
+    [self updateAccessibilityFromSoftKeyDefinition];
+}
+
+- (void)applyViewAttributesFromSoftKeyDefinition {
+    // Verified forward-application portion of updateView. The original also
+    // reconciles old attribute dictionaries/defaults and removes stale keys;
+    // that rollback/cache path is intentionally not approximated here.
+    id definition = self.softKeyDef;
+    NSArray *viewAttributes = MGSendObject(definition, @selector(viewAttributesArray));
+    if (viewAttributes.count == 0) return;
+
+    id themeControllerClass = NSClassFromString(@"GKBThemeController");
+    id themeController = MGSendObject(themeControllerClass, @selector(sharedInstance));
+    SEL applySelector = NSSelectorFromString(@"applyAttributeDef:forView:");
+
+    for (id viewAttributeDefinition in viewAttributes) {
+        if (!MGSendBool(viewAttributeDefinition, @selector(hasViewId))) continue;
+        id viewID = MGSendObject(viewAttributeDefinition, @selector(viewId));
+        if (!viewID) continue;
+
+        UIView *targetView = [self gkb_findViewById:[viewID description]];
+        if (!targetView) continue;
+
+        if ([themeController respondsToSelector:applySelector]) {
+            ((void (*)(id, SEL, id, id))objc_msgSend)(
+                themeController, applySelector, viewAttributeDefinition, targetView
+            );
+        }
+    }
+}
+
+@end
+
