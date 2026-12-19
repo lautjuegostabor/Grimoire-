@@ -7,7 +7,17 @@ import sys
 import tempfile
 
 root, output = map(pathlib.Path, sys.argv[1:])
-cache = next(root.rglob("dyld_shared_cache_arm64e"))
+def select_cache(root):
+    candidates = sorted(p for p in root.rglob("dyld_shared_cache_arm64e*")
+                        if p.is_file() and "." not in p.name)
+    for p in candidates:
+        with p.open("rb") as stream:
+            if stream.read(16).startswith(b"dyld_v1"):
+                return p
+    raise FileNotFoundError("No primary arm64e dyld cache in " + str(root))
+
+
+cache = select_cache(root)
 listing = subprocess.check_output(["ipsw", "dyld", "info", "--dylibs", str(cache)], text=True)
 (output / "images.txt").write_text(listing)
 images = sorted(set(re.findall(r"/(?:System|usr)/[^\s,\x1b]+", listing)))
