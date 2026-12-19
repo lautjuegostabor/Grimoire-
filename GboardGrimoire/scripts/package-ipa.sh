@@ -52,6 +52,12 @@ lipo -verify_arch arm64 "$DYLIB" >/dev/null 2>&1 || {
 }
 
 LOAD="@executable_path/Frameworks/GboardGrimoire.dylib"
+# The dependency recorded in Gboard and the dylib's own install name must match.
+if ! otool -D "$DYLIB" | grep -Fqx "$LOAD"; then
+  echo "The dylib install name does not match $LOAD." >&2
+  otool -D "$DYLIB" >&2 || true
+  exit 1
+fi
 if otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The input IPA already loads GboardGrimoire.dylib; refusing duplicate injection." >&2
   exit 1
