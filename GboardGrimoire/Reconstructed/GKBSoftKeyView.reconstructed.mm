@@ -31,6 +31,7 @@
 - (void)initSubViewsIDs;
 - (void)initView;
 - (void)updateView;
+- (void)updateAccessibilityFromSoftKeyDefinition;
 - (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
 @end
 
@@ -485,6 +486,30 @@ static void MGClearObjectIvar(id object, const char *name) {
             [pending addObjectsFromArray:view.subviews];
         }
     }
+}
+
+@end
+
+@implementation GKBSoftKeyView (ReconstructedAccessibilityTraits)
+
+- (void)updateAccessibilityFromSoftKeyDefinition {
+    // Verified slice of updateView IMP 0x10027ca3c. The binary sets:
+    // contentTrait == 1 -> Button; otherwise KeyboardKey | PlaysSound.
+    // Empty actionsArray adds NotEnabled. Every configured soft key becomes
+    // an accessibility element.
+    id definition = self.softKeyDef;
+    NSInteger contentTrait = MGSendInteger(definition, @selector(contentTrait), 0);
+    UIAccessibilityTraits traits = (contentTrait == 1)
+        ? UIAccessibilityTraitButton
+        : (UIAccessibilityTraitKeyboardKey | UIAccessibilityTraitPlaysSound);
+
+    NSArray *actions = MGSendObject(definition, @selector(actionsArray));
+    if (actions.count == 0) {
+        traits |= UIAccessibilityTraitNotEnabled;
+    }
+
+    self.accessibilityTraits = traits;
+    self.isAccessibilityElement = YES;
 }
 
 @end
