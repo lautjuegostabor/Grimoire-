@@ -194,6 +194,14 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
             id keyPosition = MGSendObject(keyDefinition, @selector(keyPos));
             UIView *keyView = keyPosition ? allSoftKeys[keyPosition] : nil;
 
+            // A definition without a corresponding key view has no frame or
+            // padding target. Preserve the row's previous style for spacer
+            // semantics, but do not run geometry setters against nil.
+            if (!keyView) {
+                previousStyle = style;
+                continue;
+            }
+
             // The binary skips hidden key views before resolving their frame.
             if (keyView.hidden) {
                 // ARM64 skips the hidden view but keeps the previous visible
