@@ -18,11 +18,15 @@ Este repositorio contiene reconstrucciones analíticas de código compilado. **N
 | `GKBKeyboardViewContainerView` | tracking multi-touch, callbacks actions 0–4, teclado hijo, activación/desactivación y weak accessors | Reconstrucción de referencia. En el IPA final continúa la implementación original. |
 | `GKBBasicPopupView` | inicialización, tamaño estimado, key data, reset, aceptación de touch y accessors | Reconstrucción de referencia del contrato básico. |
 
+`GKBMenuKeyboardView` también tiene reconstruidos `resetMenuItem:` y los siete wrappers de configuración que recorren subviews y delegan en `GKBMenuItemSoftKeyView`.
+
+`GKBMenuItemSoftKeyView.reset` (IMP `0x10027151c`) está reconstruido en `GKBMenuItemSoftKeyView.reconstructed.mm`: restablece la visibilidad de divisores, desactiva la constraint de altura del fondo, restaura la constraint del checkmark y los cuatro offsets guardados.
+
 ## 2. Clases ya identificadas pero no reconstruidas completamente
 
 - `GKBSelectorPopupView` (21 métodos): accessors y contrato básico publicados. Falta el selector completo: carga de nib, populateContent, layout, selección, manejo de toque, paginación y cálculo de offset.
-- `GKBMenuKeyboardView` (31 métodos): arrays de vistas, reglas de filas/columnas y `hideUnusedViews` reconstruidos; faltan configuración principal por cantidad de idiomas/tamaño, `resetMenuItem` y configuración geométrica de columnas/selección.
-- `GKBMenuItemSoftKeyView` (32 métodos): auditoría de todos los métodos. El original conserva su geometría; el tema se limita a background, divisores y checkmark. No se reescriben sus constraints.
+- `GKBMenuKeyboardView` (31 métodos): arrays de vistas, reglas de filas/columnas, `hideUnusedViews`, `resetMenuItem:` y wrappers de configuración por columna/selección reconstruidos; falta la configuración principal por cantidad de idiomas/tamaño y validar las constraints reales.
+- `GKBMenuItemSoftKeyView` (32 métodos): `reset` reconstruido; además se identificaron los métodos de configuración por columna, selección y constraints. El resto de la geometría original sigue sin reemplazarse; el tema se limita a background, divisores y checkmark.
 - `GKBKeyboardViewLayoutHelper` (25 métodos): inventariado. Controla header/body/promo, keyboard holder, constraints y modo una mano/orientación. El original permanece intacto.
 - `GKBPopupBubbleWrapper` y `GKBSlidePopupView`: se conserva su geometría y trayectoria original; el módulo visual solo cambia superficie/texto según clase.
 - `GKBSelectorItemView` y otras vistas auxiliares: identificadas como dependencias del popup; requieren análisis si se decide reconstruir el selector completo.
