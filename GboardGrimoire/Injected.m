@@ -308,6 +308,25 @@ static void MGStyleSelectorItem(UIView *view) {
     MGStyleLabelsRecursively(view, NO);
 }
 
+static void MGStyleCandidateAnnotation(UIView *view) {
+    if (!view) return;
+
+    // The candidate is an image-backed label, not a UILabel itself. Its
+    // primary text is exposed as innerLabel and the secondary gloss as
+    // annotation; keep the host's background-image layer and style both.
+    MGStyleLabelsRecursively(view, NO);
+
+    UILabel *annotation = (UILabel *)MGMenuSubview(
+        view, NSSelectorFromString(@"annotation"));
+    if ([annotation isKindOfClass:UILabel.class]) {
+        CGFloat size = annotation.font.pointSize > 0 ? annotation.font.pointSize : 12.0;
+        UIFont *font = [UIFont fontWithName:@"VolteRounded-Bold" size:size];
+        if (font) annotation.font = font;
+        annotation.textColor = MGMutedTextColor();
+        annotation.shadowColor = UIColor.clearColor;
+    }
+}
+
 static void MGStyleKeyboardTree(UIView *root) {
     if (!root) return;
     NSString *className = NSStringFromClass(root.class);
@@ -322,9 +341,7 @@ static void MGStyleKeyboardTree(UIView *root) {
         MGStyleLabelsRecursively(root, NO);
     }
     if ([className isEqualToString:@"GKBCandidateViewWithAnnotation"]) {
-        // This class inherits a custom image-backed label; preserve its
-        // background layer and recolor only its text descendants.
-        MGStyleLabelsRecursively(root, NO);
+        MGStyleCandidateAnnotation(root);
     }
     if ([className isEqualToString:@"GKBCandidatesCollectionView"]) {
         // Cells can be rebuilt independently of the keyboard root; recolor
@@ -512,7 +529,7 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
 }
 - (void)mg_candidateAnnotationSetText:(id)text {
     [self mg_candidateAnnotationSetText:text];
-    if ([self isKindOfClass:UIView.class]) MGStyleLabelsRecursively((UIView *)self, NO);
+    if ([self isKindOfClass:UIView.class]) MGStyleCandidateAnnotation((UIView *)self);
 }
 - (void)mg_setIsHighlighted:(BOOL)highlighted {
     [self mg_setIsHighlighted:highlighted];
