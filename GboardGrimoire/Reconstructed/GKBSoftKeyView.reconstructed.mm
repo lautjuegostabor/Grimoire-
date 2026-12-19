@@ -628,10 +628,9 @@ static void MGClearObjectIvar(id object, const char *name) {
 @implementation GKBSoftKeyView (ReconstructedContentRendering)
 
 - (void)updateView {
-    // IMP 0x10027ca3c. The original clears _observerAdded before refreshing
-    // label/icon content, accessibility traits and per-view theme attributes.
-    // _contentsCleared is read by the content path and must retain its state.
-    MGWriteBoolIvar(self, "_observerAdded", NO);
+    // IMP 0x10027ca3c. The ARM64 method clears _contentsCleared before
+    // refreshing labels/icons, accessibility traits and per-view attributes.
+    MGWriteBoolIvar(self, "_contentsCleared", NO);
     [self updateLabelsAndIconsFromSoftKeyDefinition];
     [self applyViewAttributesFromSoftKeyDefinition];
 }
