@@ -1,11 +1,6 @@
 name: Build Gboard Grimoire
 
 on:
-  push:
-    branches: [Grimoire-Teclado]
-    paths:
-      - "GboardGrimoire/**"
-      - ".github/workflows/gboard-grimoire-build.yml"
   workflow_dispatch:
 
 permissions:
