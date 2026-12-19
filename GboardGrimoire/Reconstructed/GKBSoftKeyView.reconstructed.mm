@@ -19,6 +19,8 @@
 - (BOOL)isHighlighted;
 - (void)setIsHighlighted:(BOOL)highlighted;
 - (void)initializeIfNeeded;
+- (void)clearView;
+- (void)resetVisibility;
 - (void)clearContents;
 - (void)reset;
 - (void)resetView;
@@ -57,7 +59,56 @@ static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
     return *(const BOOL *)(bytes + ivar_getOffset(ivar));
 }
 
+static void MGWriteBoolIvar(id object, const char *name, BOOL value) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    if (!ivar) return;
+    uint8_t *bytes = (uint8_t *)(__bridge void *)object;
+    *(BOOL *)(bytes + ivar_getOffset(ivar)) = value;
+}
+
+static void MGClearObjectIvar(id object, const char *name) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    if (ivar) object_setIvar(object, ivar, nil);
+}
+
 @implementation GKBSoftKeyView (ReconstructedGeometryAndHighlight)
+
+
+- (void)initializeIfNeeded {
+    // IMP 0x10027bd4c.
+    if (MGReadBoolIvar(self, "_initialized", NO)) return;
+
+    MGWriteBoolIvar(self, "_initialized", YES);
+    MGWriteBoolIvar(self, "_initialHidden", self.hidden);
+    MGWriteBoolIvar(self, "_contentsCleared", NO);
+
+    NSString *identifier = self.restorationIdentifier;
+    if (identifier.length > 0) {
+        self.accessibilityIdentifier = identifier;
+    }
+}
+
+- (void)reset {
+    // IMP 0x10027be14.
+    [self resetView];
+    [self resetVisibility];
+    MGClearObjectIvar(self, "_softKeyDef");
+}
+
+- (void)clearView {
+    // IMP 0x10027be5c.
+    if (MGReadBoolIvar(self, "_contentsCleared", NO)) {
+        [self reset];
+    }
+}
+
+- (void)clearContents {
+    // IMP 0x10027be7c.
+    MGWriteBoolIvar(self, "_contentsCleared", YES);
+    [self clearLabelAndIcons];
+    [self resetVisibility];
+}
+
 
 - (CGRect)contentBounds {
     // IMP 0x10027de08. Inset hostView.bounds with the stored padding ivars.
