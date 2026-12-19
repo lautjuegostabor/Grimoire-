@@ -399,9 +399,8 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
 @implementation GKBSelectorPopupView (ReconstructedContentPopulation)
 
 - (void)populateContent {
-    // IMP 0x1002a08a4. The original exits unless the initial touch point
-    // has been stored by initializeWithActionDef:softKeyView:touchPoint:.
-    if (!MGSelectorReadObjectIvar(self, "_initialTouchPoint")) return;
+    // IMP 0x1002a08a4. The original exits when _itemCount is zero.
+    if (MGSelectorReadIntegerIvar(self, "_itemCount") == 0) return;
 
     // The binary creates rows * itemsPerRow nib views,
     // then maps each visual subview through nextViewIndex: before binding
@@ -416,9 +415,6 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
         UIView *itemView = [self loadSelectorItemView];
         if (itemView) [self addSubview:itemView];
     }
-
-    // The ARM64 method clears the tracked selection after creating its cells.
-    MGSelectorStoreObjectIvar(self, "_selectedItem", nil);
 
     NSArray<UIView *> *itemViews = self.subviews;
     id actionDefinition = MGSelectorReadObjectIvar(self, "_actionDef");
