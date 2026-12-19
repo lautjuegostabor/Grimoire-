@@ -105,6 +105,9 @@ static NSString *MGKeySemantic(UIView *keyView) {
         if ([keyIdentifier hasPrefix:@"softkey_return_"]) {
             return @"return";
         }
+        if ([keyIdentifier isEqualToString:@"softkey_globe"]) {
+            return @"globe";
+        }
     }
 
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
@@ -211,7 +214,8 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
         fill = MGShiftColor(); border = MGColor(0xA59DF9); radius = 15.0;
     } else if ([semantic isEqualToString:@"delete"]) {
         fill = MGDeleteColor(); border = MGColor(0xFA9299); radius = 15.0;
-    } else if ([semantic isEqualToString:@"space"]) {
+    } else if ([semantic isEqualToString:@"space"] ||
+               [semantic isEqualToString:@"globe"]) {
         fill = MGColor(0x343744); radius = 14.0;
     } else if ([semantic isEqualToString:@"return"]) {
         fill = MGColor(0x343744); radius = 13.0;
@@ -313,9 +317,13 @@ static void MGStyleKeyboardTree(UIView *root) {
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
-        [className isEqualToString:@"GKBAdaptableCandidateView"] ||
-        [className isEqualToString:@"GKBCandidateViewWithAnnotation"]) {
+        [className isEqualToString:@"GKBAdaptableCandidateView"]) {
         root.backgroundColor = MGCanvasColor();
+        MGStyleLabelsRecursively(root, NO);
+    }
+    if ([className isEqualToString:@"GKBCandidateViewWithAnnotation"]) {
+        // This class inherits a custom image-backed label; preserve its
+        // background layer and recolor only its text descendants.
         MGStyleLabelsRecursively(root, NO);
     }
     if ([className isEqualToString:@"GKBCandidatesCollectionView"]) {
