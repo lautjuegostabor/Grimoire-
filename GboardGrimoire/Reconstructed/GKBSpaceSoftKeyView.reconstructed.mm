@@ -11,8 +11,14 @@
 - (void)setSoftKeyDef:(id)definition;
 @end
 
+@interface GKBLanguageDownloader : NSObject
++ (instancetype)sharedInstance;
+- (NSArray *)enabledLanguages;
+@end
+
 @interface GKBSpaceSoftKeyView : GKBSoftKeyView
 @property (nonatomic, strong) UILabel *captionLabel;
+- (void)updateLabel:(NSArray *)languages;
 - (void)updateLabelText;
 - (void)updateCaptionLabel:(NSString *)text;
 - (void)updateLabel:(NSArray *)languages;
@@ -29,6 +35,39 @@ static void MGSpaceStoreObjectIvar(id object, const char *name, id value) {
     id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
     objc_storeStrong(storage, value);
 }
+
+@implementation GKBSpaceSoftKeyView (ReconstructedLanguageLabel)
+
+- (void)updateLabel:(NSArray *)languages {
+    // IMP 0x100281324.
+    // Gboard hides the language caption when fewer than two input languages
+    // are enabled. For a single supplied language it uses the localized
+    // SPACE_KEY_TITLE. For multiple entries it takes each entry's language,
+    // converts HINGLISH to HI, de-duplicates while preserving order, and joins
+    // the values with a single space.
+    NSArray *enabledLanguages = [[GKBLanguageDownloader sharedInstance] enabledLanguages];
+    NSString *labelText = @"";
+
+    if (enabledLanguages.count >= 2) {
+        if (languages.count <= 1) {
+            labelText = _GKBLocalizedForInputLanguageForKeyboardString(@"SPACE_KEY_TITLE");
+        } else {
+            NSMutableOrderedSet<NSString *> *orderedLanguages = [NSMutableOrderedSet orderedSet];
+            for (id languageEntry in languages) {
+                NSString *language = MGSpaceSendObject(languageEntry, @selector(language));
+                if (![language isKindOfClass:NSString.class] || language.length == 0) continue;
+                if ([language isEqualToString:@"HINGLISH"]) language = @"HI";
+                [orderedLanguages addObject:language];
+            }
+            labelText = [[orderedLanguages array] componentsJoinedByString:@" "];
+        }
+    }
+
+    MGSpaceStoreObjectIvar(self, "_labelText", labelText ?: @"");
+    [self updateLabelText];
+}
+
+@end
 
 @implementation GKBSpaceSoftKeyView (ReconstructedSpacebarBehavior)
 
