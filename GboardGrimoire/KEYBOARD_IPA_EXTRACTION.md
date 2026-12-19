@@ -48,4 +48,3 @@ El código original de Google no se recupera automáticamente al extraer un IPA.
 
 - `Keyboard.ipa` es la única base funcional del teclado.
 - Los recursos añadidos al rediseño, como Volte Rounded e iconos, se toman de Grimoire.
-- No se importa ni se utiliza contenido de Grafito en esta implementación.
