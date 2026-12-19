@@ -68,7 +68,9 @@ static void MGWriteBoolIvar(id object, const char *name, BOOL value) {
 
 static void MGClearObjectIvar(id object, const char *name) {
     Ivar ivar = class_getInstanceVariable([object class], name);
-    if (ivar) object_setIvar(object, ivar, nil);
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
+    objc_storeStrong(storage, nil);
 }
 
 @implementation GKBSoftKeyView (ReconstructedGeometryAndHighlight)
