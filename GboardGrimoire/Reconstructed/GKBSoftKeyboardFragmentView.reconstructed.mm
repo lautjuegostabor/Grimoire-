@@ -201,8 +201,9 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
 
             // The binary skips hidden key views before resolving their frame.
             if (keyView.hidden) {
+                // ARM64 skips the hidden view but keeps the previous visible
+                // key-view reference for a following stubType-1 spacer.
                 previousStyle = style;
-                previousKeyView = nil;
                 continue;
             }
 
@@ -261,7 +262,7 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
                 keyView.frame = targetFrame;
             }
 
-            lineOriginX += CGRectGetWidth(targetFrame);
+            lineOriginX += leadingStubWidth + keyWidth;
             previousKeyView = keyView;
             previousStyle = style;
         }
