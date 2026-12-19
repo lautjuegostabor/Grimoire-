@@ -1,9 +1,6 @@
 name: Build Gboard Grimoire
 
 on:
-  push:
-    branches:
-      - Grimoire-Teclado
   workflow_dispatch:
 
 permissions:
