@@ -3,16 +3,27 @@
 // documented separately and deliberately not fabricated as a simple grid.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <math.h>
 
 @class GKBSoftKeyView;
 @class GKBSoftKeyCollectionViewFlowLayout;
 
 @interface GKBSoftKeyCollectionView : UICollectionView
-@property (nonatomic, copy) NSArray *softKeyDefs;
+- (NSArray *)softKeyDefs;
+- (void)setSoftKeyDefs:(NSArray *)definitions;
 @property (nonatomic, copy) NSString *cellBackgroundImage;
 @property (nonatomic) NSUInteger numberOfRowsPerPage;
 @property (nonatomic) NSUInteger numberOfColumns;
 - (void)lazyInitialization;
+@end
+
+@interface GKBDisplayUtilities : NSObject
++ (NSInteger)currentOrientation;
+@end
+
+@interface GKBKeyboardHeightsUtilities : NSObject
++ (CGFloat)keyboardBodyPaddingTopForOrientation:(NSInteger)orientation;
++ (CGFloat)keyboardBodyHeightForOrientation:(NSInteger)orientation;
 @end
 
 @interface GKBSoftKeyView : UIView
@@ -21,20 +32,31 @@
 
 @implementation GKBSoftKeyCollectionView (ReconstructedDataSourceAndLifecycle)
 
+- (NSArray *)softKeyDefs {
+    Ivar ivar = class_getInstanceVariable([self class], "_softkeys");
+    return ivar ? object_getIvar(self, ivar) : nil;
+}
+
+
 - (void)setSoftKeyDefs:(NSArray *)definitions {
     // IMP 0x1002a2550.
     // Identity-equal array: keep the current hierarchy and only flash enabled
     // scroll indicators. Changed array: retain the new data, ensure lazy setup,
     // clear generated direct subviews, reload, hide if empty and flash indicators
     // when either scroll indicator is enabled.
-    if (self.softKeyDefs == definitions) {
+    NSArray *currentDefinitions = [self softKeyDefs];
+    if (currentDefinitions == definitions) {
         if (self.showsVerticalScrollIndicator || self.showsHorizontalScrollIndicator) {
             [self flashScrollIndicators];
         }
         return;
     }
 
-    self.softKeyDefs = definitions;
+    Ivar softkeysIvar = class_getInstanceVariable([self class], "_softkeys");
+    if (softkeysIvar) {
+        id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(softkeysIvar));
+        objc_storeStrong(storage, definitions);
+    }
     [self lazyInitialization];
 
     [[self.subviews copy] makeObjectsPerformSelector:@selector(removeFromSuperview)];
@@ -110,6 +132,25 @@ shouldHighlightItemAtIndexPath:(NSIndexPath *)indexPath {
     }
     cell.userInteractionEnabled = NO;
     return cell;
+}
+
+@end
+
+@implementation GKBSoftKeyCollectionView (ReconstructedContentSize)
+
+- (CGSize)contentSize {
+    // IMP 0x1002a2e18.
+    NSInteger orientation = [GKBDisplayUtilities currentOrientation];
+    CGFloat topPadding =
+        [GKBKeyboardHeightsUtilities keyboardBodyPaddingTopForOrientation:orientation];
+    CGFloat bodyHeight =
+        [GKBKeyboardHeightsUtilities keyboardBodyHeightForOrientation:orientation];
+
+    CGFloat rowHeight = (bodyHeight - topPadding) / (CGFloat)self.numberOfRowsPerPage;
+    NSUInteger rowCount = (NSUInteger)ceil(
+        (double)[self softKeyDefs].count / (double)self.numberOfColumns
+    );
+    return CGSizeMake(CGRectGetWidth(self.bounds), rowHeight * rowCount);
 }
 
 @end
