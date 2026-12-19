@@ -17,11 +17,34 @@
 - (NSArray<UIView *> *)languageViews;
 - (void)hideUnusedViews;
 - (void)resetMenuItem:(UIView *)menuItem;
+- (void)configureAsFirstColumn:(UIView *)container height:(CGFloat)height;
+- (void)configureAsFirstColumn:(UIView *)container;
+- (void)configureAsSecondColumn:(UIView *)container height:(CGFloat)height;
+- (void)configureAsSelectedLanguageInFirstColumn:(UIView *)container;
+- (void)configureAsSelectedLanguageInSecondColumn:(UIView *)container;
+- (void)configureFirstSecondColumn:(UIView *)container;
+- (void)configureLastSecondColumn:(UIView *)container;
 + (NSInteger)rowCountForLanguageCount:(NSInteger)languageCount
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
    shouldShowOneHandMode:(BOOL)showOneHandMode;
 @end
+
+static void MGApplyMenuItemSelectorToSubviews(UIView *container,
+                                               SEL selector,
+                                               BOOL takesHeight,
+                                               CGFloat height) {
+    Class menuItemClass = NSClassFromString(@"GKBMenuItemSoftKeyView");
+    for (UIView *subview in container.subviews) {
+        if (!menuItemClass || ![subview isKindOfClass:menuItemClass] ||
+            ![subview respondsToSelector:selector]) continue;
+        if (takesHeight) {
+            ((void (*)(id, SEL, CGFloat))objc_msgSend)(subview, selector, height);
+        } else {
+            ((void (*)(id, SEL))objc_msgSend)(subview, selector);
+        }
+    }
+}
 
 @implementation GKBMenuKeyboardView (ReconstructedViewCollections)
 
@@ -89,6 +112,52 @@
             ((void (*)(id, SEL))objc_msgSend)(subview, resetSelector);
         }
     }
+}
+
+@end
+
+@implementation GKBMenuKeyboardView (ReconstructedMenuItemConfiguration)
+
+- (void)configureAsFirstColumn:(UIView *)container height:(CGFloat)height {
+    // IMP 0x100273a84 -> GKBMenuItemSoftKeyView.configureAsFirstColumnItemWithHeight:
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureAsFirstColumnItemWithHeight:"), YES, height);
+}
+
+- (void)configureAsFirstColumn:(UIView *)container {
+    // IMP 0x100273c50 -> GKBMenuItemSoftKeyView.configureAsFirstColumnItem
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureAsFirstColumnItem"), NO, 0.0);
+}
+
+- (void)configureAsSecondColumn:(UIView *)container height:(CGFloat)height {
+    // IMP 0x100273e0c -> GKBMenuItemSoftKeyView.configureAsSecondColumnItemWithHeight:
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureAsSecondColumnItemWithHeight:"), YES, height);
+}
+
+- (void)configureAsSelectedLanguageInFirstColumn:(UIView *)container {
+    // IMP 0x100273fd8 -> GKBMenuItemSoftKeyView.configureFirstColumnCheckmarkTrailingConstraint
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureFirstColumnCheckmarkTrailingConstraint"), NO, 0.0);
+}
+
+- (void)configureAsSelectedLanguageInSecondColumn:(UIView *)container {
+    // IMP 0x100274194 -> GKBMenuItemSoftKeyView.configureSecondColumnCheckmarkTrailingConstraint
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureSecondColumnCheckmarkTrailingConstraint"), NO, 0.0);
+}
+
+- (void)configureFirstSecondColumn:(UIView *)container {
+    // IMP 0x100274350 -> GKBMenuItemSoftKeyView.configureFirstSecondColumnItem
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureFirstSecondColumnItem"), NO, 0.0);
+}
+
+- (void)configureLastSecondColumn:(UIView *)container {
+    // IMP 0x10027450c -> GKBMenuItemSoftKeyView.configureLastSecondColumnItem
+    MGApplyMenuItemSelectorToSubviews(container,
+        NSSelectorFromString(@"configureLastSecondColumnItem"), NO, 0.0);
 }
 
 @end
