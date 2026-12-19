@@ -21,10 +21,12 @@
 - (void)initializeIfNeeded;
 - (void)clearView;
 - (void)resetVisibility;
+- (void)resetView;
 - (void)clearContents;
 - (void)reset;
 - (void)resetView;
 - (void)clearLabelAndIcons;
+- (NSDictionary *)idToViewDict;
 - (void)initView;
 - (void)updateView;
 - (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
@@ -88,6 +90,33 @@ static void MGClearObjectIvar(id object, const char *name) {
     if (identifier.length > 0) {
         self.accessibilityIdentifier = identifier;
     }
+}
+
+- (void)resetView {
+    // IMP 0x10027c314.
+    // Clear the nib-subview lookup map, release the current key definition,
+    // reset the initialized flag, remove every direct subview from hostView,
+    // and remove/release the stored width constraint when present.
+    [[self idToViewDict] removeAllObjects];
+    MGClearObjectIvar(self, "_softKeyDef");
+    MGWriteBoolIvar(self, "_initialized", NO);
+
+    UIView *host = self.hostView;
+    NSArray<UIView *> *hostSubviews = host.subviews;
+    for (UIView *subview in hostSubviews) {
+        [subview removeFromSuperview];
+    }
+
+    NSLayoutConstraint *widthConstraint = MGGetObjectIvar(self, "_widthConstraint");
+    if (widthConstraint) {
+        [self removeConstraint:widthConstraint];
+        MGClearObjectIvar(self, "_widthConstraint");
+    }
+}
+
+- (void)resetVisibility {
+    // IMP 0x10027c518: restore the visibility captured during initialization.
+    self.hidden = MGReadBoolIvar(self, "_initialHidden", NO);
 }
 
 - (void)reset {
