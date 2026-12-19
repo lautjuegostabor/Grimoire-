@@ -119,6 +119,8 @@ static void MGApplyKeySurface(UIView *surface,
     }
 }
 
+static UIView *MGMenuSubview(UIView *root, SEL getter);
+
 static void MGStyleKey(UIView *view, BOOL highlighted) {
     if (!view || ![NSStringFromClass(view.class) hasSuffix:@"SoftKeyView"]) return;
 
