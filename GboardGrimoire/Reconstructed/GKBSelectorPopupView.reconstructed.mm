@@ -54,6 +54,74 @@ static CGRect MGSelectorReadRectIvar(GKBSelectorPopupView *view,
     return *(CGRect *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
 }
 
+@implementation GKBSelectorPopupView (ReconstructedWindowAwareLayoutResolution)
+
+- (void)resolveLayout {
+    // IMP 0x1002a14ac.
+    // Gboard chooses the first visible key-view column based on the anchor's
+    // rect in window coordinates and a 12-point inset from each window edge.
+    UIView *anchorView = MGSelectorReadObjectIvar(self, "_anchorView");
+    UIWindow *window = anchorView.window;
+    if (!anchorView || !window) {
+        MGSelectorStoreIntegerIvar(self, "_firstKeyViewColomn", 0);
+        return;
+    }
+
+    CGRect anchorBounds = MGSelectorReadRectIvar(self, "_anchorBounds");
+    CGRect anchorRectInWindow = [anchorView convertRect:anchorBounds toView:window];
+    CGRect windowBounds = window.bounds;
+
+    Ivar estimatedSizeIvar =
+        class_getInstanceVariable([self class], "_estimatedSize");
+    CGSize estimatedSize = estimatedSizeIvar
+        ? *(CGSize *)((uint8_t *)(__bridge void *)self +
+                      ivar_getOffset(estimatedSizeIvar))
+        : CGSizeZero;
+
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    if (itemsPerRow <= 0 || estimatedSize.width <= 0.0) {
+        MGSelectorStoreIntegerIvar(self, "_firstKeyViewColomn", 0);
+        return;
+    }
+
+    const CGFloat edgeInset = 12.0;
+    CGFloat rightLimit = CGRectGetMaxX(windowBounds) - edgeInset;
+    CGFloat popupWidth = estimatedSize.width;
+    CGFloat anchorMinX = CGRectGetMinX(anchorRectInWindow);
+    CGFloat anchorMaxX = CGRectGetMaxX(anchorRectInWindow);
+
+    NSInteger firstColumn = 0;
+
+    // If the full popup width fits to the right of the anchor, leave the
+    // first column at zero.
+    if (anchorMinX + popupWidth >= rightLimit) {
+        CGFloat leftLimit = CGRectGetMinX(windowBounds) + edgeInset;
+
+        // Otherwise, if the full popup fits to the left, anchor its last
+        // column to the touched key.
+        if (anchorMaxX - popupWidth > leftLimit) {
+            firstColumn = itemsPerRow - 1;
+        } else {
+            // Neither side fits. Calculate how many whole item widths are
+            // available between the window's left inset and the anchor.
+            CGFloat itemWidth = popupWidth / (CGFloat)itemsPerRow;
+            if (itemWidth > 0.0) {
+                CGFloat availableWidth = anchorMinX - leftLimit;
+                float roundedAvailableWidth = ceilf((float)availableWidth);
+                double candidate =
+                    (double)roundedAvailableWidth / (double)itemWidth;
+                candidate = fmax(candidate, 0.0);
+                candidate = fmin(candidate, (double)(itemsPerRow - 1));
+                firstColumn = (NSInteger)candidate; // ARM64 FCVTZS
+            }
+        }
+    }
+
+    MGSelectorStoreIntegerIvar(self, "_firstKeyViewColomn", firstColumn);
+}
+
+@end
+
 @implementation GKBSelectorPopupView (ReconstructedHorizontalOffsetAndPaging)
 
 - (CGFloat)offsetX {
@@ -383,9 +451,10 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
         // popupLabelsArray entries expose their display value through label
         // (or data for the alternate protobuf representation).
         id labelDefinition = index < popupLabels.count ? popupLabels[index] : nil;
-        id labelValue = MGSelectorSendObject(labelDefinition, labelSelector);
+        // popup label protobufs expose the actual string through data.
+        id labelValue = MGSelectorSendObject(labelDefinition, dataSelector);
         if (![labelValue isKindOfClass:NSString.class]) {
-            labelValue = MGSelectorSendObject(labelDefinition, dataSelector);
+            labelValue = MGSelectorSendObject(labelDefinition, labelSelector);
         }
         if (![labelValue isKindOfClass:NSString.class]) {
             labelValue = nil;
