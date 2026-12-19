@@ -1,0 +1,27 @@
+{
+  "icons8": [
+    ["square_grid_2x2","black","grid"],["square_grid_2x2","white","grid"],
+    ["paintpalette","black","paint-palette"],["paintpalette","white","paint-palette"],
+    ["slider_horizontal_3","black","settings"],["slider_horizontal_3","white","settings"],
+    ["shield_checkered","black","shield"],["shield_checkered","white","shield"],
+    ["signature","black","sign-document"],["signature","white","sign-document"],
+    ["doc_text","black","document"],["doc_text","white","document"],
+    ["questionmark_circle","black","help"],["questionmark_circle","white","help"],
+    ["arrow_up_right","black","external-link"],["arrow_up_right","white","external-link"],
+    ["arrow_clockwise_circle","black","refresh"],["arrow_clockwise_circle","white","refresh"],
+    ["arrow_clockwise","black","refresh"],["arrow_clockwise","white","refresh"],
+    ["stethoscope","black","stethoscope"],["stethoscope","white","stethoscope"],
+    ["bell","black","bell"],["bell","white","bell"],
+    ["bell_slash","black","alarm"],["bell_slash","white","alarm"],
+    ["person_badge_key","black","key"],["person_badge_key","white","key"],
+    ["gear","black","settings"],["gear","white","settings"],
+    ["checkmark","black","checked"],["checkmark","white","checked"],
+    ["checkmark_circle","black","checked"],["checkmark_circle","white","checked"],
+    ["info_circle","black","info"],["info_circle","white","info"],
+    ["doc_on_doc","black","copy"],["doc_on_doc","white","copy"],
+    ["chevron_right","black","chevron-right"],["chevron_right","white","chevron-right"],
+    ["trash","black","trash"],["trash","white","trash"],
+    ["xmark","black","cancel"],["xmark","white","cancel"]
+  ],
+  "missing": []
+}
