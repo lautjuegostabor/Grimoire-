@@ -19,12 +19,12 @@ Este proyecto modifica la presentación de las vistas de tecla de **Gboard**. No
 - La fuente tiene family/style `Volte Rounded Bold` y PostScript name `VolteRounded-Bold`; coincide byte por byte con el archivo de Grimoire.
 - Revisar `Resources/THIRD_PARTY_NOTICES.md` antes de redistribuir.
 
-## Implementación
+El helper de distribución de Gboard (`GKBKeyboardViewLayoutHelper`) gestiona el modo de una mano y orientación; sus setters y transiciones ahora disparan un repintado posterior de header/body/promo/keyboard holder. Sus constraints y geometría originales no se reemplazan.\n\n## Implementación
 `Injected.m` aplica hooks posteriores a las implementaciones originales:
 - `GKBSoftKeyView`: `setSoftKeyDef:`, `setIsHighlighted:`, `layoutSublayersOfLayer:`.
 - `GKBSoftKeyboardView` y `GKBSoftKeyboardFragmentView`: `layoutSubviews`.
 
-Los hooks llaman primero a las implementaciones originales y después aplican estilos. La preservación del hit-testing, eventos y acciones está planteada en el diseño, pero sigue pendiente validarla en dispositivo; no hay prueba funcional todavía. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
+Los hooks llaman primero a las implementaciones originales y después aplican estilos. Para las teclas, el relieve y el fondo se aplican al contenido cargado dentro de `hostView.subviews.firstObject`, no solamente al wrapper lógico. La preservación del hit-testing, eventos y acciones está planteada en el diseño, pero sigue pendiente validarla en dispositivo; no hay prueba funcional todavía. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
 
 ## Compilación
 Requiere macOS, Xcode Command Line Tools, SDK iOS y Theos:
