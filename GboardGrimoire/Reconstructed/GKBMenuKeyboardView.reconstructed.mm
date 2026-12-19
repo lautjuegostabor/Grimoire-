@@ -28,6 +28,10 @@
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
    shouldShowOneHandMode:(BOOL)showOneHandMode;
+- (void)configureForLanguageCount:(NSInteger)languageCount
+           shouldShowOneHandMode:(BOOL)showOneHandMode
+                            width:(CGFloat)width
+                           height:(CGFloat)height;
 @end
 
 static void MGApplyMenuItemSelectorToSubviews(UIView *container,
