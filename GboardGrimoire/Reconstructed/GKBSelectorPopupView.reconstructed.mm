@@ -9,11 +9,71 @@
 - (CGSize)estimatedSize;
 - (CGVector)offset;
 - (CGFloat)offsetX;
+- (NSInteger)nextViewIndex:(NSInteger)index;
 - (NSUInteger)position;
 - (CGFloat)contentHeight;
 - (NSInteger)maxItemsPerRow;
 - (NSString *)itemLayout;
 - (void)setItemLayout:(NSString *)itemLayout;
+@end
+
+static NSInteger MGSelectorReadIntegerIvar(GKBSelectorPopupView *view,
+                                               const char *name) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return 0;
+    return *(NSInteger *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
+}
+
+static CGRect MGSelectorReadRectIvar(GKBSelectorPopupView *view,
+                                     const char *name) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return CGRectZero;
+    return *(CGRect *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
+}
+
+@implementation GKBSelectorPopupView (ReconstructedHorizontalOffsetAndPaging)
+
+- (CGFloat)offsetX {
+    // IMP 0x1002a1468. ARM64 loads _firstKeyViewColomn, _anchorBounds.origin.x
+    // and _itemsPerRow, then computes -(firstColumn * anchorMinX / itemsPerRow).
+    NSInteger firstColumn = MGSelectorReadIntegerIvar(self, "_firstKeyViewColomn");
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    CGRect anchorBounds = MGSelectorReadRectIvar(self, "_anchorBounds");
+    CGFloat itemWidth = anchorBounds.origin.x / (CGFloat)itemsPerRow;
+    return -(CGFloat)firstColumn * itemWidth;
+}
+
+- (NSInteger)nextViewIndex:(NSInteger)index {
+    // IMP 0x1002a16a4. Reproduce signed division/remainder and the two
+    // edge-correction paths from the ARM64 sequence.
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    NSInteger firstColumn = MGSelectorReadIntegerIvar(self, "_firstKeyViewColomn");
+    if (itemsPerRow == 0) return 0;
+
+    NSInteger page = index / itemsPerRow;
+    NSInteger column = index - page * itemsPerRow;
+
+    NSInteger mappedColumn = (column <= firstColumn)
+        ? (2 * firstColumn - column + 1)
+        : (2 * firstColumn - column);
+
+    if (mappedColumn < 0) {
+        mappedColumn = column + 1;
+        if (mappedColumn < 0 || mappedColumn >= itemsPerRow) {
+            page -= 1;
+            mappedColumn = firstColumn;
+        }
+    } else if (mappedColumn >= itemsPerRow) {
+        mappedColumn = column - 1;
+        if (mappedColumn < 0 || mappedColumn >= itemsPerRow) {
+            page -= 1;
+            mappedColumn = firstColumn;
+        }
+    }
+
+    return page * itemsPerRow + mappedColumn;
+}
+
 @end
 
 @implementation GKBSelectorPopupView (ReconstructedVerifiedAccessors)
