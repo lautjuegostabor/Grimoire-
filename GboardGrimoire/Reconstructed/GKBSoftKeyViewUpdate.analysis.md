@@ -13,11 +13,22 @@ Método: IMP `0x10027ca3c` del ejecutable original `Gboard.appex/Gboard`.
 7. Consulta `contentTrait` y `actionsArray` para establecer `accessibilityTraits` y `isAccessibilityElement`. Las teclas sin acciones añaden el trait de no habilitado. Este tramo ya está codificado como helper independiente `updateAccessibilityFromSoftKeyDefinition` en `GKBSoftKeyView.reconstructed.mm`: `contentTrait == 1` selecciona `UIAccessibilityTraitButton`; los demás valores usan `KeyboardKey | PlaysSound`; `actionsArray` vacío suma `NotEnabled` y la vista pasa a ser accessibility element.
 8. Recorre `viewAttributesArray`, busca las vistas por `viewId` y aplica los atributos del modelo. También limpia atributos obsoletos usando el mapa de atributos anteriores y el diccionario de defaults.
 
-## Por qué no se publicó un reemplazo fuente
+## Código de referencia añadido
 
-El método es una rutina grande, de aproximadamente varios cientos de instrucciones, con manipulación de cadenas atribuidas, atributos de vistas y estados de imágenes. Aunque están identificados los selectores, los registros que transportan los diccionarios y el orden de llamadas todavía requieren un mapa completo de argumentos para cada clase de subvista. Una implementación parcial podría borrar atributos, localizar etiquetas con la variante equivocada o perder iconos.
+El archivo `GKBSoftKeyView.reconstructed.mm` contiene ahora dos descomposiciones del método:
 
-El código inyectado no reemplaza este selector: el original de Gboard sigue ejecutándose. Para el rediseño es más seguro mantenerlo intacto y aplicar el tema después de que se complete el layout original.
+- `updateLabelsAndIconsFromSoftKeyDefinition`: vacía `_contentsCleared`, hace visible la tecla salvo `softkey_force_touch`, recorre labels, aplica la opción de localización común/teclado, preserva atributos de `UILabel.attributedText`, actualiza botones normal/selected, actualiza vistas con `setText:`, recorre `iconsArray` y asigna imágenes a UIImageView/UIButton.
+- `applyViewAttributesFromSoftKeyDefinition`: recorre `viewAttributesArray`, resuelve el `viewId` bajo `hostView.subviews.firstObject`, y entrega cada elemento de `attributesArray` a `GKBThemeController.applyAttributeDef:forView:`.
+
+También está separado `updateAccessibilityFromSoftKeyDefinition`, que reproduce la rama de `contentTrait` y `actionsArray`.
+
+## Lo que sigue sin reconstrucción completa
+
+- La rama específica de imagen para `softkey_globe` que consulta `GKBDeviceUtilities.isDeviceWithChin`; el helper conserva el recurso de icono configurado mientras no se terminen de mapear los dos operandos de esa rama.
+- La reconciliación de atributos anteriores: el binario guarda/recupera valores por nombre de atributo, elimina claves obsoletas y restaura defaults. El helper actual aplica atributos nuevos, pero no reproduce todavía todo el rollback/cache.
+- La llamada localizada exacta `gkb_bundledKeyboardLocalizedStringForLanguage:key:` para todos los tipos de etiqueta; el helper actual cubre la bifurcación common bundle vs keyboard bundle y el prompt de descarga de idioma.
+
+No se añadió un método `updateView` que pretenda sustituir la rutina completa. La implementación original de Gboard permanece activa; estos helpers son una reconstrucción parcial de referencia y no están integrados en el Theos target.
 
 
 ## Subrutina de accesibilidad separada
