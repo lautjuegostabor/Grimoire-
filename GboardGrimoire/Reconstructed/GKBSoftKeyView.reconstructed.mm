@@ -1,13 +1,28 @@
-// GKBSoftKeyView — focused source reconstruction from ARM64 and runtime metadata.
-// Not Google's original source.
+// GKBSoftKeyView — focused source reconstruction from ARM64 + runtime metadata.
+// NOT Google's original source. Keep excluded from the Theos injection target.
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
+#import <objc/runtime.h>
 
 @interface GKBSoftKeyView : UIView
+@property (nonatomic, strong) id softKeyDef;
 - (int)keyCodeForPressAction;
-- (id)softKeyDef;
+- (void)initializeIfNeeded;
+- (void)clearContents;
+- (void)reset;
+- (void)resetView;
+- (void)clearLabelAndIcons;
+- (void)initView;
+- (void)updateView;
 @end
+
+@interface GKBLanguageID : NSObject
++ (instancetype)currentLanguage;
+- (NSString *)displayName;
+@end
+
+extern NSString *_GKBLocalizedKeyboardString(NSString *input);
 
 static id MGSendObject(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector]) return nil;
@@ -21,15 +36,22 @@ static BOOL MGSendBool(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector]) return NO;
     return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
 }
+static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
+    if (!ivar) ivar = class_getInstanceVariable([object class], name);
+    if (!ivar) return fallback;
+    const uint8_t *bytes = (const uint8_t *)(__bridge const void *)object;
+    return *(const BOOL *)(bytes + ivar_getOffset(ivar));
+}
 
-@implementation GKBSoftKeyView (ReconstructedPressAction)
+@implementation GKBSoftKeyView (ReconstructedDefinitionAndAccessibility)
 
 - (int)keyCodeForPressAction {
     // IMP 0x10027b760:
-    // softKeyDef.actionsArray -> enumerate action -> action == 2 ->
+    // softKeyDef.actionsArray -> first action whose action == 2 ->
     // keyDatasArray.firstObject -> hasKeyCode -> keyCode.
-    // Default result when no matching action/code is present: 0.
-    id definition = [self softKeyDef];
+    // The original method returns 0 when there is no matching key code.
+    id definition = self.softKeyDef;
     NSArray *actions = MGSendObject(definition, @selector(actionsArray));
     for (id actionDefinition in actions) {
         if (MGSendInteger(actionDefinition, @selector(action), -1) != 2) continue;
@@ -39,6 +61,76 @@ static BOOL MGSendBool(id object, SEL selector) {
         return (int)MGSendInteger(firstKeyData, @selector(keyCode), 0);
     }
     return 0;
+}
+
+- (void)setSoftKeyDef:(id)newDefinition {
+    // IMP 0x10027b944.
+    [self initializeIfNeeded];
+
+    id currentDefinition = self.softKeyDef;
+    BOOL initialized = MGReadBoolIvar(self, "_initialized", YES);
+    if (!initialized && currentDefinition == newDefinition) return;
+
+    if (!newDefinition) {
+        [self clearContents];
+        [self initView];
+        return;
+    }
+
+    NSString *identifier = MGSendObject(newDefinition, @selector(id_p));
+    if ([identifier isEqualToString:@"softkey_empty"]) {
+        [self reset];
+        [self initView];
+        return;
+    }
+
+    if (currentDefinition) {
+        NSString *oldLayout = MGSendObject(currentDefinition, @selector(layout));
+        NSString *newLayout = MGSendObject(newDefinition, @selector(layout));
+        BOOL sameLayout = [oldLayout isEqualToString:newLayout];
+
+        if (sameLayout) {
+            [self clearLabelAndIcons];
+            self.softKeyDef = newDefinition;
+            [self updateView];
+        } else {
+            [self resetView];
+            self.softKeyDef = newDefinition;
+            [self initView];
+        }
+    } else {
+        [self resetView];
+        self.softKeyDef = newDefinition;
+        [self initView];
+    }
+}
+
+- (NSString *)accessibilityLabel {
+    // IMP 0x10027bae4.
+    id definition = self.softKeyDef;
+    NSString *description = MGSendObject(definition, @selector(contentDescription));
+
+    if (description.length > 0) {
+        NSString *localized = _GKBLocalizedKeyboardString(description);
+        NSString *identifier = MGSendObject(definition, @selector(id_p));
+        if ([identifier isEqualToString:@"softkey_lm_download_prompt"]) {
+            NSString *languageName = [[GKBLanguageID currentLanguage] displayName];
+            return [NSString stringWithFormat:localized, languageName];
+        }
+        return localized;
+    }
+
+    NSArray *labels = MGSendObject(definition, @selector(labelsArray));
+    id firstLabel = MGSendObject(labels, @selector(firstObject));
+    return MGSendObject(firstLabel, @selector(value));
+}
+
+- (NSString *)accessibilityHint {
+    // IMP 0x10027bca0.
+    id definition = self.softKeyDef;
+    NSString *hint = MGSendObject(definition, @selector(contentHint));
+    if (hint.length == 0) return nil;
+    return _GKBLocalizedKeyboardString(hint);
 }
 
 @end
