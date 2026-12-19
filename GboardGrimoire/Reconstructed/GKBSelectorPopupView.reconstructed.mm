@@ -1,6 +1,6 @@
 // GKBSelectorPopupView — source-level reconstruction from Keyboard.ipa ARM64.
-// NOT Google's original source. populateContent and resolveLayout remain
-// incomplete; the other documented methods are reference reconstructions.
+// NOT Google's original source. The selector's content/layout methods are
+// reference reconstructions from ARM64 and still require runtime validation.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
