@@ -6,6 +6,9 @@ command -v make >/dev/null || { echo "make is required" >&2; exit 1; }
 cd "$ROOT"
 make clean
 make
-ARTIFACT="$(find "$ROOT/.theos" "$ROOT/packages" -type f -name 'GboardGrimoire.dylib' -print 2>/dev/null | head -1 || true)"
-[[ -n "$ARTIFACT" ]] || { echo "Build completed but GboardGrimoire.dylib was not found." >&2; exit 1; }
-echo "$ARTIFACT"
+ARTIFACT="$ROOT/.theos/obj/iphone/arm64/GboardGrimoire.dylib"
+if [[ ! -f "$ARTIFACT" ]]; then
+  ARTIFACT="$(find "$ROOT/.theos" -type f -name 'GboardGrimoire.dylib' -print -quit 2>/dev/null || true)"
+fi
+[[ -n "$ARTIFACT" && -f "$ARTIFACT" ]] || { echo "Theos did not produce GboardGrimoire.dylib." >&2; exit 1; }
+printf '%s\n' "$ARTIFACT"
