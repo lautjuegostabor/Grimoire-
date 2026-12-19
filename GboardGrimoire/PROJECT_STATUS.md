@@ -11,7 +11,7 @@
 
 ## Pendientes técnicos reales
 - GKBSoftKeyView.updateView: pipeline completo de localización, texto atribuido, iconos, estados de botón y view attributes.
-- GKBSoftKeyboardFragmentView.layoutSubviews: frames y paddings exactos por tecla/stubType.
+- GKBSoftKeyboardFragmentView.layoutSubviews: reconstruido a nivel de fuente; falta compilarlo y validar los stubs/filas en dispositivo.
 - GKBSoftKeyboardViewWithFixedLayout.layoutSubviews: reconstrucción parcial; faltan otras ramas de frames/constraints.
 - GKBMenuKeyboardView.configureForLanguageCount:shouldShowOneHandMode:width:height:.
 - GKBSelectorPopupView.populateContent y resolveLayout: mapeo final de arrays de labels/icons y cálculo del frame/offset con límites de ventana.
