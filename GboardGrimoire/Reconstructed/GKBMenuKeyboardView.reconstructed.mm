@@ -182,3 +182,113 @@ static void MGApplyMenuItemSelectorToSubviews(UIView *container,
 }
 
 @end
+
+
+@implementation GKBMenuKeyboardView (ReconstructedLanguageCountLayout)
+
+- (void)configureForLanguageCount:(NSInteger)languageCount
+           shouldShowOneHandMode:(BOOL)showOneHandMode
+                            width:(CGFloat)width
+                           height:(CGFloat)height {
+    // IMP 0x1002722ac. Rebuild the two menu columns from the active language
+    // outlets, then constrain each item to a fixed column width and row height.
+    NSArray<UIView *> *languages = self.languageViews;
+    NSInteger activeLanguageCount = MAX(0, MIN(languageCount, (NSInteger)languages.count));
+    BOOL twoColumns = [[self class] isTwoColumnLayout:languageCount
+                                 shouldShowOneHandMode:showOneHandMode];
+    NSInteger rowCount = [[self class] rowCountForLanguageCount:languageCount
+                                          shouldShowOneHandMode:showOneHandMode];
+    if (rowCount <= 0 || width <= 0.0 || height <= 0.0) {
+        [self hideUnusedViews];
+        return;
+    }
+
+    CGFloat columnWidth = twoColumns ? width * 0.5 : width;
+    CGFloat rowHeight = height / (CGFloat)rowCount;
+
+    NSMutableArray<UIView *> *firstColumn = [NSMutableArray array];
+    NSMutableArray<UIView *> *secondColumn = [NSMutableArray array];
+    if (self.settingsMenuView) [firstColumn addObject:self.settingsMenuView];
+
+    if (twoColumns) {
+        // The first column keeps the first two language choices beside Settings.
+        NSInteger nextLanguageIndex = MIN(activeLanguageCount, 2);
+        for (NSInteger index = 0; index < nextLanguageIndex; index++) {
+            UIView *view = languages[(NSUInteger)index];
+            if (view) [firstColumn addObject:view];
+        }
+
+        // With five or more languages in one-hand mode, the third language
+        // joins the first column; the remaining languages flow to column two.
+        if (showOneHandMode && activeLanguageCount >= 5) {
+            UIView *thirdLanguage = languages[2];
+            if (thirdLanguage) [firstColumn addObject:thirdLanguage];
+            nextLanguageIndex = 3;
+        }
+
+        if (showOneHandMode && self.oneHandModeMenuView) {
+            [firstColumn addObject:self.oneHandModeMenuView];
+        }
+
+        for (NSInteger index = nextLanguageIndex; index < activeLanguageCount; index++) {
+            UIView *view = languages[(NSUInteger)index];
+            if (view) [secondColumn addObject:view];
+        }
+        if (self.nextKeyboardMenuView) [secondColumn addObject:self.nextKeyboardMenuView];
+    } else {
+        if (showOneHandMode && self.oneHandModeMenuView) {
+            [firstColumn addObject:self.oneHandModeMenuView];
+        }
+        for (NSInteger index = 0; index < activeLanguageCount; index++) {
+            UIView *view = languages[(NSUInteger)index];
+            if (view) [firstColumn addObject:view];
+        }
+        if (self.nextKeyboardMenuView) [firstColumn addObject:self.nextKeyboardMenuView];
+    }
+
+    // Gboard resets every outlet before rebuilding the active constraints.
+    for (UIView *menuView in self.allViews) {
+        [self resetMenuItem:menuView];
+        menuView.translatesAutoresizingMaskIntoConstraints = NO;
+        [NSLayoutConstraint deactivateConstraints:menuView.constraints];
+    }
+    [NSLayoutConstraint deactivateConstraints:self.constraints];
+
+    NSMutableArray<NSLayoutConstraint *> *constraints = [NSMutableArray array];
+    UIView *previous = nil;
+
+    for (NSUInteger index = 0; index < firstColumn.count; index++) {
+        UIView *menuView = firstColumn[index];
+        [self configureAsFirstColumn:menuView height:rowHeight];
+        [self configureAsFirstColumn:menuView];
+        [self configureAsSelectedLanguageInFirstColumn:menuView];
+
+        [constraints addObject:[menuView.leadingAnchor constraintEqualToAnchor:self.leadingAnchor]];
+        NSLayoutAnchor *topAnchor = previous ? previous.bottomAnchor : self.topAnchor;
+        [constraints addObject:[menuView.topAnchor constraintEqualToAnchor:topAnchor]];
+        [constraints addObject:[menuView.widthAnchor constraintEqualToConstant:columnWidth]];
+        [constraints addObject:[menuView.heightAnchor constraintEqualToConstant:rowHeight]];
+        previous = menuView;
+    }
+
+    previous = nil;
+    for (NSUInteger index = 0; index < secondColumn.count; index++) {
+        UIView *menuView = secondColumn[index];
+        [self configureAsSecondColumn:menuView height:rowHeight];
+        [self configureAsSelectedLanguageInSecondColumn:menuView];
+        if (index == 0) [self configureFirstSecondColumn:menuView];
+        if (index + 1 == secondColumn.count) [self configureLastSecondColumn:menuView];
+
+        [constraints addObject:[menuView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor]];
+        NSLayoutAnchor *topAnchor = previous ? previous.bottomAnchor : self.topAnchor;
+        [constraints addObject:[menuView.topAnchor constraintEqualToAnchor:topAnchor]];
+        [constraints addObject:[menuView.widthAnchor constraintEqualToConstant:columnWidth]];
+        [constraints addObject:[menuView.heightAnchor constraintEqualToConstant:rowHeight]];
+        previous = menuView;
+    }
+
+    [NSLayoutConstraint activateConstraints:constraints];
+    [self hideUnusedViews];
+}
+
+@end
