@@ -399,7 +399,11 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
 @implementation GKBSelectorPopupView (ReconstructedContentPopulation)
 
 - (void)populateContent {
-    // IMP 0x1002a08a4. The binary creates rows * itemsPerRow nib views,
+    // IMP 0x1002a08a4. The original exits unless the initial touch point
+    // has been stored by initializeWithActionDef:softKeyView:touchPoint:.
+    if (!MGSelectorReadObjectIvar(self, "_initialTouchPoint")) return;
+
+    // The binary creates rows * itemsPerRow nib views,
     // then maps each visual subview through nextViewIndex: before binding
     // key data. Label and icon arrays remain indexed by the un-mapped slot.
     NSInteger itemCount = MGSelectorReadIntegerIvar(self, "_itemCount");
@@ -412,6 +416,9 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
         UIView *itemView = [self loadSelectorItemView];
         if (itemView) [self addSubview:itemView];
     }
+
+    // The ARM64 method clears the tracked selection after creating its cells.
+    MGSelectorStoreObjectIvar(self, "_selectedItem", nil);
 
     NSArray<UIView *> *itemViews = self.subviews;
     id actionDefinition = MGSelectorReadObjectIvar(self, "_actionDef");
@@ -477,18 +484,20 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
         id iconNameValue = index < popupIcons.count ? popupIcons[index] : nil;
         NSString *iconName = [iconNameValue isKindOfClass:NSString.class]
             ? iconNameValue : nil;
-        UIImage *image = iconName.length > 0
-            ? [UIImage imageNamed:iconName
-                         inBundle:iconBundle
-    compatibleWithTraitCollection:nil]
-            : nil;
-        if (image) {
-            image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-        }
+
+        // The IPA only enters the image-loading path when popupIconsArray
+        // contains an entry for this slot. A missing entry leaves the nib's
+        // existing image untouched.
+        if (iconName.length == 0) continue;
+
+        UIImage *image = [UIImage imageNamed:iconName
+                                      inBundle:iconBundle
+                 compatibleWithTraitCollection:nil];
+        if (!image) continue;
+        image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 
         UIView *iconView = MGSelectorSendObject(itemView, iconSelector);
         if ([iconView respondsToSelector:setImageSelector]) {
-            // Send nil for missing entries too, matching Gboard's reuse path.
             ((void (*)(id, SEL, id))objc_msgSend)(iconView, setImageSelector, image);
         }
     }
@@ -528,7 +537,7 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
     NSInteger numberOfRows = MGSelectorReadIntegerIvar(self, "_numberOfRows");
     NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
     NSInteger firstColumn = MGSelectorReadIntegerIvar(self, "_firstKeyViewColomn");
-    if (numberOfRows <= 0 || itemsPerRow < 0) return;
+    if (numberOfRows <= 0 || itemsPerRow <= 0) return;
 
     NSInteger initialIndex = (numberOfRows - 1) * itemsPerRow + firstColumn;
     [self selectItemByIndex:(NSUInteger)initialIndex];
