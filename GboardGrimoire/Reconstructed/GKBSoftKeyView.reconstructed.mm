@@ -78,6 +78,49 @@ static void MGClearObjectIvar(id object, const char *name) {
     objc_storeStrong(storage, nil);
 }
 
+@implementation GKBSoftKeyView (ReconstructedClearLabelAndIcons)
+
+- (void)clearLabelAndIcons {
+    // IMP 0x10027bec0. The label loop maps each label definition's key to
+    // its view and clears views supporting setText:. The icon loop maps the
+    // icon definition's key and clears UIImageView / UIButton image content.
+    id definition = self.softKeyDef;
+    NSArray *labels = MGSendObject(definition, @selector(labelsArray));
+    NSDictionary *viewsByID = [self idToViewDict];
+
+    for (id labelDefinition in labels) {
+        NSString *key = MGSendObject(labelDefinition, @selector(key));
+        UIView *labelView = key ? viewsByID[key] : nil;
+        SEL setText = NSSelectorFromString(@"setText:");
+        if ([labelView respondsToSelector:setText]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(labelView, setText, @"");
+        }
+    }
+
+    NSArray *icons = MGSendObject(definition, @selector(iconsArray));
+    for (id iconDefinition in icons) {
+        NSString *key = MGSendObject(iconDefinition, @selector(key));
+        UIView *iconView = key ? viewsByID[key] : nil;
+        if (!iconView) continue;
+
+        if ([iconView isKindOfClass:UIImageView.class]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(
+                iconView, @selector(setImage:), nil
+            );
+        } else if ([iconView isKindOfClass:UIButton.class]) {
+            [(UIButton *)iconView setImage:nil forState:UIControlStateNormal];
+            [(UIButton *)iconView setImage:nil forState:UIControlStateSelected];
+        }
+    }
+
+    // The original also replaces the key definition with a minimal definition
+    // carrying the same layout when iconsArray has no entries. That fallback
+    // has not yet been verified in all nil/empty-array cases and is not
+    // reproduced here.
+}
+
+@end
+
 @implementation GKBSoftKeyView (ReconstructedGeometryAndHighlight)
 
 
