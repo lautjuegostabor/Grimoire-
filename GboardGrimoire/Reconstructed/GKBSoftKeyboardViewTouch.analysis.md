@@ -1,45 +1,48 @@
 # GKBSoftKeyboardView — reconstrucción de búsqueda táctil
 
-Fuente: métodos ARM64 del ejecutable original `Gboard.appex/Gboard`, cruzados con metadatos Objective-C.
+Fuente: ARM64 del ejecutable original `Gboard.appex/Gboard` y metadatos Objective-C.
 
 ## `getTouchedViewForTouch:` — IMP `0x10027f2d4`
 
-Secuencia confirmada:
-1. Conserva el objeto `UITouch` y llama a `layoutIfNeeded` en la vista de teclado.
-2. Obtiene el punto con `locationInView:` usando la propia vista de teclado como coordenadas.
-3. Ejecuta `hitTest:withEvent:` con evento nulo.
-4. Si el resultado es `GKBSoftKeyView` (o subclase), lo devuelve directamente.
-5. Si el hit inicial no es una tecla, recorre subviews visibles de la vista de teclado mediante `gkb_recursivelyRunBlockForVisibleSubViews:`. El bloque retiene el estado de búsqueda y devuelve una tecla candidata. La rutina usa `distanceOfPoint:toRect:` y mantiene un candidato según el estado capturado.
+Secuencia reconstruida a partir del método y del invoke del bloque:
 
-La rama fallback atiende puntos que no caen exactamente dentro de una tecla pero están próximos a una. El desempate y el límite máximo de proximidad requieren terminar de decodificar la función invoke del bloque; no se fija aquí un valor numérico no validado.
+1. Llama a `layoutIfNeeded`.
+2. Obtiene el punto del `UITouch` en coordenadas de la vista de teclado mediante `locationInView:`.
+3. Ejecuta `hitTest:withEvent:` con evento nulo.
+4. Si el resultado es `GKBSoftKeyView` o subclase, lo devuelve inmediatamente.
+5. En caso contrario recorre descendientes mediante `gkb_recursivelyRunBlockForVisibleSubViews:`.
+6. El bloque acepta únicamente candidatos `GKBSoftKeyView`, convierte `candidate.bounds` al sistema de coordenadas del teclado y llama a `distanceOfPoint:toRect:`.
+7. El mejor valor inicial es **10.0**. Solo reemplaza el candidato cuando la distancia nueva es estrictamente menor que el valor guardado. En empate conserva el primer candidato visitado. Si no hay candidato por debajo de 10.0 devuelve nil.
+
+No hay un chequeo adicional `candidate.hidden` dentro del bloque reconstruido; la visibilidad pertenece al método de recorrido llamado por Gboard.
 
 ## `nearbyKeysForTouch:` — IMP `0x10027f614`
 
-Secuencia observada:
-1. Llama a `layoutIfNeeded`.
-2. Crea un `NSMutableSet` para acumular teclas sin duplicados.
-3. Convierte el punto del `UITouch` a coordenadas de la vista y hace un `hitTest:withEvent:` central. Si el resultado es `GKBSoftKeyView`, lo agrega al set.
-4. Enumera los valores de `allSoftKeys`.
-5. Para cada vista de tecla obtiene `softKeyDef` y descarta vistas ocultas.
-6. Recupera geometría de la tecla (`bounds`, `contentBounds`, `hostView`) y convierte rectángulos al espacio del teclado mediante `convertRect:toView:`.
-7. Deriva cuatro puntos desplazados alrededor del punto táctil y llama cuatro veces a `addPoint:withinRect:toSet:` para hallar teclas vecinas mediante hit-testing. El desplazamiento se carga desde un literal de punto flotante; su valor exacto no se codifica como constante fuente sin comprobar los datos del segmento.
-8. Devuelve el set de `GKBSoftKeyView` halladas.
+Secuencia confirmada:
 
-## `addPoint:withinRect:toSet:` — IMP `0x10027ffe4`
+1. Llama a `layoutIfNeeded`, crea un `NSMutableSet`, obtiene el punto del touch en coordenadas del teclado y ejecuta el hit-test central.
+2. Si el resultado central es `GKBSoftKeyView`, agrega esa vista al set.
+3. Toma `hitView.bounds`, calcula un desplazamiento equivalente a **0.3 × bounds.height** y convierte ese rectángulo a coordenadas de la vista de teclado.
+4. Llama a `addPoint:withinRect:toSet:` con cuatro puntos en este orden: `(x + offset, y)`, `(x - offset, y)`, `(x, y + offset)`, `(x, y - offset)`.
+5. Devuelve el set.
 
-- Evalúa `CGRectContainsPoint(rect, point)`.
-- Cuando el punto no está dentro del rectángulo, ejecuta `hitTest:withEvent:` en la vista de teclado con evento nulo.
-- Si el resultado es `GKBSoftKeyView`, lo agrega al `NSMutableSet`.
-
-La rama confirma que se evita el hit-testing para ese punto cuando cae dentro del rectángulo pasado.
+El método no recorre `allSoftKeys`, ni filtra explícitamente teclas ocultas, ni usa `contentBounds` o `hostView` en esta rutina. El literal de la carga es float32 0.3, promovido a double por la operación.
 
 ## `distanceOfPoint:toRect:` — IMP `0x10027fec0`
 
-- Obtiene `minX`, `maxX`, `minY` y `maxY` del `CGRect` mediante funciones `CGRectGet*`.
-- Compara las coordenadas del punto con los límites del rectángulo.
-- Si el punto está dentro, devuelve cero.
-- Fuera del rectángulo calcula separación respecto del borde en el eje que queda fuera. La combinación exacta cuando ambas coordenadas están fuera debe mantenerse como pendiente hasta etiquetar todas las ramas.
+- Obtiene `minX`, `maxX`, `minY` y `maxY`.
+- Las comprobaciones de inclusión son inclusivas en los bordes.
+- Si el punto está dentro del rectángulo devuelve 0.
+- Si está fuera solo en X, devuelve la separación horizontal al borde más cercano.
+- Si está fuera solo en Y, devuelve la separación vertical al borde más cercano.
+- Si X e Y están fuera simultáneamente, devuelve el sentinel **2147483647.0** (bit pattern ARM64 `0x41dfffffffc00000`), no una distancia diagonal.
 
-## Impacto para el rediseño
+## `addPoint:withinRect:toSet:` — IMP `0x10027ffe4`
 
-Estos métodos pertenecen al comportamiento de entrada y tolerancia táctil. El módulo visual no debe reemplazarlos ni alterar sus puntos, rectángulos, thresholds, jerarquía de subviews o valor de retorno. Por eso `Injected.m` modifica solo colores, tipografía y capas después de llamar a las implementaciones originales.
+- Si `CGRectContainsPoint(rect, point)` es verdadero, retorna sin hacer hit-test.
+- Si el punto está fuera, llama a `hitTest:withEvent:` con evento nulo.
+- Solo agrega el resultado cuando es `GKBSoftKeyView` o subclase.
+
+## Implicación para el rediseño
+
+Estas rutinas forman parte del comportamiento de entrada táctil. La capa visual debe conservarlas intactas: no alterar el threshold 10.0, el orden de puntos vecinos, el sentinel de distancia ni la jerarquía de hit-testing.
