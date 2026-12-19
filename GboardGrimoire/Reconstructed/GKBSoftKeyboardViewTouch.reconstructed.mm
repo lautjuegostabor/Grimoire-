@@ -20,7 +20,8 @@
 @end
 
 // This traversal method is present on the Gboard view hierarchy.
-// It visits visible descendants and invokes the supplied block.
+// Gboard's traversal controls which descendants are visited; the block itself
+// does not add an extra hidden/visibility filter.
 @interface UIView (GKBVisibleSubviewTraversal)
 - (void)gkb_recursivelyRunBlockForVisibleSubViews:(void (^)(UIView *view))block;
 @end
@@ -39,9 +40,10 @@
         return hitView;
     }
 
-    // The fallback enumerates visible descendants, calculates the point-to-key
-    // distance, and keeps the closest candidate inside the 10-point threshold.
-    // The threshold is initialized to 10.0 in the ARM64 block's captured state.
+    // The fallback asks Gboard's visible-subview traversal to visit descendants.
+    // The block computes candidate bounds in keyboard coordinates. Captured
+    // bestDistance starts at 10.0 and updates only for a strictly smaller
+    // distance; equal-distance ties therefore preserve the first candidate.
     __block GKBSoftKeyView *closestKey = nil;
     __block CGFloat bestDistance = 10.0;
 
@@ -61,8 +63,9 @@
 
 - (NSSet<GKBSoftKeyView *> *)nearbyKeysForTouch:(UITouch *)touch {
     // IMP 0x10027f614:
-    // The direct hit is added if it is a key, then four points are tested
-    // around that hit view in this order: X+, X-, Y+, Y-. The displacement is 30% of its bounds height.
+    // The direct hit is added if it is a key. Four additional points are tested
+    // around the hit view in this exact order: X+, X-, Y+, Y-. The offset is
+    // hitView.bounds.height * 0.3 (the binary loads a float32 0.3 literal).
     [self layoutIfNeeded];
 
     NSMutableSet<GKBSoftKeyView *> *nearbyKeys = [NSMutableSet set];
@@ -93,7 +96,7 @@
     // IMP 0x10027fec0.
     // If the point is aligned with the rectangle on one axis, return the gap
     // on the other axis. A point outside on both axes receives a large sentinel
-    // (2147483392.0, decoded from the ARM64 immediate), rather than a diagonal distance.
+    // (2147483647.0, decoded from the ARM64 immediate), rather than a diagonal distance.
     CGFloat minX = CGRectGetMinX(rect);
     CGFloat maxX = CGRectGetMaxX(rect);
     CGFloat minY = CGRectGetMinY(rect);
@@ -114,7 +117,7 @@
         return 0.0;
     }
 
-    return 2147483392.0;
+    return 2147483647.0;
 }
 
 - (void)addPoint:(CGPoint)point
