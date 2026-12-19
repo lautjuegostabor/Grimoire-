@@ -1,0 +1,50 @@
+name: Build Gboard Grimoire
+
+on:
+  push:
+    branches: [Grimoire-Teclado]
+    paths:
+      - "GboardGrimoire/**"
+      - ".github/workflows/gboard-grimoire-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-injection:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          brew update
+          brew install ldid make
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
+
+      - name: Build Gboard injection library
+        run: |
+          set -euo pipefail
+          export THEOS="$HOME/theos"
+          make -C GboardGrimoire clean
+          make -C GboardGrimoire
+
+      - name: Collect build outputs
+        run: |
+          set -euo pipefail
+          mkdir -p build/gboard-grimoire
+          find GboardGrimoire -type f \\( -name '*.dylib' -o -name '*.deb' \\) -print -exec cp {} build/gboard-grimoire/ \\;
+          test -n "$(find build/gboard-grimoire -type f -print -quit)"
+          file build/gboard-grimoire/*
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GboardGrimoire-${{ github.sha }}
+          path: build/gboard-grimoire/*
+          if-no-files-found: error
+          retention-days: 14
