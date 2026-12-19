@@ -19,7 +19,9 @@ jobs:
           brew update
           brew install ldid make
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          if [[ ! -d "$HOME/theos/sdks" ]]; then
+            git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
+          fi
 
       - name: Build Gboard injection library
         run: |
