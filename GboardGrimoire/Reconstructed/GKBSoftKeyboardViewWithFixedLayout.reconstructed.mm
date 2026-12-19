@@ -22,6 +22,7 @@
 + (instancetype)parseFromData:(NSData *)data error:(NSError **)error;
 - (NSArray *)stylesArray;
 - (NSArray *)fragmentsArray;
+- (id)keyboardPadding;
 @end
 
 @interface GKBKeyboardViewFragmentDef : NSObject
@@ -70,6 +71,65 @@ static id MGSendObject(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector]) return nil;
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
+
+static float MGSendFloat(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return 0.0f;
+    return ((float (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+
+@implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedFragmentGeometry)
+
+- (void)layoutSubviews {
+    // IMP 0x100280308.
+    // The binary uses the style definition's keyboardPadding, subtracts those
+    // margins from bounds.size, resolves each fragment frame component against
+    // the remaining width/height, applies CGRectIntegral, and only writes a
+    // frame when CGRectEqualToRect reports a change.
+    [super layoutSubviews];
+    if (self.hidden) return;
+
+    CGRect bounds = self.bounds;
+    id styleDefinition = MGGetObjectIvar(self, "_styleDefinition");
+    id keyboardPadding = MGSendObject(styleDefinition, @selector(keyboardPadding));
+
+    CGFloat leftPadding = MGSendFloat(keyboardPadding, @selector(leftValue));
+    CGFloat rightPadding = MGSendFloat(keyboardPadding, @selector(rightValue));
+    CGFloat topPadding = MGSendFloat(keyboardPadding, @selector(topValue));
+    CGFloat bottomPadding = MGSendFloat(keyboardPadding, @selector(bottomValue));
+
+    CGFloat availableWidth = CGRectGetWidth(bounds) - leftPadding - rightPadding;
+    CGFloat availableHeight = CGRectGetHeight(bounds) - topPadding - bottomPadding;
+
+    NSArray *fragments = MGGetObjectIvar(self, "_fragments");
+    NSDictionary *fragmentViews = MGGetObjectIvar(self, "_allFragmentViews");
+
+    for (id fragmentDefinition in fragments) {
+        NSString *type = MGSendObject(fragmentDefinition, @selector(type));
+        UIView *fragmentView = type ? fragmentViews[type] : nil;
+        id frameDefinition = MGSendObject(fragmentDefinition, @selector(frame));
+
+        CGFloat left = leftPadding +
+            [self resolveSize:MGSendFloat(frameDefinition, @selector(left))
+                    basedOn:availableWidth];
+        CGFloat top = topPadding +
+            [self resolveSize:MGSendFloat(frameDefinition, @selector(top))
+                    basedOn:availableHeight];
+        CGFloat width =
+            [self resolveSize:MGSendFloat(frameDefinition, @selector(width))
+                    basedOn:availableWidth];
+        CGFloat height =
+            [self resolveSize:MGSendFloat(frameDefinition, @selector(height))
+                    basedOn:availableHeight];
+
+        CGRect targetFrame = CGRectIntegral(CGRectMake(left, top, width, height));
+        if (!CGRectEqualToRect(fragmentView.frame, targetFrame)) {
+            fragmentView.frame = targetFrame;
+        }
+    }
+}
+
+@end
 
 @implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedLayoutLifecycle)
 
