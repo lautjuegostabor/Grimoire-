@@ -124,10 +124,16 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
 @end
 
 /*
- layoutSubviews (IMP 0x10027e4b0) is only partially reconstructed at present.
- Confirmed: call super; early-return if hidden; iterate linesArray/keysArray;
- resolve styles through styleName; consume heightValue, leftValue, rightValue,
- keyPos and style padding values; calculate CGRect edges/dimensions; round the
- resulting rect; update padding and frames conditionally.
- The long arithmetic/branch sequence is intentionally not guessed here.
+ layoutSubviews (IMP 0x10027e4b0) remains deliberately unimplemented here.
+ Confirmed from ARM64:
+ - super layoutSubviews, hidden early-return, bounds and linesArray/keysArray enumeration.
+ - styles are resolved by styleName; key views are indexed by keyPos in allSoftKeys.
+ - separate stubType paths exist. One resolves widthValue and advances horizontal
+   layout; the stubType==0 path looks up the key view, checks isHidden, then
+   calculates frame/padding.
+ - heightValue and affectLineHeight feed row-height handling; hostViewPadding and
+   the four padding setters are used.
+ - roundedRect: and CGRectEqualToRect gate frame updates.
+ The exact per-branch padding arguments and final key rectangles are not fully
+ mapped yet, so no substitute implementation is added rather than guessing.
 */
