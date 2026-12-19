@@ -77,7 +77,7 @@
     }
 
     CGRect hitBounds = hitView.bounds;
-    CGFloat displacement = CGRectGetHeight(hitBounds) * 0.3;
+    CGFloat displacement = CGRectGetHeight(hitBounds) * 0.30000001192092896; // exact float32 literal promoted to double
     CGRect hitRectInKeyboard = [hitView convertRect:hitBounds toView:self];
 
     [self addPoint:CGPointMake(point.x + displacement, point.y)
