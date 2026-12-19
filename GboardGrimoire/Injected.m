@@ -135,6 +135,16 @@ static UIView *MGMenuSubview(UIView *root, SEL getter) {
     return ((id (*)(id, SEL))objc_msgSend)(root, getter);
 }
 
+static void MGStylePopupSurface(UIView *view) {
+    view.backgroundColor = MGColor(0x303340);
+    view.layer.cornerRadius = 12.0;
+    if (@available(iOS 13.0, *)) view.layer.cornerCurve = kCACornerCurveContinuous;
+    view.layer.borderWidth = 0.75;
+    view.layer.borderColor = MGKeyBorderColor().CGColor;
+    view.layer.masksToBounds = YES;
+    MGStyleLabelsRecursively(view, NO);
+}
+
 static void MGStyleMenuItem(UIView *view) {
     view.backgroundColor = MGColor(0x303340);
     view.layer.cornerRadius = 9.0;
@@ -166,6 +176,8 @@ static void MGStyleKeyboardTree(UIView *root) {
     if ([className isEqualToString:@"GKBSoftKeyboardView"] ||
         [className isEqualToString:@"GKBSoftKeyboardViewWithFixedLayout"] ||
         [className isEqualToString:@"GKBSoftKeyboardFragmentView"]) root.backgroundColor = MGCanvasColor();
+    if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
+    if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBSoftKeyListView"]) {
         root.backgroundColor = UIColor.clearColor;
         if ([root isKindOfClass:UITableView.class]) {
@@ -175,7 +187,21 @@ static void MGStyleKeyboardTree(UIView *root) {
             table.scrollEnabled = NO;
         }
     }
+    if ([className isEqualToString:@"GKBSoftKeyCollectionView"]) {
+        root.backgroundColor = UIColor.clearColor;
+        if ([root isKindOfClass:UICollectionView.class]) {
+            UICollectionView *collection = (UICollectionView *)root;
+            collection.backgroundColor = UIColor.clearColor;
+            collection.scrollIndicatorInsets = UIEdgeInsetsZero;
+        }
+    }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
+    if ([className isEqualToString:@"GKBBasicPopupView"] ||
+        [className isEqualToString:@"GKBPopupBubbleWrapper"]) MGStylePopupSurface(root);
+    if ([className isEqualToString:@"GKBSlidePopupView"]) {
+        // Preserve the custom popup path/shape layer; style its text only.
+        MGStyleLabelsRecursively(root, NO);
+    }
     if ([className hasSuffix:@"SoftKeyView"]) MGStyleKey(root, NO);
     for (UIView *child in root.subviews) MGStyleKeyboardTree(child);
 }
