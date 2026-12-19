@@ -726,36 +726,133 @@ static void MGClearObjectIvar(id object, const char *name) {
 }
 
 - (void)applyViewAttributesFromSoftKeyDefinition {
-    // Verified forward-application portion of updateView. The original also
-    // reconciles old attribute dictionaries/defaults and removes stale keys;
-    // that rollback/cache path is intentionally not approximated here.
+    // IMP 0x10027ca3c. Keep the original value for every view/attribute pair
+    // the first time Gboard applies an override. When a definition stops
+    // declaring that pair, restore the saved value and remove the cache entry.
     id definition = self.softKeyDef;
-    NSArray *viewAttributes = MGSendObject(definition, @selector(viewAttributesArray));
-    if (viewAttributes.count == 0) return;
+    NSArray *viewAttributeDefinitions =
+        MGSendObject(definition, @selector(viewAttributesArray));
 
-    id themeControllerClass = NSClassFromString(@"GKBThemeController");
+    NSMutableDictionary *defaultsByView =
+        MGGetObjectIvar(self, "_defaultAttributes");
+    if (!defaultsByView) {
+        defaultsByView = [NSMutableDictionary dictionary];
+        MGSetObjectIvar(self, "_defaultAttributes", defaultsByView);
+    }
+
+    NSMutableSet *staleViewIDs =
+        [NSMutableSet setWithArray:defaultsByView.allKeys];
+
+    UIView *hostContent = self.hostView.subviews.firstObject;
+    Class themeControllerClass = NSClassFromString(@"GKBThemeController");
     id themeController = MGSendObject(themeControllerClass, @selector(sharedInstance));
-    SEL applySelector = NSSelectorFromString(@"applyAttributeDef:forView:");
+    SEL applyAttributeSelector = NSSelectorFromString(@"applyAttributeDef:forView:");
 
-    for (id viewAttributeDefinition in viewAttributes) {
+    for (id viewAttributeDefinition in viewAttributeDefinitions) {
         if (!MGSendBool(viewAttributeDefinition, @selector(hasViewId))) continue;
-        id viewID = MGSendObject(viewAttributeDefinition, @selector(viewId));
-        if (!viewID) continue;
 
-        UIView *contentRoot = self.hostView.subviews.firstObject;
-        UIView *targetView = contentRoot
-            ? [contentRoot gkb_findViewById:[viewID description]]
-            : nil;
+        id rawViewID = MGSendObject(viewAttributeDefinition, @selector(viewId));
+        NSString *viewID = [rawViewID isKindOfClass:NSString.class]
+            ? rawViewID : [rawViewID description];
+        if (viewID.length == 0) continue;
+
+        [staleViewIDs removeObject:viewID];
+
+        UIView *targetView = nil;
+        SEL findViewSelector = NSSelectorFromString(@"gkb_findViewById:");
+        if ([hostContent respondsToSelector:findViewSelector]) {
+            targetView = ((id (*)(id, SEL, id))objc_msgSend)(
+                hostContent, findViewSelector, viewID
+            );
+        }
         if (!targetView) continue;
+
+        NSMutableDictionary *savedDefaults = defaultsByView[viewID];
+        if (![savedDefaults isKindOfClass:NSMutableDictionary.class]) {
+            savedDefaults = [NSMutableDictionary dictionary];
+            defaultsByView[viewID] = savedDefaults;
+        }
 
         NSArray *attributeDefinitions =
             MGSendObject(viewAttributeDefinition, @selector(attributesArray));
+        NSMutableSet *staleAttributeNames =
+            [NSMutableSet setWithArray:savedDefaults.allKeys];
+
         for (id attributeDefinition in attributeDefinitions) {
-            if (![themeController respondsToSelector:applySelector]) break;
-            ((void (*)(id, SEL, id, id))objc_msgSend)(
-                themeController, applySelector, attributeDefinition, targetView
+            NSString *attributeName =
+                MGSendObject(attributeDefinition, @selector(attributeName));
+            if (attributeName.length == 0) continue;
+
+            // Existing cache entry means this property has already had its
+            // pre-theme value saved. Otherwise capture it now, using NSNull
+            // to represent a nil KVC value.
+            if (![savedDefaults.allKeys containsObject:attributeName]) {
+                id originalValue = nil;
+                @try {
+                    originalValue = [targetView valueForKey:attributeName];
+                } @catch (NSException *exception) {
+                    NSLog(@"[GboardGrimoire] cannot read %@ on %@: %@",
+                          attributeName, NSStringFromClass(targetView.class),
+                          exception.reason);
+                }
+                savedDefaults[attributeName] = originalValue ?: NSNull.null;
+            }
+
+            [staleAttributeNames removeObject:attributeName];
+
+            if ([themeController respondsToSelector:applyAttributeSelector]) {
+                ((void (*)(id, SEL, id, id))objc_msgSend)(
+                    themeController, applyAttributeSelector,
+                    attributeDefinition, targetView
+                );
+            }
+        }
+
+        // Restore values whose attributes disappeared from this key's
+        // current definition, then forget those saved defaults.
+        for (NSString *attributeName in [staleAttributeNames allObjects]) {
+            id originalValue = savedDefaults[attributeName];
+            if (originalValue == NSNull.null) originalValue = nil;
+            @try {
+                [targetView setValue:originalValue forKey:attributeName];
+            } @catch (NSException *exception) {
+                NSLog(@"[GboardGrimoire] cannot restore %@ on %@: %@",
+                      attributeName, NSStringFromClass(targetView.class),
+                      exception.reason);
+            }
+            [savedDefaults removeObjectForKey:attributeName];
+        }
+
+        if (savedDefaults.count == 0) {
+            [defaultsByView removeObjectForKey:viewID];
+        }
+    }
+
+    // View IDs absent from the new definition are no longer themed. Restore
+    // every saved KVC value before deleting their outer cache entry.
+    for (NSString *viewID in [staleViewIDs allObjects]) {
+        NSMutableDictionary *savedDefaults = defaultsByView[viewID];
+        UIView *targetView = nil;
+        SEL findViewSelector = NSSelectorFromString(@"gkb_findViewById:");
+        if ([hostContent respondsToSelector:findViewSelector]) {
+            targetView = ((id (*)(id, SEL, id))objc_msgSend)(
+                hostContent, findViewSelector, viewID
             );
         }
+        if (targetView) {
+            for (NSString *attributeName in savedDefaults) {
+                id originalValue = savedDefaults[attributeName];
+                if (originalValue == NSNull.null) originalValue = nil;
+                @try {
+                    [targetView setValue:originalValue forKey:attributeName];
+                } @catch (NSException *exception) {
+                    NSLog(@"[GboardGrimoire] cannot restore %@ on %@: %@",
+                          attributeName, NSStringFromClass(targetView.class),
+                          exception.reason);
+                }
+            }
+        }
+        [defaultsByView removeObjectForKey:viewID];
     }
 }
 
