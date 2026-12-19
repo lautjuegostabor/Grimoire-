@@ -587,9 +587,12 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         BOOL bubblePopupLayout = bubbleWrapperClass
             ? MGInstallSwizzle(bubbleWrapperClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
-        BOOL menuLayout = menuClass
-            ? MGInstallSwizzle(menuClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
-            : NO;
+        // GKBMenuKeyboardView does not implement layoutSubviews: it inherits
+        // the already-swizzled GKBSoftKeyboardView implementation. Installing
+        // a second alias here would resolve back to the parent wrapper and recurse.
+        // The inherited hook styles the menu tree; its configuration hook below
+        // restyles the tree after Gboard rebuilds the language/one-hand layout.
+        BOOL menuLayout = keyboardLayout;
         BOOL menuConfiguration = menuClass
             ? MGInstallSwizzle(menuClass,
                 NSSelectorFromString(@"configureForLanguageCount:shouldShowOneHandMode:width:height:"),
