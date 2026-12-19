@@ -44,7 +44,7 @@ También se identificaron ivars `_styleDefinition`, `_keyboardDefinition` y `_st
 
 El punto menos invasivo para el primer rediseño es conservar la creación y las acciones originales de cada `GKBSoftKeyView`, y aplicar presentación después de `setSoftKeyDef:` y durante el layout. La lógica de construcción de filas/teclas debe permanecer en Gboard.
 
-La semántica de Shift/Backspace debe resolverse preferentemente desde `keyCodeForPressAction` o los campos del `GKBSoftKeyDef` en runtime, no depender exclusivamente del texto visible o de etiquetas de accesibilidad.
+La implementación visual actual usa provisionalmente `accessibilityLabel`, `accessibilityHint` y el texto de las etiquetas de cada `GKBSoftKeyView` para reconocer Shift/retroceso. Es una heurística multilenguaje y no está validada en dispositivo para todas las configuraciones; cuando no reconoce la etiqueta deja la tecla con el estilo neutro. No se asignan valores numéricos supuestos de `keyCodeForPressAction`. La relación completa entre `GKBSoftKeyDef`, `keyCode` y las teclas especiales permanece pendiente.
 
 ## Alcance de la evidencia
 
