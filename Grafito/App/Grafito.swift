@@ -11,12 +11,23 @@ struct GrafitoApp: App {
 struct KeyboardSettings: View {
     @State private var sample = ""
 
+    @State private var height = KeyboardHeight.percent
+
     var body: some View {
         NavigationStack {
             Form {
                 Section("Activar teclado") {
                     Text("En Ajustes, entrá a General › Teclado › Teclados › Agregar nuevo teclado y elegí Grafito.")
 
+                }
+                Section("Ajustes del teclado") {
+                    if KeyboardHeight.shared != nil {
+                        Stepper("Altura: \(height) %", value: $height, in: 80...120, step: 5)
+                            .onChange(of: height) { KeyboardHeight.percent = $0 }
+                    } else {
+                        Text("Para ajustar la altura, abrí el menú Ajustes en el propio teclado.")
+                    }
+                    Text("Para usar la vibración, activá Permitir acceso total en Ajustes › General › Teclado › Teclados › Grafito.")
                 }
                 Section("Probá escribir") {
                     TextField("Escribí acá", text: $sample, axis: .vertical)

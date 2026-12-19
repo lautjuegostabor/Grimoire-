@@ -12,10 +12,14 @@ targets:
   Grafito:
     type: application
     platform: iOS
-    sources: [App]
+    sources: [App, Shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito
+    entitlements:
+      path: Build/App.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ar.grimoire.grafito]
     info:
       path: Build/App.plist
       properties:
@@ -27,11 +31,15 @@ targets:
   GrafitoKeyboard:
     type: app-extension
     platform: iOS
-    sources: [Keyboard, Core, Themes, Resources]
+    sources: [Keyboard, Core, Themes, Resources, Shared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito.keyboard
         APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: Build/Keyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ar.grimoire.grafito]
     info:
       path: Build/Keyboard.plist
       properties:
@@ -44,7 +52,7 @@ targets:
             PrimaryLanguage: es-AR
             IsASCIICapable: true
             PrefersRightToLeft: false
-            RequestsOpenAccess: false
+            RequestsOpenAccess: true
 schemes:
   Grafito:
     build:

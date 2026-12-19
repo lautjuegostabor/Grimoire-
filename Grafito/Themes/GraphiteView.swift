@@ -91,8 +91,23 @@ struct GraphiteView: View {
                     Button(state.spanish ? "Español" : "English") { state.perform(.language) }
                         .accessibilityLabel("Cambiar idioma")
                     Spacer()
-                    Button(state.vibration ? "Háptica ✓" : "Háptica") {
-                        state.perform(.haptic); state.touchFeedback()
+                    Menu("Ajustes") {
+                        if state.fullAccess {
+                            Button(state.vibration ? "Desactivar vibración" : "Activar vibración") {
+                                state.perform(.haptic); state.touchFeedback()
+                            }
+                        } else {
+                            Text("Para vibrar, activá Permitir acceso total en Ajustes de iOS › Teclados › Grafito.")
+                        }
+                        if KeyboardHeight.shared == nil {
+                            Menu("Altura") {
+                                ForEach(Array(stride(from: 80, through: 120, by: 5)), id: \.self) { percent in
+                                    Button("\(percent) %") { state.adjustLocalHeight(percent) }
+                                }
+                            }
+                        } else {
+                            Text("Podés cambiar la altura desde la app Grafito.")
+                        }
                     }
                 }
                 .padding(.horizontal, width * 0.06)

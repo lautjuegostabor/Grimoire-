@@ -26,7 +26,24 @@ final class KeyboardState: ObservableObject {
     @Published var page = KeyboardPage.letters
     @Published var candidates = [String]()
     weak var controller: UIInputViewController?
-    private let feedback = UIImpactFeedbackGenerator(style: .light)
+    private var feedback: UIImpactFeedbackGenerator?
+    @Published private(set) var fullAccess = false
+    func prepareFeedback() {
+        guard let controller else { return }
+        fullAccess = controller.hasFullAccess
+        if #available(iOS 17.5, *) {
+            feedback = UIImpactFeedbackGenerator(style: .medium, view: controller.view)
+        } else {
+            feedback = UIImpactFeedbackGenerator(style: .medium)
+        }
+        if fullAccess && vibration { feedback?.prepare() }
+    }
+
+    func adjustLocalHeight(_ percent: Int) {
+        guard KeyboardHeight.shared == nil else { return }
+        KeyboardHeight.percent = percent
+        controller?.view.setNeedsLayout()
+    }
     private let engine = SystemSuggestions()
     private var lastShift = -Double.infinity
     private var lastSpace = -Double.infinity
@@ -133,9 +150,9 @@ final class KeyboardState: ObservableObject {
     }
 
     func touchFeedback() {
-        guard vibration else { return }
-        feedback.impactOccurred(intensity: 0.65)
-        feedback.prepare()
+        guard vibration, controller?.hasFullAccess == true else { return }
+        feedback?.impactOccurred()
+        feedback?.prepare()
     }
 
     private func replace(_ count: Int, with text: String) {
