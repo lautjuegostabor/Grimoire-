@@ -194,7 +194,10 @@ struct GraphiteView: View {
         .frame(maxWidth: .infinity).frame(height: h)
         .overlay(KeyTouchSurface(title: title, options: variants, repeatDelete: style == .erase,
                                  moveCursor: style == .space, down: { state.touchFeedback() },
-                                 tap: tap, alternate: { state.perform(.type($0)) },
+                                 tap: tap, tapAt: { offset in
+                                    if case .type(let text) = action { state.typeAt(text, offset: offset) }
+                                    else { tap() }
+                                 }, alternate: { state.perform(.type($0)) },
                                  move: { state.perform(.cursor($0)) }))
         .accessibilityElement(children: .ignore).accessibilityLabel(label ?? title)
         .accessibilityAddTraits(.isButton).accessibilityAction { tap() }

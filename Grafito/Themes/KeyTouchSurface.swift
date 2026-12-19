@@ -9,6 +9,7 @@ struct KeyTouchSurface: UIViewRepresentable {
     var moveCursor: Bool
     var down: () -> Void
     var tap: () -> Void
+    var tapAt: (Double) -> Void
     var alternate: (String) -> Void
     var move: (Int) -> Void
 
@@ -26,11 +27,13 @@ final class TouchKey: UIView {
     private var origin: CGFloat = 0
     private var offset = 0
     private var held = false
+    private var initialOffset = 0.0
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let config = configuration else { return }
         cancel()
         active = config
+        initialOffset = Double(2 * touch.location(in: self).x / max(bounds.width,1) - 1)
         origin = touch.location(in: window).x
         config.down()
         backgroundColor = UIColor.white.withAlphaComponent(0.10)
@@ -97,7 +100,7 @@ final class TouchKey: UIView {
         let inside = touches.first.map { bounds.insetBy(dx: -7, dy: -8).contains($0.location(in: self)) } ?? false
         cancel()
         if wasHeld && config.options.indices.contains(index) { config.alternate(config.options[index]) }
-        else if inside && !config.repeatDelete && !(wasHeld && config.moveCursor) { config.tap() }
+        else if inside && !config.repeatDelete && !(wasHeld && config.moveCursor) { config.tapAt(initialOffset) }
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { cancel() }

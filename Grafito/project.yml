@@ -36,6 +36,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ar.grimoire.grafito.keyboard
         APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_OBJC_BRIDGING_HEADER: Core/WordScore.h
     entitlements:
       path: Build/Keyboard.entitlements
       properties:

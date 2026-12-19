@@ -1,0 +1,7 @@
+The Spanish counts are adapted from Universal Dependencies Spanish AnCora r2.15, by the AnCora and UD Spanish AnCora contributors.
+https://github.com/UniversalDependencies/UD_Spanish-AnCora/tree/r2.15
+Spanish count data: CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+The English counts are adapted from Universal Dependencies English Web Treebank r2.15, by the English Web Treebank and UD English EWT contributors.
+https://github.com/UniversalDependencies/UD_English-EWT/tree/r2.15
+English count data: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Changes: extracted lowercase unigram and adjacent-word counts, omitted punctuation and pruned the tables. No endorsement is implied.

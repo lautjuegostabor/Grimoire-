@@ -8,13 +8,13 @@ enum KeyAction {
 
 struct SystemSuggestions {
     private let checker = UITextChecker()
-    func lookup(_ word: String, spanish: Bool) -> (guesses: [String], completions: [String]) {
-        guard !word.isEmpty, word.count <= 36 else { return ([], []) }
+    func lookup(_ word: String, spanish: Bool) -> (guesses: [String], completions: [String], recognized: Bool) {
+        guard !word.isEmpty, word.count <= 36 else { return ([], [], false) }
         let range = NSRange(word.startIndex..., in: word)
         let language = spanish ? LanguageSupport.spanishDictionary(in: UITextChecker.availableLanguages) : "en_US"
         let miss = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language)
         let guesses = miss == range ? checker.guesses(forWordRange: range, in: word, language: language) ?? [] : []
-        return (guesses, checker.completions(forPartialWordRange: range, in: word, language: language) ?? [])
+        return (guesses, checker.completions(forPartialWordRange: range, in: word, language: language) ?? [], miss.location == NSNotFound)
     }
 }
 
@@ -45,6 +45,33 @@ final class KeyboardState: ObservableObject {
         controller?.view.setNeedsLayout()
     }
     private let engine = SystemSuggestions()
+    private var models = [Bool: ContextModel]()
+    private var offsets = [Double]()
+    private var trackedContext = ""
+    private var rejected = UserDefaults.standard.stringArray(forKey: "rejectedRepairs") ?? []
+    init() {
+        DispatchQueue.global(qos: .utility).async {
+            let models = [true: ContextModel(language: "es"), false: ContextModel(language: "en")]
+            DispatchQueue.main.async { [weak self] in
+                self?.models = models
+                self?.languageOfSource = nil
+                self?.refresh()
+            }
+        }
+    }
+
+    func typeAt(_ text: String, offset: Double) {
+        let prefix = before
+        let token = TypingRules.token(prefix)
+        if trackedContext != prefix || offsets.count != token.count {
+            offsets = Array(repeating: 0, count: token.count)
+        }
+        perform(.type(text))
+        if text.count == 1 && text.first?.isLetter == true { offsets.append(offset) }
+        else { offsets.removeAll() }
+        trackedContext = before
+    }
+
     private var lastShift = -Double.infinity
     private var lastSpace = -Double.infinity
     private var source = ""
@@ -135,18 +162,45 @@ final class KeyboardState: ObservableObject {
         sourceContext = context
         source = word
         languageOfSource = spanish
+        let previous = ContextModel.previous(context, dropping: word.count)
+        let model = models[spanish]
+        func unique(_ values: [String]) -> [String] {
+            var seen = Set<String>()
+            return Array(values.filter { seen.insert($0.lowercased()).inserted }.prefix(3))
+        }
         if word.isEmpty {
             correction = nil
-            candidates = regularField && proxy?.autocorrectionType != .no
-                ? LanguageSupport.phraseOptions(before: context, spanish: spanish) : []
+            candidates = regularField && proxy?.autocorrectionType != .no && context.last == " "
+                ? unique(LanguageSupport.phraseOptions(before: context, spanish: spanish) + (model?.next(previous) ?? [])) : []
             return
         }
-        let results = engine.lookup(word, spanish: spanish)
-        correction = results.guesses.first.flatMap { TypingRules.nearby(word,$0) ? $0 : nil }
-        var seen = Set<String>()
-        candidates = Array((results.guesses + results.completions).filter {
-            $0.caseInsensitiveCompare(word) != .orderedSame && seen.insert($0.lowercased()).inserted
-        }.prefix(3))
+        let literal = word.lowercased()
+        let primary = engine.lookup(word, spanish: spanish)
+        let secondary = engine.lookup(word, spanish: !spanish)
+        let recognized = primary.recognized || secondary.recognized || personalWords.contains(literal)
+            || LanguageSupport.regionalWords.contains(literal)
+        let regional = spanish && previous == "vos"
+            ? LanguageSupport.regionalWords.filter { ContextModel.plain($0) == literal && $0 != literal }.sorted() : []
+        let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? [])
+        var scores = [String: Double]()
+        for (rank, raw) in variants.enumerated() {
+            let w = raw.lowercased()
+            guard w != literal, TypingRules.nearby(literal,w) else { continue }
+            let spatial = trackedContext == context ? ContextModel.edgeEvidence(word: literal, candidate: w, offsets: offsets) : 0
+            let score = grafitoWordScore(Int32(rank), Int32(model?.counts[w] ?? 0),
+                        Int32(model?.following[previous]?[w] ?? 0), spatial, ContextModel.plain(w) == literal ? 1 : 0)
+                        + (regional.contains(w) ? 6 : 0)
+            scores[w] = max(scores[w] ?? 0,score)
+        }
+        let ranked = scores.keys.sorted { scores[$0] == scores[$1] ? $0 < $1 : scores[$0]! > scores[$1]! }
+        correction = nil
+        if let best = ranked.first, !rejected.contains(literal + "→" + best),
+           grafitoMayReplace(scores[best]!, ranked.dropFirst().first.flatMap { scores[$0] } ?? 0,
+                             recognized ? 1 : 0, regional.contains(best) ? 1 : 0) != 0 {
+            correction = best
+        }
+        candidates = unique([word] + ranked + primary.completions)
+
     }
 
     func touchFeedback() {
@@ -167,6 +221,13 @@ final class KeyboardState: ObservableObject {
         guard regularField, proxy?.autocorrectionType != .no, proxy?.selectedText?.isEmpty != false,
               TypingRules.canCorrect(before: context, after: after), word != keepOriginal else {
             proxy?.insertText(separator)
+            return
+        }
+        if spanish, separator == "?", let phrase = ContextModel.greeting(in: context),
+           phrase.original != phrase.replacement,
+           !rejected.contains(phrase.original.lowercased() + "→" + phrase.replacement.lowercased()) {
+            replace(phrase.original.count, with: phrase.replacement + separator)
+            rememberReplacement(phrase.replacement + separator, original: phrase.original)
             return
         }
         guard !personalWords.contains(word.lowercased()),
@@ -203,6 +264,12 @@ final class KeyboardState: ObservableObject {
                before.hasSuffix(previousUndo.ending), proxy.selectedText?.isEmpty != false {
                 replace(previousUndo.ending.count, with: previousUndo.original)
                 keepOriginal = previousUndo.original
+                let pair = previousUndo.original.lowercased() + "→" + previousUndo.ending.dropLast().lowercased()
+                rejected.removeAll { $0 == pair }
+                rejected.append(pair)
+                rejected = Array(rejected.suffix(128))
+                UserDefaults.standard.set(rejected, forKey: "rejectedRepairs")
+                languageOfSource = nil
             } else { proxy.deleteBackward() }
         case .page(let next): page = next
         case .language:
