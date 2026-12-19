@@ -5,7 +5,7 @@ Este directorio ya contiene **código de modificación para la extensión origin
 ## Fuentes respetadas
 
 - `Keyboard.ipa`: única base funcional. Las clases y selectores enganchados se verificaron en sus metadatos Objective-C: `GKBSoftKeyView`, `GKBSoftKeyboardView`, `GKBSoftKeyboardFragmentView`, `setSoftKeyDef:`, `setIsHighlighted:`, `layoutSublayersOfLayer:` y `layoutSubviews`.
-- `VolteRounded-Bold.ttf`: se toma exclusivamente de `Grimoire-v1.1.12.ipa` (`GrimoireWidgetsExtension.appex`). Esta rama no incorpora recursos ni binarios de Grafito.
+- `VolteRounded-Bold.ttf`: se toma exclusivamente de `Grimoire-v1.1.12.ipa` (`GrimoireWidgetsExtension.appex`).
 - `Icons8-Audit-Candidates/`: 44 PNG enumerados por `ui-icons-audit.json` de `Grimoire-v1.1.12.ipa`. El audit los atribuye a Icons8, pero no acredita que todos sean de la familia Plumpy. No se los etiqueta como Plumpy sin confirmación visual/licencia.
 - La imagen de referencia del usuario define la dirección: fondo carbón, teclas volumétricas oscuras, Shift violeta y retroceso coral.
 
