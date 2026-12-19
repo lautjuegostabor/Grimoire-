@@ -38,7 +38,7 @@ En macOS, con el IPA original y el dylib compilado:
 ```sh
 ./scripts/package-ipa.sh /ruta/Keyboard.ipa /ruta/GboardGrimoire.dylib ./Gboard-Grimoire-ready-to-sign.ipa
 ```
-El script modifica el Mach-O original de `Gboard.appex/Gboard` añadiendo `LC_LOAD_DYLIB` con `install_name_tool`, y copia el dylib y los recursos dentro de la extensión. La salida es **sin firma**: al modificar el Mach-O, la firma de Google deja de ser válida. El empaquetador no finge ni elimina certificados para declarar instalable el archivo.
+El paquete binario `GboardGrimoire-Resources.tar.gz` se entrega separado del código fuente; no se incluye en el árbol Git por ser recursos de terceros. El script lo recibe como tercer argumento si no existe una carpeta `Resources/` local. El script modifica el Mach-O original de `Gboard.appex/Gboard` añadiendo `LC_LOAD_DYLIB` con `install_name_tool`, y copia el dylib y los recursos dentro de la extensión. La salida es **sin firma**: al modificar el Mach-O, la firma de Google deja de ser válida. El empaquetador no finge ni elimina certificados para declarar instalable el archivo.
 
 Para instalarlo hacen falta firmas válidas para la app, la extensión y la biblioteca, perfiles que coincidan con bundle IDs y entitlements, y una prueba en un iPhone. El bundle ID original de la extensión es `com.google.keyboard.KeyboardExtension`; no debe suponerse que un perfil personal pueda firmarlo. No se incluyen certificados, perfiles privados ni credenciales.
 
