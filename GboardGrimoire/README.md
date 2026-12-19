@@ -1,40 +1,65 @@
-# Gboard Grimoire UI — ingeniería inversa y rediseño inicial
+# Gboard Grimoire — modificación visual de la extensión original
 
-Este trabajo modifica la extensión original de Gboard. No crea un teclado alternativo ni reemplaza su lógica de entrada.
+Este proyecto modifica la presentación de las vistas de tecla de **Gboard**. No crea otro teclado, no sustituye el controlador de entrada ni reimplementa las acciones de escritura. El único IPA base permitido es `Keyboard.ipa`.
 
-## Base funcional
+## Diseño aplicado
+- Fondo gris carbón (`#292C37`).
+- Teclas oscuras (`#373A47`) con borde y sombra.
+- Shift violeta (`#8D83F4`).
+- Retroceso coral (`#F16F79`).
+- Tipografía Volte Rounded Bold, con fallback a la fuente original si el recurso no se encuentra.
+- Espacio y retorno conservan su geometría y acciones originales.
 
-`Keyboard.ipa` es la única base funcional. El ejecutable de la extensión es `Payload/Gboard.app/PlugIns/Gboard.appex/Gboard`.
+## Fuentes y recursos
+- `Keyboard.ipa`: única base de Gboard.
+- `Grimoire-v1.1.12.ipa`: fuente de `VolteRounded-Bold.ttf` y de los PNG de `Resources/Icons8-Audit-Candidates/`.
+- `Grafito-UIKit-26fc0a5.ipa`: **no se usa**. No se incorpora código, recurso ni dependencia de Grafito.
+- Los 44 PNG aparecen en el inventario `ui-icons-audit.json` como Icons8. El inventario no certifica la familia Plumpy ni los derechos de redistribución; se conservan como candidatos auditados y no se etiquetan como Plumpy.
+- La fuente tiene family/style `Volte Rounded Bold` y PostScript name `VolteRounded-Bold`; coincide byte por byte con el archivo de Grimoire.
+- Revisar `Resources/THIRD_PARTY_NOTICES.md` antes de redistribuir.
 
-La extracción completa del IPA fue verificada ruta por ruta y tamaño por tamaño. Ver [KEYBOARD_IPA_EXTRACTION.md](KEYBOARD_IPA_EXTRACTION.md).
+## Implementación
+`Injected.m` aplica hooks posteriores a las implementaciones originales:
+- `GKBSoftKeyView`: `setSoftKeyDef:`, `setIsHighlighted:`, `layoutSublayersOfLayer:`.
+- `GKBSoftKeyboardView` y `GKBSoftKeyboardFragmentView`: `layoutSubviews`.
 
-## Ingeniería inversa publicada
+Los hooks conservan las vistas, el hit-testing, los eventos táctiles, los códigos de acción y el cálculo de frames de Gboard. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
 
-La carpeta [Reconstructed](Reconstructed/) contiene reconstrucciones en Objective-C/Objective-C++ a partir del binario ARM64 y de los metadatos Objective-C. Cada archivo identifica los IMP y límites de evidencia.
+## Compilación
+Requiere macOS, Xcode Command Line Tools, SDK iOS y Theos:
+```sh
+export THEOS=/ruta/a/theos
+./scripts/build.sh
+```
+El entorno en que se preparó este trabajo no dispone de Xcode, SDK iOS ni Theos. Por eso no se afirma que el dylib esté compilado o probado.
 
-- [GKBSoftKeyboardFragmentView.reconstructed.mm](Reconstructed/GKBSoftKeyboardFragmentView.reconstructed.mm): inicialización, recorrido de líneas y teclas, creación de vistas, resolución de tamaños y redondeo de rectángulos.
-- [GKBSoftKeyView.reconstructed.mm](Reconstructed/GKBSoftKeyView.reconstructed.mm): búsqueda del `keyCode` mediante `actionsArray`, sin depender del texto localizado.
-- [GKBSoftKeyboardView.reconstructed.mm](Reconstructed/GKBSoftKeyboardView.reconstructed.mm): actualización de definiciones de tecla por identificador.
-- [GKBSoftKeyboardViewIndexes.reconstructed.mm](Reconstructed/GKBSoftKeyboardViewIndexes.reconstructed.mm): índices de vistas de tecla y de titulares de listas.
-- [GKBSoftKeyboardViewLayout.reconstructed.mm](Reconstructed/GKBSoftKeyboardViewLayout.reconstructed.mm): callback del delegado después del layout.
-- [RECONSTRUCTION_STATUS.md](Reconstructed/RECONSTRUCTION_STATUS.md): estado de reconstrucción método por método.
+## Preparar un IPA para firma
+En macOS, con el IPA original y el dylib compilado:
+```sh
+./scripts/package-ipa.sh /ruta/Keyboard.ipa /ruta/GboardGrimoire.dylib ./Gboard-Grimoire-ready-to-sign.ipa
+```
+El script modifica el Mach-O original de `Gboard.appex/Gboard` añadiendo `LC_LOAD_DYLIB` con `install_name_tool`, y copia el dylib y los recursos dentro de la extensión. La salida es **sin firma**: al modificar el Mach-O, la firma de Google deja de ser válida. El empaquetador no finge ni elimina certificados para declarar instalable el archivo.
 
-La geometría interna completa de `GKBSoftKeyboardFragmentView.layoutSubviews` y otros métodos de touch/layout sigue en análisis; no se sustituye con una fórmula inventada. El contenido reconstruido no es el fuente original de Google y no debe confundirse con una app ya compilada.
+Para instalarlo hacen falta firmas válidas para la app, la extensión y la biblioteca, perfiles que coincidan con bundle IDs y entitlements, y una prueba en un iPhone. El bundle ID original de la extensión es `com.google.keyboard.KeyboardExtension`; no debe suponerse que un perfil personal pueda firmarlo. No se incluyen certificados, perfiles privados ni credenciales.
 
-## Recursos visuales
+## Verificación de extracción
+Todos los archivos regulares de los dos ZIP fuente se compararon contra sus extracciones por tamaño y SHA-256:
 
-Los recursos para el rediseño se toman exclusivamente de `Grimoire-v1.1.12.ipa`:
+| Fuente | Entradas | Coincidencias | Diferencias |
+|---|---:|---:|---:|
+| `Keyboard.ipa` | 2.051 | 2.051 | 0 |
+| `Grimoire-v1.1.12.ipa` | 266 | 266 | 0 |
 
-- `VolteRounded-Bold.ttf`, localizado y comparado byte por byte con el recurso extraído de Grimoire.
-- 44 PNG auditados como candidatos de Icons8; la pertenencia de cada uno a la familia Plumpy debe confirmarse antes de incorporarlos.
+Los recursos incluidos proceden de Grimoire. Grafito queda excluido.
 
-Los recursos binarios están extraídos localmente, pero todavía no están incorporados a este directorio de GitHub.
+## Estado real
+- [x] Análisis ARM64 y metadatos Objective-C.
+- [x] Módulo visual Objective-C y Makefile Theos.
+- [x] Fuente Volte Rounded e inventario de recursos Icons8.
+- [x] Empaquetador para macOS.
+- [x] Cotejo integral de los archivos de Gboard y Grimoire.
+- [ ] Compilar con Theos/Xcode.
+- [ ] Firmar con perfiles/certificados válidos.
+- [ ] Instalar y probar en iPhone: escritura, Shift, retroceso, espacio, retorno, predicción, dictado, idiomas, teclado numérico y cambio de teclado.
 
-## Capa de modificación visual
-
-- `Injected.m`: primer módulo Objective-C de estilizado de vistas originales.
-- `Makefile`: configuración de compilación Theos.
-
-## Estado de compilación e integración
-
-Todavía no se compiló ni validó el código en un dispositivo. Falta cerrar los métodos de geometría y touch, integrar recursos de Grimoire, enganchar la biblioteca al proceso de `Gboard.appex`, firmar el paquete y probar escritura, borrado, Shift, espacio, Return, predicción y cambio de idioma. No se afirma que exista ya un IPA modificado instalable.
+No se presenta como final ni instalable un IPA que no haya pasado estas últimas comprobaciones.
