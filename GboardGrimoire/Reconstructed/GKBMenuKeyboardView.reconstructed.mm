@@ -1,5 +1,5 @@
-// GKBMenuKeyboardView — partial source reconstruction from Keyboard.ipa ARM64.
-// NOT Google's original source. Geometry/configuration methods remain owned by Gboard.
+// GKBMenuKeyboardView — source reconstruction from Keyboard.ipa ARM64.
+// NOT Google's original source.
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 
@@ -32,10 +32,6 @@
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
    shouldShowOneHandMode:(BOOL)showOneHandMode;
-- (void)configureForLanguageCount:(NSInteger)languageCount
-           shouldShowOneHandMode:(BOOL)showOneHandMode
-                            width:(CGFloat)width
-                           height:(CGFloat)height;
 @end
 
 static void MGApplyMenuItemSelectorToSubviews(UIView *container,
