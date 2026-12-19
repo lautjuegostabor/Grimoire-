@@ -14,8 +14,7 @@ Clase del menú de idiomas/ajustes. Runtime metadata: 31 métodos de instancia y
 
 ## Métodos aún no reconstruidos
 
-- `configureForLanguageCount:shouldShowOneHandMode:width:height:` (IMP `0x1002722ac`): configuración principal de filas/columnas, tamaños y elementos activos.
-- `configureForLanguageCount:shouldShowOneHandMode:width:height:` (IMP `0x1002722ac`): construye la selección visible de vistas y sus constraints en función del número de idiomas, modo una mano, ancho y alto. Su reconstrucción completa sigue pendiente.
+- `configureForLanguageCount:shouldShowOneHandMode:width:height:` (IMP `0x1002722ac`): arma la selección visible de vistas y constraints a partir de la cantidad de idiomas, el modo una mano, el ancho y la altura. La rutina queda parcialmente analizada; falta cerrar sus ramas y restricciones exactas.
 
 Queda pendiente `configureForLanguageCount:shouldShowOneHandMode:width:height:` (IMP `0x1002722ac`) y la geometría específica implementada por cada `GKBMenuItemSoftKeyView`. Los outlets restantes tienen getters/setters de almacenamiento para settings, modo una mano, seis idiomas y el teclado siguiente. La capa visual puede cambiar color, tipografía y fondo, pero no reescribe los algoritmos de disposición ni de selección.
 
