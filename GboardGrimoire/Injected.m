@@ -204,9 +204,9 @@ static void MGStyleKeyboardTree(UIView *root) {
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
     if ([className isEqualToString:@"GKBBasicPopupView"] ||
-        [className isEqualToString:@"GKBPopupBubbleWrapper"] ||
-        [className isEqualToString:@"GKBSelectorPopupView"]) MGStylePopupSurface(root);
-    if ([className isEqualToString:@"GKBSlidePopupView"]) {
+        [className isEqualToString:@"GKBPopupBubbleWrapper"]) MGStylePopupSurface(root);
+    if ([className isEqualToString:@"GKBSlidePopupView"] ||
+        [className isEqualToString:@"GKBSelectorPopupView"]) {
         // Preserve the custom popup path/shape layer; style its text only.
         MGStyleLabelsRecursively(root, NO);
     }
