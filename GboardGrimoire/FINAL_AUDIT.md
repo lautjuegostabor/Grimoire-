@@ -20,7 +20,7 @@ La rama tiene un módulo de estilo visual extendido y una cobertura de análisis
 | `GKBSoftKeyListView` | Inicializadores, datasource, celdas con key views y forwarding táctil al contenedor. | Pendiente prueba de long-press/variantes. |
 | `GKBKeyboardViewContainerView` | Los 12 métodos de instancia declarados en runtime: tracking multitouch, eventos 0–4, delegado, vista hija, activate/deactivate y accessors weak. | Reconstrucción de referencia, no integrada en el dylib ni validada en dispositivo. |
 | `GKBSpaceSoftKeyView` | Texto/idiomas del espacio, caption y tamaño de caption. | Validar idiomas y dependencias de localización/font. |
-| `GKBBasicPopupView` | Tamaño, keyData, etiqueta, reset y accessors. | Referencia, no validada. |\n| `GKBMenuItemSoftKeyView` | `reset` (IMP `0x10027151c`): restaura divisores, constraint de alto de imagen, constraint de checkmark y constantes originales de constraints. | Los métodos auxiliares de geometría y estilo por columna/selección siguen siendo implementaciones originales; falta validación. |
+| `GKBBasicPopupView` | Tamaño, keyData, etiqueta, reset y accessors. | Referencia, no validada. |\n| `GKBMenuItemSoftKeyView` | `awakeFromNib`, `reset`, configuradores de altura para ambas columnas, primera columna sin altura, checkmark para ambas columnas y divisores de primera/última fila. | Otros accessors y estados de menú; falta validar constraints en dispositivo. |
 | `GKBSelectorPopupView` | Accessors y contrato básico. | Carga de nib, población, layout, selección, touch, paginación y offset todavía sin reconstrucción completa. |
 | `GKBMenuKeyboardView` | Arrays de outlets, reglas de filas/columnas, `hideUnusedViews`, `resetMenuItem:` y wrappers de configuración que despachan a subviews `GKBMenuItemSoftKeyView`. | `configureForLanguageCount:shouldShowOneHandMode:width:height:` y validación de constraints en dispositivo. |
 
@@ -53,7 +53,7 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 1. Completar `GKBSoftKeyView.updateView`.
 2. Completar `GKBSoftKeyboardFragmentView.layoutSubviews`.
 3. Completar y validar `GKBSoftKeyboardViewWithFixedLayout.layoutSubviews`.
-4. Terminar selector de variantes y reconstruir `configureForLanguageCount:shouldShowOneHandMode:width:height:`; los dispatchers de columna y reset ya están codificados.
+4. Terminar selector de variantes y reconstruir `configureForLanguageCount:shouldShowOneHandMode:width:height:`; los dispatchers y rutinas internas de constraints para el menú ya están codificados.
 5. Confirmar Shift/Delete/Return con mapping de acciones, no solo accesibilidad.
 6. Confirmar la familia/licencia de iconos y asignarlos a teclas, si el catálogo corresponde.
 7. Ejecutar el workflow manual, resolver errores reales de compilación, empaquetar y firmar.
