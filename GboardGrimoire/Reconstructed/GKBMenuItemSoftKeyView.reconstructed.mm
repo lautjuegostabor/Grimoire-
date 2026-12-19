@@ -9,7 +9,6 @@
 - (UIView *)backgroundImageView;
 - (NSLayoutConstraint *)backgroundImageViewBottomConstraint;
 - (NSLayoutConstraint *)backgroundImageViewHeightConstraint;
-- (void)setBackgroundImageViewHeightConstraint:(NSLayoutConstraint *)constraint;
 - (UIView *)checkmark;
 - (NSLayoutConstraint *)imageViewLeadingConstraint;
 - (NSLayoutConstraint *)imageViewTrailingConstraint;
@@ -72,7 +71,7 @@ static void MGMenuItemConfigureImageHeight(GKBMenuItemSoftKeyView *view,
     [view.backgroundImageViewBottomConstraint setActive:NO];
     NSLayoutConstraint *heightConstraint =
         [view.backgroundImageView.heightAnchor constraintEqualToConstant:height];
-    [view setBackgroundImageViewHeightConstraint:heightConstraint];
+    MGMenuItemStoreObject(view, "_backgroundImageViewHeightConstraint", heightConstraint);
     [heightConstraint setActive:YES];
 }
 
