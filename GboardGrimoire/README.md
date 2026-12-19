@@ -54,6 +54,8 @@ Todos los archivos regulares de los dos ZIP fuente se compararon contra sus extr
 Los recursos incluidos proceden de Grimoire. Grafito queda excluido.
 
 ## Estado real
+
+La revisión técnica de cobertura y pendientes está en [FINAL_AUDIT.md](FINAL_AUDIT.md) y [Reconstructed/RECONSTRUCTION_STATUS.md](Reconstructed/RECONSTRUCTION_STATUS.md).
 - [x] Análisis ARM64 y metadatos Objective-C.
 - [x] Módulo visual Objective-C y Makefile Theos.
 - [x] Fuente Volte Rounded e inventario de 44 PNG candidatos de Icons8 procedentes de Grimoire.
