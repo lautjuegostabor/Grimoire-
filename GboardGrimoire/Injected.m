@@ -83,6 +83,11 @@ static NSString *MGKeySemantic(UIView *keyView) {
         if ([keyIdentifier isEqualToString:@"softkey_delete"] ||
             [keyIdentifier isEqualToString:@"softkey_delete_rtl"] ||
             [keyIdentifier isEqualToString:@"softkey_delete_caption"] ||
+            [keyIdentifier isEqualToString:@"softkey_del"] ||
+            [keyIdentifier isEqualToString:@"softkey_del_no_keycap"] ||
+            [keyIdentifier isEqualToString:@"softkey_morse_del"] ||
+            [keyIdentifier isEqualToString:@"softkey_number_delete"] ||
+            [keyIdentifier isEqualToString:@"softkey_zhuyin_del"] ||
             [keyIdentifier isEqualToString:@"softkey_candidates_del"] ||
             [keyIdentifier isEqualToString:@"softkey_9keys_del"]) {
             return @"delete";
