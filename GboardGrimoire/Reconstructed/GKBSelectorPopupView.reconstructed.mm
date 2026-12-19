@@ -1,6 +1,6 @@
-// GKBSelectorPopupView — verified simple accessors/contract from ARM64.
-// NOT Google's original source. Selection, pagination and layout methods are
-// intentionally left to the original Gboard implementation.
+// GKBSelectorPopupView — source-level reconstruction from Keyboard.ipa ARM64.
+// NOT Google's original source. populateContent and resolveLayout remain
+// incomplete; the other documented methods are reference reconstructions.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
