@@ -313,8 +313,14 @@ static void MGStyleKeyboardTree(UIView *root) {
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
-        [className isEqualToString:@"GKBAdaptableCandidateView"]) {
+        [className isEqualToString:@"GKBAdaptableCandidateView"] ||
+        [className isEqualToString:@"GKBCandidateViewWithAnnotation"]) {
         root.backgroundColor = MGCanvasColor();
+        MGStyleLabelsRecursively(root, NO);
+    }
+    if ([className isEqualToString:@"GKBCandidatesCollectionView"]) {
+        // Cells can be rebuilt independently of the keyboard root; recolor
+        // their current labels after UICollectionView finishes its own layout.
         MGStyleLabelsRecursively(root, NO);
     }
     if ([className isEqualToString:@"GKBSoftKeyListView"]) {
@@ -414,6 +420,7 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 - (void)mg_selectorPopupDidMoveToSuperview;
 - (void)mg_selectorItemSetKeyData:(id)keyData;
 - (void)mg_selectorItemSetHighlighted:(BOOL)highlighted;
+- (void)mg_candidateAnnotationSetText:(id)text;
 - (void)mg_configureForLanguageCount:(NSInteger)languageCount shouldShowOneHandMode:(BOOL)showOneHandMode width:(double)width height:(double)height;
 - (void)mg_updateView;
 - (void)mg_fragmentLayoutSubviews;
@@ -495,6 +502,10 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     [self mg_selectorItemSetHighlighted:highlighted];
     if ([self isKindOfClass:UIView.class]) MGStyleSelectorItem((UIView *)self);
 }
+- (void)mg_candidateAnnotationSetText:(id)text {
+    [self mg_candidateAnnotationSetText:text];
+    if ([self isKindOfClass:UIView.class]) MGStyleLabelsRecursively((UIView *)self, NO);
+}
 - (void)mg_setIsHighlighted:(BOOL)highlighted {
     [self mg_setIsHighlighted:highlighted];
     if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, highlighted);
@@ -574,6 +585,7 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class containerClass = NSClassFromString(@"GKBKeyboardViewContainerView");
         Class selectorPopupClass = NSClassFromString(@"GKBSelectorPopupView");
         Class selectorItemClass = NSClassFromString(@"GKBSelectorItemView");
+        Class candidateAnnotationClass = NSClassFromString(@"GKBCandidateViewWithAnnotation");
         Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
         Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
         Class layoutHelperClass = NSClassFromString(@"GKBKeyboardViewLayoutHelper");
@@ -623,6 +635,9 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
         BOOL selectorItemHighlight = selectorItemClass
             ? MGInstallSwizzle(selectorItemClass, NSSelectorFromString(@"setHighlighted:"), @selector(mg_selectorItemSetHighlighted:))
+            : NO;
+        BOOL candidateAnnotationText = candidateAnnotationClass
+            ? MGInstallSwizzle(candidateAnnotationClass, NSSelectorFromString(@"setText:"), @selector(mg_candidateAnnotationSetText:))
             : NO;
         BOOL slidePopupLayout = slidePopupClass
             ? MGInstallSwizzle(slidePopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
@@ -700,10 +715,10 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d selectorAttach=%d selectorData=%d selectorHighlight=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidatesCollection=%d candidates=%d adaptableCandidate=%d basicPopup=%d flickPopup=%d",
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d selectorAttach=%d selectorData=%d selectorHighlight=%d candidateAnnotationText=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidatesCollection=%d candidates=%d adaptableCandidate=%d basicPopup=%d flickPopup=%d",
               keyDef, keyContent, highlight, layers, keyboardLayout, fragmentLayout,
               fixedLayout, containerLayout, selectorPopupLayout, selectorPopupAttached,
-              selectorItemKeyData, selectorItemHighlight, slidePopupLayout, bubblePopupLayout,
+              selectorItemKeyData, selectorItemHighlight, candidateAnnotationText, slidePopupLayout, bubblePopupLayout,
               menuLayout, menuConfiguration, menuItemLayout, softKeyListLayout,
               softKeyCollectionLayout, candidatesCollectionLayout, candidateLayout, adaptableCandidateLayout,
               basicPopupLayout, flickPopupLayout);
