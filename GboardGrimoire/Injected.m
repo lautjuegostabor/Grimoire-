@@ -158,6 +158,40 @@ static BOOL MGKeyIsHighlighted(UIView *view) {
     return ((BOOL (*)(id, SEL))objc_msgSend)(view, selector);
 }
 
+static BOOL MGKeyHasNoKeycap(UIView *keyView) {
+    SEL definitionSelector = NSSelectorFromString(@"softKeyDef");
+    id definition = [keyView respondsToSelector:definitionSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(keyView, definitionSelector)
+        : nil;
+    SEL identifierSelector = NSSelectorFromString(@"id_p");
+    NSString *identifier = [definition respondsToSelector:identifierSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(definition, identifierSelector)
+        : nil;
+    return [identifier isKindOfClass:NSString.class] &&
+           [identifier containsString:@"no_keycap"];
+}
+
+static void MGTintTemplateImagesRecursively(UIView *view, UIColor *tint) {
+    if (!view) return;
+    if ([view isKindOfClass:UIImageView.class]) {
+        UIImageView *imageView = (UIImageView *)view;
+        if (imageView.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+            imageView.tintColor = tint;
+        }
+    } else if ([view isKindOfClass:UIButton.class]) {
+        UIButton *button = (UIButton *)view;
+        UIImage *normalImage = [button imageForState:UIControlStateNormal];
+        UIImage *selectedImage = [button imageForState:UIControlStateSelected];
+        if (normalImage.renderingMode == UIImageRenderingModeAlwaysTemplate ||
+            selectedImage.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+            button.tintColor = tint;
+        }
+    }
+    for (UIView *child in view.subviews) {
+        MGTintTemplateImagesRecursively(child, tint);
+    }
+}
+
 static void MGStyleLabelsRecursively(UIView *view, BOOL muted) {
     if ([view isKindOfClass:UILabel.class]) {
         UILabel *label = (UILabel *)view;
@@ -234,6 +268,7 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
     UIView *hostView = MGMenuSubview(view, NSSelectorFromString(@"hostView"));
     UIView *contentView = hostView.subviews.firstObject;
     UIView *renderedSurface = contentView ?: (hostView ?: view);
+    BOOL noKeycap = MGKeyHasNoKeycap(view);
 
     if (hostView && hostView != view && renderedSurface != hostView) {
         hostView.backgroundColor = UIColor.clearColor;
@@ -241,11 +276,28 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
     if (renderedSurface != view) {
         view.backgroundColor = UIColor.clearColor;
     }
-    MGApplyKeySurface(renderedSurface, fill, border, radius, highlighted);
+    if (noKeycap) {
+        // Explicit no-keycap definitions intentionally omit the key surface.
+        // Do not add a background, border or shadow over their original glyph.
+        renderedSurface.backgroundColor = UIColor.clearColor;
+        renderedSurface.layer.cornerRadius = 0.0;
+        renderedSurface.layer.borderWidth = 0.0;
+        renderedSurface.layer.borderColor = UIColor.clearColor.CGColor;
+        renderedSurface.layer.shadowOpacity = 0.0;
+        renderedSurface.layer.shadowRadius = 0.0;
+        renderedSurface.layer.shadowOffset = CGSizeZero;
+        renderedSurface.layer.shadowPath = nil;
+        renderedSurface.layer.masksToBounds = NO;
+    } else {
+        MGApplyKeySurface(renderedSurface, fill, border, radius, highlighted);
+    }
 
     // Style both the rendered nib subtree and the wrapper's own metadata labels.
     if (renderedSurface != view) MGStyleLabelsRecursively(renderedSurface, [semantic isEqualToString:@"return"]);
     MGStyleLabelsRecursively(view, [semantic isEqualToString:@"return"]);
+    if (noKeycap && [semantic isEqualToString:@"delete"]) {
+        MGTintTemplateImagesRecursively(renderedSurface, MGDeleteColor());
+    }
 }
 
 static UIView *MGMenuSubview(UIView *root, SEL getter) {
