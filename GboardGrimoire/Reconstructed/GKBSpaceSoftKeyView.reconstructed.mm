@@ -5,6 +5,8 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
+extern NSString *_GKBLocalizedForInputLanguageForKeyboardString(NSString *input);
+
 @interface GKBSoftKeyView : UIView
 @property (nonatomic, strong) id softKeyDef;
 - (NSDictionary *)idToViewDict;
