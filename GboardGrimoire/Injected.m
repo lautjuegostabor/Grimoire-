@@ -345,6 +345,7 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 
 @interface NSObject (GboardGrimoireHooks)
 - (void)mg_setSoftKeyDef:(id)definition;
+- (void)mg_updateView;
 - (void)mg_setIsHighlighted:(BOOL)highlighted;
 - (void)mg_layoutSublayersOfLayer:(CALayer *)layer;
 - (void)mg_keyboardLayoutSubviews;
@@ -386,6 +387,11 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
 @implementation NSObject (GboardGrimoireHooks)
 - (void)mg_setSoftKeyDef:(id)definition {
     [self mg_setSoftKeyDef:definition];
+    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+}
+- (void)mg_updateView {
+    // Reapply the visual layer after Gboard refreshes labels, images and attributes.
+    [self mg_updateView];
     if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
 }
 - (void)mg_setIsHighlighted:(BOOL)highlighted {
@@ -464,6 +470,9 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         BOOL keyDef = keyClass
             ? MGInstallSwizzle(keyClass, @selector(setSoftKeyDef:), @selector(mg_setSoftKeyDef:))
             : NO;
+        BOOL keyContent = keyClass
+            ? MGInstallSwizzle(keyClass, NSSelectorFromString(@"updateView"), @selector(mg_updateView))
+            : NO;
         BOOL highlight = keyClass
             ? MGInstallSwizzle(keyClass, @selector(setIsHighlighted:), @selector(mg_setIsHighlighted:))
             : NO;
@@ -526,8 +535,8 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d",
-              keyDef, highlight, layers, keyboardLayout, fragmentLayout,
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d",
+              keyDef, keyContent, highlight, layers, keyboardLayout, fragmentLayout,
               fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout);
         NSLog(@"[GboardGrimoire] layout helper hooks: super=%d header=%d body=%d promo=%d holder=%d oneHand=%d close=%d orientation=%d full=%d type=%d direction=%d",
               layoutHelperSuperView, layoutHelperHeader, layoutHelperBody, layoutHelperPromo,
