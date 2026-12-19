@@ -9,6 +9,10 @@
 @interface GKBSelectorPopupView : UIView
 - (id)initializeWithActionDef:(id)actionDef softKeyView:(UIView *)softKeyView touchPoint:(CGPoint)touchPoint;
 - (void)resolveLayout;
+- (UIView *)loadSelectorItemView;
+- (void)populateContent;
+- (void)didMoveToSuperview;
+- (id)selectItemByIndex:(NSUInteger)index;
 - (BOOL)acceptsTouchEvents;
 - (CGSize)estimatedSize;
 - (CGVector)offset;
@@ -94,6 +98,15 @@ static void MGSelectorStoreObjectIvar(GKBSelectorPopupView *view,
     objc_storeStrong(storage, value);
 }
 
+static id MGSelectorReadObjectIvar(GKBSelectorPopupView *view, const char *name) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    return ivar ? object_getIvar(view, ivar) : nil;
+}
+
+static void MGSelectorStoreNibIvar(GKBSelectorPopupView *view, UINib *nib) {
+    MGSelectorStoreObjectIvar(view, "_popupLayoutNib", nib);
+}
+
 static void MGSelectorStorePointIvar(GKBSelectorPopupView *view,
                                      const char *name,
                                      CGPoint value) {
@@ -125,6 +138,46 @@ static void MGSelectorStoreIntegerIvar(GKBSelectorPopupView *view,
     if (!ivar) return;
     *(NSInteger *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
 }
+
+@implementation GKBSelectorPopupView (ReconstructedNibLifecycle)
+
+- (UIView *)loadSelectorItemView {
+    // IMP 0x1002a0760. Lazily create and cache the UINib using Gboard's
+    // keyboard bundle; instantiate it with this popup as owner and return
+    // the last top-level view from the nib.
+    UINib *nib = MGSelectorReadObjectIvar(self, "_popupLayoutNib");
+    if (!nib) {
+        NSBundle *bundle = [NSBundle gkb_keyboardBundle];
+        nib = [UINib nibWithNibName:self.itemLayout bundle:bundle];
+        MGSelectorStoreNibIvar(self, nib);
+    }
+
+    NSArray *loadedViews = [nib instantiateWithOwner:self options:nil];
+    UIView *itemView = loadedViews.lastObject;
+    itemView.translatesAutoresizingMaskIntoConstraints = YES;
+    itemView.autoresizingMask = UIViewAutoresizingNone;
+    itemView.userInteractionEnabled = NO;
+    return itemView;
+}
+
+- (void)didMoveToSuperview {
+    // IMP 0x1002a069c. The original calls super, then only populates/selects
+    // when this popup actually has a superview.
+    [super didMoveToSuperview];
+    if (!self.superview) return;
+
+    [self populateContent];
+
+    NSInteger numberOfRows = MGSelectorReadIntegerIvar(self, "_numberOfRows");
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    NSInteger firstColumn = MGSelectorReadIntegerIvar(self, "_firstKeyViewColomn");
+    if (numberOfRows <= 0 || itemsPerRow < 0) return;
+
+    NSInteger initialIndex = (numberOfRows - 1) * itemsPerRow + firstColumn;
+    [self selectItemByIndex:(NSUInteger)initialIndex];
+}
+
+@end
 
 @implementation GKBSelectorPopupView (ReconstructedInitialization)
 
