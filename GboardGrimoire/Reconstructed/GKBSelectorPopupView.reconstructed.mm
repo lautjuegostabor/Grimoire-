@@ -6,6 +6,10 @@
 #import <objc/message.h>
 #import <math.h>
 
+@interface NSBundle (GKBSelectorKeyboardBundle)
++ (NSBundle *)gkb_keyboardBundle;
+@end
+
 @interface GKBSelectorPopupView : UIView
 - (id)initializeWithActionDef:(id)actionDef softKeyView:(UIView *)softKeyView touchPoint:(CGPoint)touchPoint;
 - (void)resolveLayout;
@@ -54,8 +58,12 @@ static CGRect MGSelectorReadRectIvar(GKBSelectorPopupView *view,
     // and _itemsPerRow, then computes -(firstColumn * anchorMinX / itemsPerRow).
     NSInteger firstColumn = MGSelectorReadIntegerIvar(self, "_firstKeyViewColomn");
     NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
-    CGRect anchorBounds = MGSelectorReadRectIvar(self, "_anchorBounds");
-    CGFloat itemWidth = anchorBounds.origin.x / (CGFloat)itemsPerRow;
+    Ivar sizeIvar = class_getInstanceVariable([self class], "_estimatedSize");
+    CGSize estimatedSize = sizeIvar
+        ? *(CGSize *)((uint8_t *)(__bridge void *)self + ivar_getOffset(sizeIvar))
+        : CGSizeZero;
+    if (itemsPerRow == 0) return 0.0;
+    CGFloat itemWidth = estimatedSize.width / (CGFloat)itemsPerRow;
     return -(CGFloat)firstColumn * itemWidth;
 }
 
