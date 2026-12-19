@@ -1,5 +1,6 @@
-// GKBSoftKeyView — focused source reconstruction from ARM64 + runtime metadata.
-// NOT Google's original source. Keep excluded from the Theos injection target.
+// GKBSoftKeyView — source-level reconstruction from ARM64 + runtime metadata.
+// NOT Google's original source. This file is reference/reconstruction code;
+// it is intentionally excluded from the Theos injection target.
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
@@ -7,20 +8,16 @@
 
 @interface GKBSoftKeyView : UIView
 @property (nonatomic, strong) id softKeyDef;
-- (int)keyCodeForPressAction;
-- (CGRect)contentBounds;
-- (CGRect)roundedRect:(CGRect)rect;
-- (void)layoutSublayersOfLayer:(CALayer *)layer;
-- (CGSize)sizeThatFits:(CGSize)size;
-- (BOOL)isHighlighted;
-- (void)setIsHighlighted:(BOOL)highlighted;
-- (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
-- (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event;
 @property (nonatomic, weak) UIView *hostView;
 @property (nonatomic) CGFloat paddingLeft;
 @property (nonatomic) CGFloat paddingTop;
 @property (nonatomic) CGFloat paddingRight;
 @property (nonatomic) CGFloat paddingBottom;
+- (int)keyCodeForPressAction;
+- (CGRect)contentBounds;
+- (CGRect)roundedRect:(CGRect)rect;
+- (BOOL)isHighlighted;
+- (void)setIsHighlighted:(BOOL)highlighted;
 - (void)initializeIfNeeded;
 - (void)clearContents;
 - (void)reset;
@@ -28,10 +25,42 @@
 - (void)clearLabelAndIcons;
 - (void)initView;
 - (void)updateView;
+- (void)gkb_recursivelyRunBlockForAllSubViews:(void (^)(UIView *view))block;
+@end
+
+@interface GKBLanguageID : NSObject
++ (instancetype)currentLanguage;
+- (NSString *)displayName;
+@end
+
+extern NSString *_GKBLocalizedKeyboardString(NSString *input);
+
+static id MGSendObject(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
+    if (!object || ![object respondsToSelector:selector]) return fallback;
+    return ((NSInteger (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static BOOL MGSendBool(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    if (!ivar) return fallback;
+    const uint8_t *bytes = (const uint8_t *)(__bridge const void *)object;
+    return *(const BOOL *)(bytes + ivar_getOffset(ivar));
+}
+
+@implementation GKBSoftKeyView (ReconstructedGeometryAndHighlight)
 
 - (CGRect)contentBounds {
-    // IMP 0x10027de08:
-    // Use hostView.bounds and inset it by the four stored padding values.
+    // IMP 0x10027de08. Inset hostView.bounds with the stored padding ivars.
     CGRect bounds = self.hostView.bounds;
     CGFloat left = self.paddingLeft;
     CGFloat top = self.paddingTop;
@@ -44,14 +73,11 @@
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
-    // IMP 0x10027deb8:
-    // Hidden keys and keys without a softKeyDef return nil. Otherwise the
-    // method returns self only when point lies inside self.bounds; it does
-    // not delegate to UIView's normal recursive hitTest implementation.
+    // IMP 0x10027deb8. Gboard's key view is itself the hit target; it does not
+    // recurse into content subviews. Hidden/undefined keys never receive hits.
     if (self.hidden || !self.softKeyDef) return nil;
     return CGRectContainsPoint(self.bounds, point) ? self : nil;
 }
-
 
 - (void)layoutSublayersOfLayer:(CALayer *)layer {
     // IMP 0x10027b62c.
@@ -66,15 +92,14 @@
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
-    // IMP 0x10027df3c: delegate sizing to the host view's first subview.
+    // IMP 0x10027df3c: delegate sizing to hostView.subviews.firstObject.
     UIView *contentView = self.hostView.subviews.firstObject;
     return [contentView sizeThatFits:size];
 }
 
-
 - (CGRect)roundedRect:(CGRect)rect {
-    // IMP 0x10027e1e0. The binary converts each coordinate to float, rounds
-    // with FRINTA (ties away from zero), then converts back to CGFloat.
+    // IMP 0x10027e1e0. The binary converts each edge to float, applies FRINTA
+    // (nearest integer, ties away from zero), and converts back to CGFloat.
     CGFloat minX = round(CGRectGetMinX(rect));
     CGFloat minY = round(CGRectGetMinY(rect));
     CGFloat maxX = round(CGRectGetMaxX(rect));
@@ -83,8 +108,8 @@
 }
 
 - (void)setIsHighlighted:(BOOL)highlighted {
-    // IMP 0x10027dc5c. If the state changes, propagate setHighlighted:
-    // to descendants that support it, then store _isHighlighted.
+    // IMP 0x10027dc5c. On a state change, propagate setHighlighted: to every
+    // descendant implementing it, then store the new _isHighlighted value.
     if (self.isHighlighted == highlighted) return;
 
     [self gkb_recursivelyRunBlockForAllSubViews:^(UIView *view) {
@@ -101,49 +126,21 @@
         [invocation invoke];
     }];
 
-    Ivar highlightedIvar = class_getInstanceVariable(GKBSoftKeyView.class, "_isHighlighted");
-    if (highlightedIvar) {
+    Ivar ivar = class_getInstanceVariable(GKBSoftKeyView.class, "_isHighlighted");
+    if (ivar) {
         uint8_t *bytes = (uint8_t *)(__bridge void *)self;
-        *(BOOL *)(bytes + ivar_getOffset(highlightedIvar)) = highlighted;
+        *(BOOL *)(bytes + ivar_getOffset(ivar)) = highlighted;
     }
 }
 
 @end
 
-@interface GKBLanguageID : NSObject
-+ (instancetype)currentLanguage;
-- (NSString *)displayName;
-@end
-
-extern NSString *_GKBLocalizedKeyboardString(NSString *input);
-
-static id MGSendObject(id object, SEL selector) {
-    if (!object || ![object respondsToSelector:selector]) return nil;
-    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
-}
-static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
-    if (!object || ![object respondsToSelector:selector]) return fallback;
-    return ((NSInteger (*)(id, SEL))objc_msgSend)(object, selector);
-}
-static BOOL MGSendBool(id object, SEL selector) {
-    if (!object || ![object respondsToSelector:selector]) return NO;
-    return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
-}
-static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
-    Ivar ivar = class_getInstanceVariable(object_getClass(object), name);
-    if (!ivar) ivar = class_getInstanceVariable([object class], name);
-    if (!ivar) return fallback;
-    const uint8_t *bytes = (const uint8_t *)(__bridge const void *)object;
-    return *(const BOOL *)(bytes + ivar_getOffset(ivar));
-}
-
 @implementation GKBSoftKeyView (ReconstructedDefinitionAndAccessibility)
 
 - (int)keyCodeForPressAction {
     // IMP 0x10027b760:
-    // softKeyDef.actionsArray -> first action whose action == 2 ->
-    // keyDatasArray.firstObject -> hasKeyCode -> keyCode.
-    // The original method returns 0 when there is no matching key code.
+    // actionsArray -> action == 2 -> keyDatasArray.firstObject ->
+    // hasKeyCode -> keyCode. The original returns 0 when no code is available.
     id definition = self.softKeyDef;
     NSArray *actions = MGSendObject(definition, @selector(actionsArray));
     for (id actionDefinition in actions) {
@@ -180,9 +177,7 @@ static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
     if (currentDefinition) {
         NSString *oldLayout = MGSendObject(currentDefinition, @selector(layout));
         NSString *newLayout = MGSendObject(newDefinition, @selector(layout));
-        BOOL sameLayout = [oldLayout isEqualToString:newLayout];
-
-        if (sameLayout) {
+        if ([oldLayout isEqualToString:newLayout]) {
             [self clearLabelAndIcons];
             self.softKeyDef = newDefinition;
             [self updateView];
@@ -202,7 +197,6 @@ static BOOL MGReadBoolIvar(id object, const char *name, BOOL fallback) {
     // IMP 0x10027bae4.
     id definition = self.softKeyDef;
     NSString *description = MGSendObject(definition, @selector(contentDescription));
-
     if (description.length > 0) {
         NSString *localized = _GKBLocalizedKeyboardString(description);
         NSString *identifier = MGSendObject(definition, @selector(id_p));
