@@ -276,6 +276,29 @@ static void MGStyleMenuItem(UIView *view) {
     if (backgroundImage.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
         backgroundImage.tintColor = MGKeyColor();
     }
+    // Menu-item outlets are siblings of the background/divider views; style
+    // their labels here because the generic tree walk does not color UILabels.
+    MGStyleLabelsRecursively(view, NO);
+}
+
+static void MGStyleSelectorItem(UIView *view) {
+    if (!view) return;
+
+    // GKBSelectorItemView owns this view and toggles its hidden state itself.
+    // Keep that selection behavior; only theme the visible highlight surface.
+    UIView *highlight = MGMenuSubview(
+        view, NSSelectorFromString(@"highlightedBackgroundView"));
+    if (highlight) {
+        highlight.backgroundColor = [MGShiftColor() colorWithAlphaComponent:0.22];
+        highlight.layer.cornerRadius = 8.0;
+        if (@available(iOS 13.0, *)) highlight.layer.cornerCurve = kCACornerCurveContinuous;
+        highlight.layer.borderWidth = 0.75;
+        highlight.layer.borderColor =
+            [MGShiftColor() colorWithAlphaComponent:0.42].CGColor;
+        highlight.layer.masksToBounds = YES;
+    }
+
+    MGStyleLabelsRecursively(view, NO);
 }
 
 static void MGStyleKeyboardTree(UIView *root) {
@@ -311,6 +334,7 @@ static void MGStyleKeyboardTree(UIView *root) {
         }
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
+    if ([className isEqualToString:@"GKBSelectorItemView"]) MGStyleSelectorItem(root);
     if ([className isEqualToString:@"GKBBasicPopupView"]) {
         MGStylePopupSurface(root);
     }
@@ -355,6 +379,9 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 
 @interface NSObject (GboardGrimoireHooks)
 - (void)mg_setSoftKeyDef:(id)definition;
+- (void)mg_selectorPopupDidMoveToSuperview;
+- (void)mg_selectorItemSetKeyData:(id)keyData;
+- (void)mg_selectorItemSetHighlighted:(BOOL)highlighted;
 - (void)mg_configureForLanguageCount:(NSInteger)languageCount shouldShowOneHandMode:(BOOL)showOneHandMode width:(double)width height:(double)height;
 - (void)mg_updateView;
 - (void)mg_setIsHighlighted:(BOOL)highlighted;
@@ -418,6 +445,21 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     if ([self isKindOfClass:UIView.class]) {
         MGStyleKeyboardTree((UIView *)self);
     }
+}
+- (void)mg_selectorPopupDidMoveToSuperview {
+    // The original attaches and populates selector cells, calculates their
+    // paging/anchor geometry, and resolves the popup position. Do not replace
+    // that path; style the completed hierarchy only after it returns.
+    [self mg_selectorPopupDidMoveToSuperview];
+    if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
+}
+- (void)mg_selectorItemSetKeyData:(id)keyData {
+    [self mg_selectorItemSetKeyData:keyData];
+    if ([self isKindOfClass:UIView.class]) MGStyleSelectorItem((UIView *)self);
+}
+- (void)mg_selectorItemSetHighlighted:(BOOL)highlighted {
+    [self mg_selectorItemSetHighlighted:highlighted];
+    if ([self isKindOfClass:UIView.class]) MGStyleSelectorItem((UIView *)self);
 }
 - (void)mg_setIsHighlighted:(BOOL)highlighted {
     [self mg_setIsHighlighted:highlighted];
@@ -487,6 +529,7 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class fixedLayoutClass = NSClassFromString(@"GKBSoftKeyboardViewWithFixedLayout");
         Class containerClass = NSClassFromString(@"GKBKeyboardViewContainerView");
         Class selectorPopupClass = NSClassFromString(@"GKBSelectorPopupView");
+        Class selectorItemClass = NSClassFromString(@"GKBSelectorItemView");
         Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
         Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
         Class layoutHelperClass = NSClassFromString(@"GKBKeyboardViewLayoutHelper");
@@ -526,6 +569,15 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
         BOOL selectorPopupLayout = selectorPopupClass
             ? MGInstallSwizzle(selectorPopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL selectorPopupAttached = selectorPopupClass
+            ? MGInstallSwizzle(selectorPopupClass, @selector(didMoveToSuperview), @selector(mg_selectorPopupDidMoveToSuperview))
+            : NO;
+        BOOL selectorItemKeyData = selectorItemClass
+            ? MGInstallSwizzle(selectorItemClass, NSSelectorFromString(@"setKeyData:"), @selector(mg_selectorItemSetKeyData:))
+            : NO;
+        BOOL selectorItemHighlight = selectorItemClass
+            ? MGInstallSwizzle(selectorItemClass, NSSelectorFromString(@"setHighlighted:"), @selector(mg_selectorItemSetHighlighted:))
             : NO;
         BOOL slidePopupLayout = slidePopupClass
             ? MGInstallSwizzle(slidePopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
@@ -597,9 +649,10 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidates=%d candidateHolder=%d basicPopup=%d flickPopup=%d",
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d selectorAttach=%d selectorData=%d selectorHighlight=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidates=%d candidateHolder=%d basicPopup=%d flickPopup=%d",
               keyDef, keyContent, highlight, layers, keyboardLayout, fragmentLayout,
-              fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout,
+              fixedLayout, containerLayout, selectorPopupLayout, selectorPopupAttached,
+              selectorItemKeyData, selectorItemHighlight, slidePopupLayout, bubblePopupLayout,
               menuLayout, menuConfiguration, menuItemLayout, softKeyListLayout,
               softKeyCollectionLayout, candidateLayout, candidateHolderLayout,
               basicPopupLayout, flickPopupLayout);
