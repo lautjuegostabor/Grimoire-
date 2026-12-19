@@ -36,11 +36,11 @@ struct GraphiteView: View {
             let inset = width * 0.008
             let inner = width - 2 * inset
             let unit = (inner - 9 * gap) / 10
-            let h = height * 0.146
+            let h = min(unit * 1.28, height * 0.184)
             VStack(spacing: 0) {
                 suggestions
-                    .frame(height: height * 0.152)
-                VStack(spacing: height * 0.030) {
+                    .frame(height: height * 0.13)
+                VStack(spacing: height * 0.018) {
                     switch state.page {
                     case .letters:
                         row("qwertyuiop", hints: "1234567890", unit: unit, gap: gap, h: h)
@@ -126,29 +126,41 @@ struct GraphiteView: View {
     private func row(_ letters: String, hints: String = "", unit: CGFloat, gap: CGFloat,
                      h: CGFloat, bands: Bool = false) -> some View {
         let symbols = Array(hints)
-        return HStack(spacing: gap) {
+        return HStack(spacing: 0) {
             ForEach(Array(letters.enumerated()), id: \.offset) { index, char in
                 let value = String(char)
                 key(state.shifted ? value.uppercased() : value, action: .type(value),
                     style: bands && index < 4 ? .band : .normal,
-                    hint: symbols.indices.contains(index) ? String(symbols[index]) : nil, h: h)
-                    .frame(width: unit)
+                    hint: symbols.indices.contains(index) ? String(symbols[index]) : nil, h: h,
+                    leadingPad: index == 0 ? 0 : gap / 2, trailingPad: index == letters.count - 1 ? 0 : gap / 2)
+                    .frame(width: unit + (index == 0 || index == letters.count - 1 ? gap / 2 : gap))
             }
         }
     }
 
     private func key(_ title: String, action: KeyAction, style: KeyStyle = .normal,
-                     hint: String? = nil, h: CGFloat, label: String? = nil) -> some View {
+                     hint: String? = nil, h: CGFloat, label: String? = nil, leadingPad: CGFloat = 0, trailingPad: CGFloat = 0) -> some View {
         let accents = ["a":"á", "e":"é", "i":"í", "o":"ó", "u":"úü", "n":"ñ", "?":"¿", "!":"¡"]
         let variants = (hint.map { [$0] } ?? []) + (accents[title.lowercased()] ?? "").map(String.init)
         let tap = { state.perform(action) }
         return ZStack {
             if style != .bare { keyCap(style, height: h) }
             if style == .shift || style == .erase {
-                Image("CalendarYearWhiteBack").renderingMode(.template)
-                    .resizable().scaledToFit().foregroundColor(Ink.letters)
-                    .frame(width: h * 0.31, height: h * 0.31)
-                    .rotationEffect(.degrees(style == .shift ? 90 : 0))
+                Canvas { context, size in
+                    let w = size.width, h = size.height
+                    let middle = CGPoint(x: w * 0.31, y: h * 0.5)
+                    func arm(_ y: CGFloat, _ opacity: Double) {
+                        var line = Path()
+                        line.move(to: CGPoint(x: w * 0.68, y: h * y))
+                        line.addLine(to: middle)
+                        context.stroke(line, with: .color(Ink.letters.opacity(opacity)),
+                                       style: StrokeStyle(lineWidth: w * 0.26, lineCap: .round))
+                    }
+                    arm(0.17, 0.70)
+                    arm(0.83, 1)
+                }
+                .frame(width: h * 0.32, height: h * 0.32)
+                .rotationEffect(.degrees(style == .shift ? 90 : 0))
                 if style == .shift && state.shifted {
                     Capsule().fill(Ink.letters).frame(width: state.locked ? 12 : 6, height: 2)
                         .offset(y: h * 0.24)
@@ -158,10 +170,11 @@ struct GraphiteView: View {
                     Text(hint).font(Ink.font(h * 0.18)).offset(y: -h * 0.265)
                 }
                 Text(title).lineLimit(1).minimumScaleFactor(0.72)
-                    .font(Ink.font(h * (style == .normal || style == .band ? 0.40 : 0.34)))
+                    .font(.system(size: h * (style == .normal || style == .band ? 0.46 : 0.36), weight: .regular, design: .rounded))
                     .offset(y: hint == nil ? 0 : h * 0.115)
             }
         }
+        .padding(.leading, leadingPad).padding(.trailing, trailingPad)
         .frame(maxWidth: .infinity).frame(height: h)
         .overlay(KeyTouchSurface(title: title, options: variants, repeatDelete: style == .erase,
                                  moveCursor: style == .space, down: { state.touchFeedback() },

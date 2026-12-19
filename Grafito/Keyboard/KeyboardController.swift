@@ -14,6 +14,7 @@ final class KeyboardController: UIInputViewController {
         }
         let host = UIHostingController(rootView: KeyboardThemes.grafito(state))
         addChild(host)
+        host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(host.view)
         NSLayoutConstraint.activate([
@@ -34,7 +35,10 @@ final class KeyboardController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        height?.constant = traitCollection.verticalSizeClass == .compact ? 192 : 258
+        let width = view.bounds.width
+        guard width > 0 else { return }
+        let target: CGFloat = traitCollection.verticalSizeClass == .compact ? 192 : min(328, max(258, width * 0.74))
+        if height?.constant != target { height?.constant = target }
     }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
