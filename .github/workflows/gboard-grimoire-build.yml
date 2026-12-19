@@ -1,6 +1,9 @@
 name: Build Gboard Grimoire
 
 on:
+  push:
+    branches:
+      - Grimoire-Teclado
   workflow_dispatch:
 
 permissions:
@@ -8,7 +11,7 @@ permissions:
 
 jobs:
   build-injection:
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout branch
