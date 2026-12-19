@@ -24,7 +24,7 @@ Este proyecto modifica la presentación de las vistas de tecla de **Gboard**. No
 - `GKBSoftKeyView`: `setSoftKeyDef:`, `setIsHighlighted:`, `layoutSublayersOfLayer:`.
 - `GKBSoftKeyboardView` y `GKBSoftKeyboardFragmentView`: `layoutSubviews`.
 
-Los hooks conservan las vistas, el hit-testing, los eventos táctiles, los códigos de acción y el cálculo de frames de Gboard. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
+Los hooks llaman primero a las implementaciones originales y después aplican estilos. La preservación del hit-testing, eventos y acciones está planteada en el diseño, pero sigue pendiente validarla en dispositivo; no hay prueba funcional todavía. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
 
 ## Compilación
 Requiere macOS, Xcode Command Line Tools, SDK iOS y Theos:
@@ -37,7 +37,7 @@ El entorno en que se preparó este trabajo no dispone de Xcode, SDK iOS ni Theos
 ## Preparar un IPA para firma
 En macOS, con el IPA original y el dylib compilado:
 ```sh
-./scripts/package-ipa.sh /ruta/Keyboard.ipa /ruta/GboardGrimoire.dylib ./Gboard-Grimoire-ready-to-sign.ipa
+./scripts/package-ipa.sh /ruta/Keyboard.ipa /ruta/GboardGrimoire.dylib /ruta/GboardGrimoire-Resources.tar.gz ./Gboard-Grimoire-ready-to-sign.ipa
 ```
 El paquete de recursos se genera a partir de `Grimoire-v1.1.12.ipa` y se pasa como tercer argumento del script (`GboardGrimoire-Resources.tar.gz`). Los recursos binarios no están versionados en esta rama; el manifiesto y los avisos de terceros describen su procedencia. El inventario no acredita por sí solo derechos de redistribución. El script modifica el Mach-O original de `Gboard.appex/Gboard` añadiendo `LC_LOAD_DYLIB` con `install_name_tool`, y copia el dylib y los recursos dentro de la extensión. La salida es **sin firma**: al modificar el Mach-O, la firma de Google deja de ser válida. El empaquetador no finge ni elimina certificados para declarar instalable el archivo.
 
@@ -56,7 +56,7 @@ Los recursos incluidos proceden de Grimoire. Grafito queda excluido.
 ## Estado real
 - [x] Análisis ARM64 y metadatos Objective-C.
 - [x] Módulo visual Objective-C y Makefile Theos.
-- [x] Fuente Volte Rounded e inventario auditado de 44 PNG procedentes de Grimoire (familia Plumpy y licencia pendientes de confirmar).
+- [x] Fuente Volte Rounded e inventario de 44 PNG candidatos de Icons8 procedentes de Grimoire.\n- [ ] Confirmar que los PNG sean de la familia Plumpy y su licencia de redistribución.\n- [ ] Mapear e integrar los iconos seleccionados en las teclas que correspondan; hoy el hook solo recolorea imágenes template ya existentes.
 - [x] Empaquetador para macOS que acepta el paquete de recursos como tercer argumento.
 - [x] Cotejo integral de los archivos de Gboard y Grimoire.
 - [ ] Compilar con Theos/Xcode.
