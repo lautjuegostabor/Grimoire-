@@ -25,14 +25,14 @@ jobs:
         run: |
           set -euo pipefail
           export THEOS="$HOME/theos"
-          make -C GboardGrimoire clean
-          make -C GboardGrimoire
+          gmake -C GboardGrimoire clean
+          gmake -C GboardGrimoire
 
       - name: Collect build outputs
         run: |
           set -euo pipefail
           mkdir -p build/gboard-grimoire
-          find GboardGrimoire -type f \\( -name '*.dylib' -o -name '*.deb' \\) -print -exec cp {} build/gboard-grimoire/ \\;
+          find GboardGrimoire -type f \( -name '*.dylib' -o -name '*.deb' \) -print -exec cp {} build/gboard-grimoire/ \;
           test -n "$(find build/gboard-grimoire -type f -print -quit)"
           file build/gboard-grimoire/*
 
