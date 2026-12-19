@@ -13,7 +13,7 @@ La rama tiene un módulo de estilo visual extendido y una cobertura de análisis
 | Clase | Cobertura publicada | Pendiente |
 |---|---|---|
 | `GKBSoftKeyView` | Inicialización, nib, índices de subviews, setters de definición, resets parciales, accesibilidad, geometría, hit-test, padding, keyCode y borrado de etiquetas/iconos. | `updateView` (IMP `0x10027ca3c`) no tiene reemplazo fuente completo. `resetView` y `clearLabelAndIcons` también conservan límites documentados. |
-| `GKBSoftKeyboardFragmentView` | Inicializador, iteración de líneas/teclas, rama normal de creación, resolución de tamaño y redondeo. | `layoutSubviews` (IMP `0x10027e4b0`) sigue pendiente: fórmulas completas por tecla, ramas `stubType` y hostViewPadding. |
+| `GKBSoftKeyboardFragmentView` | Inicializador, creación de teclas y `layoutSubviews`: cálculo por fila, `stubType` 1/2, offsets, paddings host y redondeo por bordes. | Pendiente compilar y validar con layouts reales y teclas ocultas. |
 | `GKBSoftKeyboardView` | Inicializador, update de definiciones, índices lazy, búsqueda de teclas, nearby keys, distancia, layoutData, delegate y layout callback. | Pendiente validar la reconstrucción estática en compilador/dispositivo. |
 | `GKBSoftKeyboardViewWithFixedLayout` | Ciclo de vida, carga de style/fragment, metadata lookup, resolución de medidas y creación de vistas. | Su `layoutSubviews` (IMP `0x100280308`) es **parcial/scaffold**, no reemplazo completo. |
 | `GKBSoftKeyCollectionView` + flow layout | Data source/delegate, carga lazy, contentSize y geometría paginada por filas/columnas, orientación y padding. `layoutAttributesForCellsInRect:` ya está reconstruido, incluyendo FCVTZU/FCVTPU. | Pendiente compilación/validación en iPhone; no forma parte del target compilado. |
@@ -52,7 +52,7 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 ## Bloqueos para una entrega funcional
 
 1. Completar `GKBSoftKeyView.updateView`.
-2. Completar `GKBSoftKeyboardFragmentView.layoutSubviews`.
+2. Validar en compilador y dispositivo el `GKBSoftKeyboardFragmentView.layoutSubviews` reconstruido.
 3. Completar y validar `GKBSoftKeyboardViewWithFixedLayout.layoutSubviews`.
 4. Terminar selector de variantes y reconstruir `configureForLanguageCount:shouldShowOneHandMode:width:height:`; los dispatchers y rutinas internas de constraints para el menú ya están codificados.
 5. Confirmar Shift/Delete/Return con mapping de acciones, no solo accesibilidad.
