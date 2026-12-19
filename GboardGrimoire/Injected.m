@@ -4,6 +4,7 @@
 #import <objc/runtime.h>
 #import <objc/message.h>
 #import <string.h>
+#import <stdlib.h>
 
 // Visual-only injection into the existing Google Gboard keyboard extension.
 // Original key views, layout, touch dispatch, and actions remain owned by Gboard.
@@ -355,6 +356,23 @@ static void MGStyleKeyboardTree(UIView *root) {
     for (UIView *child in root.subviews) MGStyleKeyboardTree(child);
 }
 
+static BOOL MGIsGrimoireHookImplementation(IMP candidate) {
+    if (!candidate) return NO;
+    unsigned int methodCount = 0;
+    Method *methods = class_copyMethodList(NSObject.class, &methodCount);
+    BOOL isHook = NO;
+    for (unsigned int index = 0; index < methodCount; index++) {
+        const char *selectorName = sel_getName(method_getName(methods[index]));
+        if (selectorName && strncmp(selectorName, "mg_", 3) == 0 &&
+            method_getImplementation(methods[index]) == candidate) {
+            isHook = YES;
+            break;
+        }
+    }
+    free(methods);
+    return isHook;
+}
+
 static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacementSelector) {
     if (!target) return NO;
     Method original = class_getInstanceMethod(target, originalSelector);
@@ -380,7 +398,7 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
     // make its dynamic [self mg_...] call resolve to the new alias and recurse.
     // Leave inherited hooks alone; the ancestor's wrapper already traverses
     // the complete child hierarchy after its original implementation returns.
-    if (originalIMP == replacementIMP) {
+    if (originalIMP == replacementIMP || MGIsGrimoireHookImplementation(originalIMP)) {
         NSLog(@"[GboardGrimoire] hook inherited from an already wrapped ancestor: %@ %@",
               NSStringFromClass(target), NSStringFromSelector(originalSelector));
         return NO;
