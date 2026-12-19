@@ -1,50 +1,52 @@
-# Estado de reconstrucción de Gboard
+# Estado integral de auditoría y reconstrucción de Gboard
 
-Fuente: metadatos Objective-C y desensamblado ARM64 del ejecutable de `Keyboard.ipa`.
+Base de análisis: `Keyboard.ipa`, ejecutable ARM64 `Gboard.appex/Gboard` y Objective-C runtime metadata.
 
-Los archivos `.reconstructed.mm` son reconstrucciones de referencia, no código original de Google. No se compilan con el Makefile actual: Theos compila solo `Injected.m`.
+Este repositorio contiene reconstrucciones analíticas de código compilado. **No es el fuente original de Google.** Los archivos `.reconstructed.mm` no forman parte del target de Theos: el `Makefile` actual compila únicamente `Injected.m`.
 
-## Métodos reconstruidos y publicados
+## 1. Métodos reconstruidos con cobertura fuente útil
 
-- `GKBSoftKeyView`: geometría, hit-test, highlight, accesibilidad, carga de nib, índice de subviews, inicialización, reset, padding y asignación de definición. El método `updateView` (IMP `0x10027ca3c`) sigue sin reconstrucción.
-- `GKBSoftKeyboardView`: inicializador, actualización de definición por ID, layoutData, índices lazy, búsqueda táctil directa/cercana, cálculo de distancia, adición de puntos y notificación de layout.
-- `GKBSoftKeyboardFragmentView`: inicialización, creación de teclas y helpers de tamaño/rectángulo. `layoutSubviews` (IMP `0x10027e4b0`) sigue incompleto.
-- `GKBSoftKeyboardViewWithFixedLayout`: resolución de tamaños, lookup de metadata, creación de teclado/fragmentos y layout por padding.
-- `GKBSpaceSoftKeyView`: actualización de etiqueta e idioma, caption, definición y frame.
-- `GKBSoftKeyCollectionViewFlowLayout`: delegación del layout al objeto collection view.
-- `GKBSoftKeyCollectionView`: actualización de datos, lazy init, data source y contentSize. `layoutAttributesForCellsInRect:` (IMP `0x1002a2b98`) sigue incompleto.
-- `GKBSoftKeyListView`: lista de variantes, data source y reenvío de touches.
-- `GKBKeyboardViewContainerView`: ciclo de touch, delegado, vista de teclado, activar/desactivar. Tres helpers de background task aún no aparecen en la reconstrucción.
-- `GKBMenuKeyboardView`: colecciones de vistas, rowCount y decisión de dos columnas.
-- `GKBBasicPopupView`: contrato básico de medición, datos, etiqueta y reset.
+| Clase | Métodos | Estado |
+|---|---|---|
+| `GKBSoftKeyboardView` | `initWithCoder:`, `setSoftKeyDefs:toViewWithId:`, índices lazy de teclas/holders, `getTouchedViewForTouch:`, `nearbyKeysForTouch:`, `distanceOfPoint:toRect:`, `addPoint:withinRect:toSet:`, `layoutSubviews`, `layoutData`, delegate weak | Reconstruidos en archivos separados. Los métodos táctiles conservan threshold 10.0, orden X+/X−/Y+/Y−, literal float32 0.3 promovido a double y sentinel de distancia. |
+| `GKBSoftKeyView` | `initView`, `initializeIfNeeded`, `setSoftKeyDef:`, `reset`, `resetView` (parcial), `resetVisibility`, `clearView`, `clearContents`, `clearLabelAndIcons` (parcial), accesibilidad, contenido/hit-test/geometría, nib e índices de subviews, padding/host accessors, `keyCodeForPressAction` | Cobertura ampliada. **`updateView` (IMP `0x10027ca3c`) sigue sin reconstrucción fuente completa** por las ramas de localización, texto atribuido, estados de botones/iconos y viewAttributes. `resetView` tampoco replica aún todo el recorrido interno de subviews. |
+| `GKBSoftKeyboardFragmentView` | init, `createKeys`, `createOneSoftKeyView:` rama `stubType == 0`, `resolveSize:`, `roundedRect:` | Reconstruidos. **`layoutSubviews` (IMP `0x10027e4b0`) es el pendiente principal**: falta cerrar cálculos por tecla, ramas stubType, hostViewPadding y argumentos de los setters de padding. No hay implementación inventada. |
+| `GKBSoftKeyboardViewWithFixedLayout` | `setLayoutName:`, getter `layoutName`, `setNeedsLayout`, `createKeyboard`, carga de style/fragment, `createFragmentView:`, `resolveSize:`, lookup/cache de metadata | Reconstrucción de ciclo de vida y carga. **`layoutSubviews` (IMP `0x100280308`) es parcial/scaffold**; la rutina ARM64 contiene otros cambios de frames/constraints aún sin mapear. No debe sustituir el método original. |
+| `GKBSpaceSoftKeyView` | actualización de caption, actualización de etiqueta, setSoftKeyDef, setFrame, caption lazy, etiqueta de idiomas | Reconstrucción de comportamiento visible; todavía requiere validación de dependencias/selección de idiomas en runtime. |
+| `GKBSoftKeyListView` | inicializadores, commonInit, data source/delegate, reutilización de celdas, forwarding de los cuatro estados táctiles y búsqueda del contenedor | Reconstruidos como referencia; excluidos del target compilado. |
+| `GKBSoftKeyCollectionView` + flow layout | data source/delegate, carga lazy, tamaño de contenido, atributos de celdas por filas/columnas y delegación del layout | Reconstrucción de referencia basada en orientación, keyboard padding, row/column count y rango visible. Excluidos del target compilado. |
+| `GKBKeyboardViewContainerView` | tracking multi-touch, callbacks actions 0–4, teclado hijo, activación/desactivación y weak accessors | Reconstrucción de referencia. En el IPA final continúa la implementación original. |
+| `GKBBasicPopupView` | inicialización, tamaño estimado, key data, reset, aceptación de touch y accessors | Reconstrucción de referencia del contrato básico. |
 
-## Pendientes de reconstrucción
+## 2. Clases ya identificadas pero no reconstruidas completamente
 
-1. `GKBSoftKeyView.updateView` — IMP `0x10027ca3c`.
-2. `GKBSoftKeyboardFragmentView.layoutSubviews` — IMP `0x10027e4b0`; faltan las fórmulas finales de frame/padding y las ramas completas de `stubType`.
-3. `GKBSoftKeyCollectionView.layoutAttributesForCellsInRect:` — IMP `0x1002a2b98`; falta la geometría paginada.
-4. `GKBMenuKeyboardView`: `configureForLanguageCount:shouldShowOneHandMode:width:height:`, `hideUnusedViews`, `resetMenuItem:`, `configureAsFirstColumn:height:`, `configureAsFirstColumn:`, `configureAsSecondColumn:height:`, `configureAsSelectedLanguageInFirstColumn:`, `configureAsSelectedLanguageInSecondColumn:`, `configureFirstSecondColumn:` y `configureLastSecondColumn:`.
-5. `GKBKeyboardViewContainerView`: `cancelPendingBackgroundTaskIfNeeded`, `runBackgroundTask:afterDelay:` y `runHandlerAndEndBackgroundTask:`.
-6. `GKBPopupBubbleWrapper`: inicialización, tamaño, offset/posición, reset, manejo de toque y layout de contenido.
-7. `GKBSlidePopupView`: geometría de popup, selección de elementos y ruta de forma.
-8. `GKBSelectorPopupView`: todavía sin reconstrucción específica.
+- `GKBSelectorPopupView` (21 métodos): accessors y contrato básico publicados. Falta el selector completo: carga de nib, populateContent, layout, selección, manejo de toque, paginación y cálculo de offset.
+- `GKBMenuKeyboardView` (31 métodos): arrays de vistas y reglas de filas/columnas reconstruidas; faltan configuración principal por cantidad de idiomas/tamaño, hideUnusedViews, resetMenuItem y configuración geométrica de columnas/selección.
+- `GKBMenuItemSoftKeyView` (32 métodos): auditoría de todos los métodos. El original conserva su geometría; el tema se limita a background, divisores y checkmark. No se reescriben sus constraints.
+- `GKBKeyboardViewLayoutHelper` (25 métodos): inventariado. Controla header/body/promo, keyboard holder, constraints y modo una mano/orientación. El original permanece intacto.
+- `GKBPopupBubbleWrapper` y `GKBSlidePopupView`: se conserva su geometría y trayectoria original; el módulo visual solo cambia superficie/texto según clase.
+- `GKBSelectorItemView` y otras vistas auxiliares: identificadas como dependencias del popup; requieren análisis si se decide reconstruir el selector completo.
 
-Otras clases como `GKBFixedNumberCandidatesView` y `GKBKeyboardViewLayoutHelper` permanecen en el binario original y no se reimplementan. Su aspecto/interacción no se ha validado por completo en dispositivo.
+Los detalles por IMP y los límites están en los archivos `*.analysis.md` de `Reconstructed/`.
 
-## Estado de integración visual
+## 3. Auditoría visual e integración: faltantes reales
 
-- El hook actual cambia color, borde, radio, sombra y tipografía de las vistas que alcanza.
-- Shift/Delete se reconocen mediante texto de accesibilidad; falta validarlo en idiomas/layouts reales o reemplazarlo por identificación robusta usando definiciones.
-- Los 44 PNG de Grimoire son candidatos auditados como Icons8. No se confirmó Plumpy ni licencia y todavía no se asignan a teclas concretas.
-- La preservación de escritura, hit-testing, predicción, popups, dictado, idiomas y orientación sigue pendiente de pruebas en iPhone.
+- La fuente Volte Rounded está registrada desde los recursos empaquetados.
+- Los 44 PNG auditados de Grimoire son recursos UI genéricos en variantes blanco/negro. El inventario no verifica que sean la familia **Plumpy** ni aporta un mapping de esos iconos a acciones/teclas de Gboard. **No se puede afirmar que el requisito Plumpy ya esté implementado.**
+- La identificación visual de Shift/Delete/Return sigue siendo heurística por labels/accesibilidad; falta mapear acciones/keyCode con definiciones reales de layout. No se inventaron keyCodes.
+- El módulo de estilo aplica superficie carbón, keycaps, relieve/bordes/sombras, color Shift violeta, Delete coral y tipografía. No reemplaza el motor de layout ni los handlers táctiles originales.
+- Los recursos binarios se pasan al empaquetador como archivo externo; no se incorporó ningún recurso de Grafito.
 
-## Reglas de entrega
+## 4. Build, empaquetado y validación
 
-- Base funcional exclusiva: `Keyboard.ipa`.
-- Recursos exclusivos: `Grimoire-v1.1.12.ipa`.
-- `Grafito-UIKit-26fc0a5.ipa` permanece completamente excluido.
-- Workflow de GitHub Actions: solo `workflow_dispatch`; no compila con push.
-- No hay compilación, firma ni instalación confirmadas. El empaquetador produce una IPA sin firma.
-- El Theos Makefile compila únicamente `Injected.m`; que ese dylib compile no valida las reconstrucciones `.mm`.
+- Workflow: `.github/workflows/gboard-grimoire-build.yml` tiene **solo `workflow_dispatch`**. No ejecuta compilación en push.
+- Build actual: Theos compila únicamente `Injected.m`; no compila los archivos `.reconstructed.mm` ni produce por sí solo un IPA integrado.
+- El empaquetador prepara un IPA sin firma tras inyectar dylib/recursos. Hace falta firmar con perfiles/entitlements compatibles.
+- **Todavía no se compiló, firmó, instaló ni probó en iPhone.** La compilación de reconstrucciones seguirá requiriendo un target de validación separado y no se debe confundir con el build de la dylib.
+- La clase/funciones originales del IPA se mantienen como motor efectivo. Las reconstrucciones son documentación y referencia, no sustitutos automáticamente instalados.
 
-Auditoría más detallada: `GboardGrimoire/FINAL_AUDIT.md`.
+## 5. Fuentes permitidas
+
+- `Keyboard.ipa`: única base a modificar.
+- `Grimoire-v1.1.12.ipa`: solo fuente de Volte Rounded y recursos Icons8 auditados.
+- `Grafito-UIKit-26fc0a5.ipa`: totalmente excluido de esta rama.
