@@ -13,11 +13,11 @@ Fuente analizada: ARM64 del ejecutable original `Payload/Gboard.app/PlugIns/Gboa
 | `GKBSoftKeyboardFragmentView` | `roundedRect:` | Redondea cada borde (`minX/minY/maxX/maxY`) por separado. IMP `0x10027f038`. |
 | `GKBSoftKeyView` | `keyCodeForPressAction` | Reconstruido: recorre `actionsArray`, toma acción `2`, obtiene primer elemento de `keyDatasArray`, verifica `hasKeyCode` y devuelve `keyCode`; valor por defecto 0. IMP `0x10027b760`. |
 | `GKBSoftKeyboardView` | `setSoftKeyDefs:toViewWithId:` | Reconstruido: actualiza una tecla individual o un holder mediante índices correspondientes y solicita layout. IMP `0x10027f198`. |
-| `GKBSoftKeyboardView` | `getTouchedViewForTouch:` | Flujo reconstruido: layout, punto en coordenadas del teclado, hit-test directo y búsqueda recursiva entre subviews visibles si el hit no es una tecla. La selección usa `distanceOfPoint:toRect:`. Falta cerrar el umbral y desempate del bloque. IMP `0x10027f2d4`. |
-| `GKBSoftKeyboardView` | `nearbyKeysForTouch:` | Flujo reconstruido: hit-test central, enumera `allSoftKeys`, descarta ocultas, convierte `contentBounds`/geometría y prueba cuatro puntos vecinos para formar un `NSMutableSet`. Falta recuperar el literal exacto del desplazamiento. IMP `0x10027f614`. |
+| `GKBSoftKeyboardView` | `getTouchedViewForTouch:` | Reconstruido a nivel de flujo y bloque: hit-test directo; fallback por descendientes visibles; umbral inicial 10.0; reemplazo solo con distancia estrictamente menor (empates conservan primer candidato). IMP `0x10027f2d4`. |
+| `GKBSoftKeyboardView` | `nearbyKeysForTouch:` | Reconstruido: hit-test central; agrega la tecla directa; calcula offset `0.3 * hitView.bounds.height`; prueba X+, X−, Y+, Y− y devuelve un set. No enumera `allSoftKeys` ni filtra hidden en esta rutina. IMP `0x10027f614`. |
 | `GKBSoftKeyboardView` | `allSoftKeys` | Reconstruido: índice lazy de `GKBSoftKeyView` por `restorationIdentifier`. IMP `0x10027fb94`. |
 | `GKBSoftKeyboardView` | `allSoftKeyListHolders` | Reconstruido: índice lazy de vistas que cumplen el protocolo `GKBSoftkeyListHolder`, por `restorationIdentifier`. IMP `0x10027fd34`. |
-| `GKBSoftKeyboardView` | `distanceOfPoint:toRect:` | Límites del rectángulo y separación de punto/borde reconstruidos a nivel de flujo; pendiente la combinación precisa cuando ambas coordenadas quedan fuera. IMP `0x10027fec0`. |
+| `GKBSoftKeyboardView` | `distanceOfPoint:toRect:` | Reconstruido: gaps por eje cuando solo uno queda fuera; sentinel `2147483647.0` cuando X e Y quedan fuera; bordes inclusivos. IMP `0x10027fec0`. |
 | `GKBSoftKeyboardView` | `addPoint:withinRect:toSet:` | Reconstruido: comprueba `CGRectContainsPoint`; ejecuta hit-test cuando el punto queda fuera y agrega la vista solo si es `GKBSoftKeyView`. IMP `0x10027ffe4`. |
 | `GKBSoftKeyboardView` | `layoutSubviews` | Reconstruido: llama a super y notifica `softKeyboardViewLayoutDidChange:` al delegado. IMP `0x10027f828`. |
 
