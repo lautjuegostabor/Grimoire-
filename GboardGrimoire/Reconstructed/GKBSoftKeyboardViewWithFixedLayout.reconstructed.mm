@@ -147,6 +147,16 @@ static float MGSendFloat(id object, SEL selector) {
 
 @end
 
+@implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedLayoutNameAccessor)
+
+- (NSString *)layoutName {
+    // IMP 0x100281298 — direct strong ivar getter.
+    Ivar ivar = class_getInstanceVariable([self class], "_layoutName");
+    return ivar ? object_getIvar(self, ivar) : nil;
+}
+
+@end
+
 @implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedLayoutLifecycle)
 
 - (void)setLayoutName:(NSString *)layoutName {
