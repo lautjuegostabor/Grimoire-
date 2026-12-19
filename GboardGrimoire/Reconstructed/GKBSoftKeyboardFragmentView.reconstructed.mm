@@ -26,6 +26,21 @@ static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
     return ((NSInteger (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
+static id MGGetObjectIvar(id object, const char *name) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    return ivar ? object_getIvar(object, ivar) : nil;
+}
+
+static void MGSetObjectIvar(id object, const char *name, id value) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    if (!ivar) {
+        NSLog(@"[GKB reconstruction] missing ivar %s on %@", name, NSStringFromClass([object class]));
+        return;
+    }
+    id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
+    objc_storeStrong(storage, value);
+}
+
 @implementation GKBSoftKeyboardFragmentView (Reconstructed)
 
 - (instancetype)initWithStyleDefination:(id)styleDefinition
@@ -36,9 +51,9 @@ static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
     self = [super init];
     if (!self) return nil;
 
-    object_setIvar(self, class_getInstanceVariable(self.class, "_styleDefinition"), styleDefinition);
-    object_setIvar(self, class_getInstanceVariable(self.class, "_keyboardDefinition"), fragmentDefinition);
-    object_setIvar(self, class_getInstanceVariable(self.class, "_styles"), styles);
+    MGSetObjectIvar(self, "_styleDefinition", styleDefinition);
+    MGSetObjectIvar(self, "_keyboardDefinition", fragmentDefinition);
+    MGSetObjectIvar(self, "_styles", styles);
     [self createKeys];
     return self;
 }
@@ -47,8 +62,9 @@ static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
     // IMP 0x10027ec34: nested fast-enumeration loops over linesArray and
     // each line's keysArray. styleName selects a style from _styles; viewClass
     // is read from the key definition and passed to createOneSoftKeyView.
-    id fragment = object_getIvar(self, class_getInstanceVariable(self.class, "_keyboardDefinition"));
-    NSMutableDictionary *styles = object_getIvar(self, class_getInstanceVariable(self.class, "_styles"));
+    id fragment = MGGetObjectIvar(self, "_keyboardDefinition");
+    NSMutableDictionary *styles = MGGetObjectIvar(self, "_styles");
+    if (!fragment || !styles) return;
     NSArray *lines = MGSendObject(fragment, @selector(linesArray));
 
     for (id line in lines) {
