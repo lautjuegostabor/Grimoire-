@@ -70,6 +70,18 @@ static void MGWriteBoolIvar(id object, const char *name, BOOL value) {
     *(BOOL *)(bytes + ivar_getOffset(ivar)) = value;
 }
 
+static id MGGetObjectIvar(id object, const char *name) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    return ivar ? object_getIvar(object, ivar) : nil;
+}
+
+static void MGSetObjectIvar(id object, const char *name, id value) {
+    Ivar ivar = class_getInstanceVariable([object class], name);
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
+    objc_storeStrong(storage, value);
+}
+
 static void MGClearObjectIvar(id object, const char *name) {
     Ivar ivar = class_getInstanceVariable([object class], name);
     if (!ivar) return;
@@ -206,18 +218,19 @@ static void MGClearObjectIvar(id object, const char *name) {
 
 - (void)resetView {
     // IMP 0x10027c314.
-    // Clear the nib-subview lookup map, release the current key definition,
-    // reset the initialized flag, remove every direct subview from hostView,
-    // and remove/release the stored width constraint when present.
-    [[self idToViewDict] removeAllObjects];
-    MGClearObjectIvar(self, "_softKeyDef");
-    MGWriteBoolIvar(self, "_initialized", NO);
-
-    UIView *host = self.hostView;
-    NSArray<UIView *> *hostSubviews = host.subviews;
-    for (UIView *subview in hostSubviews) {
-        [subview removeFromSuperview];
+    // Confirmed side effects: clear the default-attributes dictionary,
+    // release the subview identifier index and current definition, reset
+    // _contentsCleared, and remove/release the stored width constraint.
+    // The original also traverses nested hostView subviews; this reconstruction
+    // does not remove those views because the ARM64 method has no
+    // removeFromSuperview call.
+    id defaults = MGGetObjectIvar(self, "_defaultAttributes");
+    if ([defaults respondsToSelector:@selector(removeAllObjects)]) {
+        [defaults removeAllObjects];
     }
+    MGClearObjectIvar(self, "_idToViewMap");
+    MGClearObjectIvar(self, "_softKeyDef");
+    MGWriteBoolIvar(self, "_contentsCleared", NO);
 
     NSLayoutConstraint *widthConstraint = MGGetObjectIvar(self, "_widthConstraint");
     if (widthConstraint) {
@@ -499,8 +512,9 @@ static void MGClearObjectIvar(id object, const char *name) {
     [self initializeIfNeeded];
 
     id currentDefinition = self.softKeyDef;
-    BOOL initialized = MGReadBoolIvar(self, "_initialized", YES);
-    if (!initialized && currentDefinition == newDefinition) return;
+    // The ARM64 branch tests _contentsCleared (offset CD8), not _initialized (CDC).
+    BOOL contentsCleared = MGReadBoolIvar(self, "_contentsCleared", NO);
+    if (!contentsCleared && currentDefinition == newDefinition) return;
 
     if (!newDefinition) {
         [self clearContents];
@@ -520,16 +534,16 @@ static void MGClearObjectIvar(id object, const char *name) {
         NSString *newLayout = MGSendObject(newDefinition, @selector(layout));
         if ([oldLayout isEqualToString:newLayout]) {
             [self clearLabelAndIcons];
-            self.softKeyDef = newDefinition;
+            MGSetObjectIvar(self, "_softKeyDef", newDefinition);
             [self updateView];
         } else {
             [self resetView];
-            self.softKeyDef = newDefinition;
+            MGSetObjectIvar(self, "_softKeyDef", newDefinition);
             [self initView];
         }
     } else {
         [self resetView];
-        self.softKeyDef = newDefinition;
+        MGSetObjectIvar(self, "_softKeyDef", newDefinition);
         [self initView];
     }
 }
