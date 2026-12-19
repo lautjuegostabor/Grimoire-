@@ -61,7 +61,9 @@ static id MGGetObjectIvar(id object, const char *name) {
 
 static void MGSetObjectIvar(id object, const char *name, id value) {
     Ivar ivar = class_getInstanceVariable([object class], name);
-    if (ivar) object_setIvar(object, ivar, value);
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
+    objc_storeStrong(storage, value);
 }
 
 static id MGSendObject(id object, SEL selector) {
