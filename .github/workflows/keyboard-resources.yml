@@ -1,4 +1,4 @@
-name: Inspect iOS keyboard resources
+name: Trace keyboard implementation in iOS 27.3
 on:
   push:
     branches: [analysis/ios-27-3-keyboard]
@@ -8,58 +8,23 @@ permissions:
 jobs:
   inspect:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
-      - name: Read Apple restore image and keyboard resources
+      - uses: actions/checkout@v4
+      - name: Inspect keyboard implementation in the restore image
         run: |
           set -eu
           cd "$RUNNER_TEMP"
           brew install blacktop/tap/ipsw
           curl --fail --location --retry 2 --silent --show-error 'https://updates.cdn-apple.com/2026FallFCS/4c230496-5bab-4de7-ba87-8c403bec5394/iPhone19,2,iPhone19,3,iPhone19,7_27.3_24C69_Restore.ipsw' -o image.ipsw
           echo 'e057798f6fa3388ff4d535c2a381cb0046302932124af7d5dd0328275e6df4ff  image.ipsw' | shasum -a 256 -c -
-          ipsw mount fs image.ipsw --mount-point "$RUNNER_TEMP/ios" --detach
-          python3 - <<'PY'
-          import collections, json, os, pathlib, plistlib, re, subprocess
-          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'ios'
-          report = {'build':'24C69','regional_inputs':{},'feedback_preferences':{},'timing_and_gesture_settings':{},'audio':{},'language_files':{}}
-          def clean(x):
-              if isinstance(x, dict): return {str(k):clean(v) for k,v in x.items()}
-              if isinstance(x, (list,tuple)): return [clean(v) for v in x]
-              if isinstance(x, bytes): return {'bytes':len(x)}
-              return x if isinstance(x,(str,int,float,bool,type(None))) else str(x)
-          def leaves(data, prefix=''):
-              if isinstance(data,dict):
-                  for k,v in data.items(): yield from leaves(v,prefix+'/'+str(k))
-              elif isinstance(data,list):
-                  for i,v in enumerate(data): yield from leaves(v,prefix+'/'+str(i))
-              else: yield prefix,clean(data)
-          for folder,dirs,files in os.walk(root/'System/Library'):
-              for name in files:
-                  p=pathlib.Path(folder)/name
-                  rel=str(p.relative_to(root))
-                  if 'RequiredAssets_es.bundle/AssetData/' in rel or 'RequiredAssets_en.bundle/AssetData/' in rel:
-                      report['language_files'][rel]=p.stat().st_size
-                  if re.search(r'/Audio/UISounds/',rel,re.I) and re.search(r'key|tock|typing',name,re.I):
-                      report['audio'][rel]=subprocess.run(['afinfo',str(p)],capture_output=True,text=True).stdout[:1400]
-                  if not name.endswith('.plist'): continue
-                  region=bool(re.search(r'/TextInput_(es|en)\.bundle/(Keyboard-(es|es_AR|es_419|en_US)|InputMode_(es|en))\.plist$',rel))
-                  feedback='KeyboardSettings' in rel and name=='Preferences_feedback.plist'
-                  keyboard=bool(re.search(r'/Keyboard|/TextInput',rel))
-                  if not keyboard: continue
-                  try:
-                      with p.open('rb') as fh: data=plistlib.load(fh)
-                  except Exception: continue
-                  if region: report['regional_inputs'][rel]=clean(data)
-                  if feedback: report['feedback_preferences'][rel]=clean(data)
-                  settings={k:v for k,v in leaves(data) if re.search(r'(repeat|longpress|long.press|touch|flick|haptic|vibrat|threshold|latency|delay|trackpad|correction|spatial)',k,re.I) and isinstance(v,(int,float,bool))}
-                  if settings: report['timing_and_gesture_settings'][rel]=settings
-          assert report['regional_inputs'] and report['feedback_preferences']
-          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'keyboard-findings.json'
-          out.write_text(json.dumps(report,ensure_ascii=False,indent=2))
-          for k,v in report.items():
-              if isinstance(v,dict):print(k,len(v))
-          PY
+          ipsw extract --dyld --dyld-arch arm64e -o cache image.ipsw
+          rm image.ipsw
+          mkdir findings
+          python3 "$GITHUB_WORKSPACE/Research/keyboard_paths.py" cache findings
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: ios-keyboard-findings-24C69
-          path: ${{ runner.temp }}/keyboard-findings.json
+          name: ios-keyboard-implementation-24C69
+          path: ${{ runner.temp }}/findings
+          if-no-files-found: error
