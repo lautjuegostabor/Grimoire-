@@ -96,6 +96,29 @@ static void MGStyleLabelsRecursively(UIView *view, BOOL muted) {
     for (UIView *child in view.subviews) MGStyleLabelsRecursively(child, muted);
 }
 
+static void MGApplyKeySurface(UIView *surface,
+                                UIColor *fill,
+                                UIColor *border,
+                                CGFloat radius,
+                                BOOL highlighted) {
+    if (!surface) return;
+    surface.backgroundColor = fill;
+    surface.layer.cornerRadius = radius;
+    if (@available(iOS 13.0, *)) surface.layer.cornerCurve = kCACornerCurveContinuous;
+    surface.layer.borderWidth = 1.0;
+    surface.layer.borderColor = border.CGColor;
+    surface.layer.shadowColor = UIColor.blackColor.CGColor;
+    surface.layer.shadowOpacity = highlighted ? 0.18 : 0.30;
+    surface.layer.shadowRadius = highlighted ? 1.5 : 2.8;
+    surface.layer.shadowOffset = CGSizeMake(0, highlighted ? 1.0 : 2.0);
+    surface.layer.masksToBounds = NO;
+    if (surface.bounds.size.width > 0 && surface.bounds.size.height > 0) {
+        surface.layer.shadowPath =
+            [UIBezierPath bezierPathWithRoundedRect:surface.bounds
+                                      cornerRadius:radius].CGPath;
+    }
+}
+
 static void MGStyleKey(UIView *view, BOOL highlighted) {
     if (!view || ![NSStringFromClass(view.class) hasSuffix:@"SoftKeyView"]) return;
 
@@ -114,19 +137,21 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
         fill = MGColor(0x343744); radius = 13.0;
     }
 
-    view.backgroundColor = fill;
-    view.layer.cornerRadius = radius;
-    if (@available(iOS 13.0, *)) view.layer.cornerCurve = kCACornerCurveContinuous;
-    view.layer.borderWidth = 1.0;
-    view.layer.borderColor = border.CGColor;
-    view.layer.shadowColor = UIColor.blackColor.CGColor;
-    view.layer.shadowOpacity = highlighted ? 0.18 : 0.30;
-    view.layer.shadowRadius = highlighted ? 1.5 : 2.8;
-    view.layer.shadowOffset = CGSizeMake(0, highlighted ? 1.0 : 2.0);
-    view.layer.masksToBounds = NO;
-    if (view.bounds.size.width > 0 && view.bounds.size.height > 0) {
-        view.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:view.bounds cornerRadius:radius].CGPath;
+    // Important: GKBSoftKeyView is a logical key wrapper. Its actual nib
+    // content is hosted in hostView.subviews.firstObject, whose frame is
+    // managed by Gboard's own layoutSublayersOfLayer:. Style that rendered
+    // surface, not only the wrapper behind it.
+    UIView *hostView = MGMenuSubview(view, NSSelectorFromString(@"hostView"));
+    UIView *contentView = hostView.subviews.firstObject;
+    UIView *renderedSurface = contentView ?: (hostView ?: view);
+
+    if (hostView && hostView != view && renderedSurface != hostView) {
+        hostView.backgroundColor = UIColor.clearColor;
     }
+    if (renderedSurface != view) {
+        view.backgroundColor = UIColor.clearColor;
+    }
+    MGApplyKeySurface(renderedSurface, fill, border, radius, highlighted);
 
     MGStyleLabelsRecursively(view, [semantic isEqualToString:@"return"]);
 }
@@ -142,7 +167,8 @@ static void MGStylePopupSurface(UIView *view) {
     if (@available(iOS 13.0, *)) view.layer.cornerCurve = kCACornerCurveContinuous;
     view.layer.borderWidth = 0.75;
     view.layer.borderColor = MGKeyBorderColor().CGColor;
-    view.layer.masksToBounds = YES;
+    // Keep clipping disabled so the popup's original shadow/effects remain visible.
+    view.layer.masksToBounds = NO;
     MGStyleLabelsRecursively(view, NO);
 }
 
@@ -204,15 +230,15 @@ static void MGStyleKeyboardTree(UIView *root) {
         }
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
-    if ([className isEqualToString:@"GKBBasicPopupView"] ||
-        [className isEqualToString:@"GKBPopupBubbleWrapper"] ||
-        [className isEqualToString:@"GKBSelectorPopupView"] ||
-        [className isEqualToString:@"GKBFlickGuidePopupView"]) {
+    if ([className isEqualToString:@"GKBBasicPopupView"]) {
         MGStylePopupSurface(root);
     }
-    if ([className isEqualToString:@"GKBSlidePopupView"] ||
-        [className isEqualToString:@"GKBSelectorPopupView"]) {
-        // Preserve the custom popup path/shape layer; style its text only.
+    if ([className isEqualToString:@"GKBPopupBubbleWrapper"] ||
+        [className isEqualToString:@"GKBSlidePopupView"] ||
+        [className isEqualToString:@"GKBSelectorPopupView"] ||
+        [className isEqualToString:@"GKBFlickGuidePopupView"]) {
+        // These popup classes own custom shape/path/wing geometry. Keep their
+        // surface layers untouched and theme only their text and template art.
         MGStyleLabelsRecursively(root, NO);
     }
     if ([className hasSuffix:@"SoftKeyView"] &&
@@ -277,6 +303,11 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class keyClass = NSClassFromString(@"GKBSoftKeyView");
         Class keyboardClass = NSClassFromString(@"GKBSoftKeyboardView");
         Class fragmentClass = NSClassFromString(@"GKBSoftKeyboardFragmentView");
+        Class fixedLayoutClass = NSClassFromString(@"GKBSoftKeyboardViewWithFixedLayout");
+        Class containerClass = NSClassFromString(@"GKBKeyboardViewContainerView");
+        Class selectorPopupClass = NSClassFromString(@"GKBSelectorPopupView");
+        Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
+        Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
         if (!keyClass || !keyboardClass || !fragmentClass) {
             NSLog(@"[GboardGrimoire] Gboard UI classes unavailable; check injection target");
             return;
@@ -287,9 +318,25 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         BOOL layers = MGInstallSwizzle(keyClass, @selector(layoutSublayersOfLayer:), @selector(mg_layoutSublayersOfLayer:));
         BOOL keyboardLayout = MGInstallSwizzle(keyboardClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews));
         BOOL fragmentLayout = MGInstallSwizzle(fragmentClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews));
+        BOOL fixedLayout = fixedLayoutClass
+            ? MGInstallSwizzle(fixedLayoutClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL containerLayout = containerClass
+            ? MGInstallSwizzle(containerClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL selectorPopupLayout = selectorPopupClass
+            ? MGInstallSwizzle(selectorPopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL slidePopupLayout = slidePopupClass
+            ? MGInstallSwizzle(slidePopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL bubblePopupLayout = bubbleWrapperClass
+            ? MGInstallSwizzle(bubbleWrapperClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d highlight=%d layers=%d keyboard=%d fragment=%d",
-              keyDef, highlight, layers, keyboardLayout, fragmentLayout);
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d",
+              keyDef, highlight, layers, keyboardLayout, fragmentLayout,
+              fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout);
     }
 }
