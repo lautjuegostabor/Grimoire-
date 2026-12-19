@@ -1,46 +1,117 @@
-// RECONSTRUCTED INTERFACE / PSEUDOCODE — NOT ORIGINAL GOOGLE SOURCE
-// Based on Objective-C runtime metadata and ARM64 disassembly in this folder.
+// GKBSoftKeyboardFragmentView — source-level reconstruction from the supplied
+// Keyboard.ipa ARM64 disassembly and Objective-C runtime metadata.
+// This is NOT Google's original source and is deliberately explicit about the
+// portions whose geometry semantics still need instruction-level validation.
 
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
 
 @interface GKBSoftKeyboardFragmentView : UIView
 - (instancetype)initWithStyleDefination:(id)styleDefinition
                     fragmentDefination:(id)fragmentDefinition
                                  styles:(NSMutableDictionary *)styles;
-- (void)layoutSubviews;
 - (void)createKeys;
-- (id)createOneSoftKeyView:(id)keyDefinition
-                     style:(id)style
-                 className:(NSString *)className;
-- (double)resolveSize:(double)size basedOn:(double)basis;
+- (id)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className;
+- (double)resolveSize:(double)value basedOn:(double)basis;
 - (CGRect)roundedRect:(CGRect)rect;
 @end
 
+static id MGSendObject(id object, SEL selector) {
+    if (!object || ![object respondsToSelector:selector]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static NSInteger MGSendInteger(id object, SEL selector, NSInteger fallback) {
+    if (!object || ![object respondsToSelector:selector]) return fallback;
+    return ((NSInteger (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+@implementation GKBSoftKeyboardFragmentView (Reconstructed)
+
+- (instancetype)initWithStyleDefination:(id)styleDefinition
+                    fragmentDefination:(id)fragmentDefinition
+                                 styles:(NSMutableDictionary *)styles {
+    // IMP 0x10027e3b8: superclass init, strong-store the three supplied
+    // objects, then invoke createKeys.
+    self = [super init];
+    if (!self) return nil;
+
+    object_setIvar(self, class_getInstanceVariable(self.class, "_styleDefinition"), styleDefinition);
+    object_setIvar(self, class_getInstanceVariable(self.class, "_keyboardDefinition"), fragmentDefinition);
+    object_setIvar(self, class_getInstanceVariable(self.class, "_styles"), styles);
+    [self createKeys];
+    return self;
+}
+
+- (void)createKeys {
+    // IMP 0x10027ec34: nested fast-enumeration loops over linesArray and
+    // each line's keysArray. styleName selects a style from _styles; viewClass
+    // is read from the key definition and passed to createOneSoftKeyView.
+    id fragment = object_getIvar(self, class_getInstanceVariable(self.class, "_keyboardDefinition"));
+    NSMutableDictionary *styles = object_getIvar(self, class_getInstanceVariable(self.class, "_styles"));
+    NSArray *lines = MGSendObject(fragment, @selector(linesArray));
+
+    for (id line in lines) {
+        NSArray *keys = MGSendObject(line, @selector(keysArray));
+        for (id keyDefinition in keys) {
+            NSString *styleName = MGSendObject(keyDefinition, @selector(styleName));
+            id style = styleName ? styles[styleName] : nil;
+            NSString *viewClassName = MGSendObject(keyDefinition, @selector(viewClass));
+            [self createOneSoftKeyView:keyDefinition style:style className:viewClassName];
+        }
+    }
+}
+
+- (id)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className {
+    // IMP 0x10027eed8: stubType is read from the style argument (not keyDef).
+    // In the observed stubType==0 branch, Gboard resolves viewClassName,
+    // alloc/init's a UIView subclass, initially hides it, copies keyPos into
+    // restorationIdentifier and themeTag, disables autoresizing, then adds it.
+    if (MGSendInteger(style, @selector(stubType), -1) != 0 || !className.length) return nil;
+
+    Class viewClass = NSClassFromString(className);
+    if (!viewClass || ![viewClass isSubclassOfClass:UIView.class]) return nil;
+    UIView *keyView = [[viewClass alloc] init];
+    if (!keyView) return nil;
+
+    keyView.hidden = YES;
+    id keyPosition = MGSendObject(keyDefinition, @selector(keyPos));
+    NSString *identifier = [keyPosition isKindOfClass:NSString.class]
+        ? keyPosition : [keyPosition respondsToSelector:@selector(stringValue)]
+            ? [keyPosition stringValue] : [keyPosition description];
+    keyView.restorationIdentifier = identifier;
+
+    SEL setThemeTag = NSSelectorFromString(@"setThemeTag:");
+    if ([keyView respondsToSelector:setThemeTag]) {
+        ((void (*)(id, SEL, id))objc_msgSend)(keyView, setThemeTag, identifier);
+    }
+    keyView.translatesAutoresizingMaskIntoConstraints = NO;
+    keyView.autoresizingMask = UIViewAutoresizingNone;
+    [self addSubview:keyView];
+    return keyView;
+}
+
+- (double)resolveSize:(double)value basedOn:(double)basis {
+    // Exact arithmetic from IMP 0x10027f024.
+    return value > 1.0 ? value : value * basis;
+}
+
+- (CGRect)roundedRect:(CGRect)rect {
+    // Exact operation shape from IMP 0x10027f038: round each edge separately.
+    CGFloat minX = round(CGRectGetMinX(rect));
+    CGFloat minY = round(CGRectGetMinY(rect));
+    CGFloat maxX = round(CGRectGetMaxX(rect));
+    CGFloat maxY = round(CGRectGetMaxY(rect));
+    return CGRectMake(minX, minY, maxX - minX, maxY - minY);
+}
+
+@end
+
 /*
-Evidence-based reconstruction:
-
-1) initWithStyleDefination:fragmentDefination:styles:
-   - calls superclass init;
-   - stores the style definition, keyboard fragment definition, and styles dictionary;
-   - calls [self createKeys];
-   - returns the initialized view.
-
-2) createOneSoftKeyView:style:className:
-   - inspects the key/view stub type;
-   - resolves a class by name (NSClassFromString) for the applicable path;
-   - allocates and initializes a view;
-   - marks the created view hidden in the observed path;
-   - assigns a restoration identifier derived from the key position;
-   - assigns a theme tag based on the restoration identifier.
-
-3) createKeys and layoutSubviews are present as distinct implementations.
-   Their full control flow remains to be reconstructed from the corresponding
-   disassembly ranges before replacing their behavior.
-
-4) resolveSize:basedOn: and roundedRect: are separate helpers, so sizing and
-   key-rectangle shaping are discrete extension points worth examining.
-
-Do not treat this file as drop-in compilable source. Selector spelling and type
-annotations follow the binary metadata as closely as practical; object types
-are left generic when the original concrete type is not established.
+ layoutSubviews (IMP 0x10027e4b0) is only partially reconstructed at present.
+ Confirmed: call super; early-return if hidden; iterate linesArray/keysArray;
+ resolve styles through styleName; consume heightValue, leftValue, rightValue,
+ keyPos and style padding values; calculate CGRect edges/dimensions; round the
+ resulting rect; update padding and frames conditionally.
+ The long arithmetic/branch sequence is intentionally not guessed here.
 */
