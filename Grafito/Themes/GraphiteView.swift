@@ -6,7 +6,7 @@ private enum Ink {
         Color(.sRGB, red: Double(hex >> 16) / 255, green: Double((hex >> 8) & 255) / 255,
               blue: Double(hex & 255) / 255, opacity: 1)
     }
-    static let ground = rgb(0x2A2D36), face = rgb(0x3A3C48), rim = rgb(0x424451)
+    static let face = rgb(0x3A3C48), rim = rgb(0x424451)
     static let shadow = rgb(0x22252C), space = rgb(0x383B44), rule = rgb(0x3A3D46)
     static let letters = rgb(0xCDD0D8), icons = rgb(0xC9CDD0)
     static let lavender = rgb(0x8C8FD4), lavenderRim = rgb(0x6E71A6)
@@ -100,15 +100,15 @@ struct GraphiteView: View {
                 .frame(maxHeight: .infinity)
             }
             .padding(.horizontal, inset)
-            .foregroundColor(Ink.letters).buttonStyle(.plain)
-        }.background(Ink.ground)
+            .foregroundColor(Color(uiColor: .label)).buttonStyle(.plain)
+        }
     }
 
     private var suggestions: some View {
         HStack(spacing: 0) {
             ForEach(0..<3) { slot in
                 if slot != 0 {
-                    Capsule().fill(Ink.rule).frame(width: 2, height: 20)
+                    Capsule().fill(Color(uiColor: .separator)).frame(width: 2, height: 20)
                 }
                 if state.candidates.indices.contains(slot) {
                     let word = state.candidates[slot]
@@ -174,6 +174,7 @@ struct GraphiteView: View {
                     .offset(y: hint == nil ? 0 : h * 0.115)
             }
         }
+        .foregroundColor(style == .bare ? Color(uiColor: .label) : Ink.letters)
         .padding(.leading, leadingPad).padding(.trailing, trailingPad)
         .frame(maxWidth: .infinity).frame(height: h)
         .overlay(KeyTouchSurface(title: title, options: variants, repeatDelete: style == .erase,

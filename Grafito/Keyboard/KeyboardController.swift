@@ -5,6 +5,20 @@ final class KeyboardController: UIInputViewController {
     private let state = KeyboardState()
     private var height: NSLayoutConstraint?
 
+    override func loadView() {
+        inputView = UIInputView(frame: .zero, inputViewStyle: .keyboard)
+    }
+
+    private func applyFieldAppearance() {
+        let style: UIUserInterfaceStyle
+        switch textDocumentProxy.keyboardAppearance {
+        case .dark: style = .dark
+        case .light: style = .light
+        default: style = .unspecified
+        }
+        if overrideUserInterfaceStyle != style { overrideUserInterfaceStyle = style }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         state.controller = self
@@ -14,6 +28,7 @@ final class KeyboardController: UIInputViewController {
         }
         let host = UIHostingController(rootView: KeyboardThemes.grafito(state))
         addChild(host)
+        host.view.isOpaque = false
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(host.view)
@@ -30,6 +45,7 @@ final class KeyboardController: UIInputViewController {
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        applyFieldAppearance()
         state.refresh()
     }
 
@@ -42,6 +58,7 @@ final class KeyboardController: UIInputViewController {
     }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
+        applyFieldAppearance()
         state.refresh()
     }
 }
