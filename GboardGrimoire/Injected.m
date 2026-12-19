@@ -3,7 +3,6 @@
 #import <CoreText/CoreText.h>
 #import <objc/runtime.h>
 #import <objc/message.h>
-#import <objc/message.h>
 #import <string.h>
 
 // Visual-only injection into the existing Google Gboard keyboard extension.
@@ -180,6 +179,12 @@ static void MGStyleKeyboardTree(UIView *root) {
         [className isEqualToString:@"GKBSoftKeyboardFragmentView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
+    if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
+        [className isEqualToString:@"GKBCandidateViewHolder"] ||
+        [className isEqualToString:@"GKBAdaptableCandidateView"]) {
+        root.backgroundColor = MGCanvasColor();
+        MGStyleLabelsRecursively(root, NO);
+    }
     if ([className isEqualToString:@"GKBSoftKeyListView"]) {
         root.backgroundColor = UIColor.clearColor;
         if ([root isKindOfClass:UITableView.class]) {
@@ -199,7 +204,8 @@ static void MGStyleKeyboardTree(UIView *root) {
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
     if ([className isEqualToString:@"GKBBasicPopupView"] ||
-        [className isEqualToString:@"GKBPopupBubbleWrapper"]) MGStylePopupSurface(root);
+        [className isEqualToString:@"GKBPopupBubbleWrapper"] ||
+        [className isEqualToString:@"GKBSelectorPopupView"]) MGStylePopupSurface(root);
     if ([className isEqualToString:@"GKBSlidePopupView"]) {
         // Preserve the custom popup path/shape layer; style its text only.
         MGStyleLabelsRecursively(root, NO);
