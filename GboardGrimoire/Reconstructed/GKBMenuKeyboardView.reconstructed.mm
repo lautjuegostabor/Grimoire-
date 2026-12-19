@@ -279,10 +279,11 @@ static void MGApplyMenuItemSelectorToSubviews(UIView *container,
         if (index == 0) [self configureFirstSecondColumn:menuView];
         if (index + 1 == secondColumn.count) [self configureLastSecondColumn:menuView];
 
+        [constraints addObject:[menuView.leadingAnchor
+            constraintEqualToAnchor:self.leadingAnchor constant:columnWidth]];
         [constraints addObject:[menuView.trailingAnchor constraintEqualToAnchor:self.trailingAnchor]];
         NSLayoutAnchor *topAnchor = previous ? previous.bottomAnchor : self.topAnchor;
         [constraints addObject:[menuView.topAnchor constraintEqualToAnchor:topAnchor]];
-        [constraints addObject:[menuView.widthAnchor constraintEqualToConstant:columnWidth]];
         [constraints addObject:[menuView.heightAnchor constraintEqualToConstant:rowHeight]];
         previous = menuView;
     }
