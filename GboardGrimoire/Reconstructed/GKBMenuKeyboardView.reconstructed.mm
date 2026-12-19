@@ -187,7 +187,9 @@ static void MGApplyMenuItemSelectorToSubviews(UIView *container,
         previousSecondColumnView = view;
     }
 
-    if (previousSecondColumnView) {
+    // The binary applies the trailing-column treatment for fewer than
+    // six languages, or when one-hand mode is active with six languages.
+    if (previousSecondColumnView && (count < 6 || showOneHandMode)) {
         [self configureLastSecondColumn:previousSecondColumnView];
     }
 
