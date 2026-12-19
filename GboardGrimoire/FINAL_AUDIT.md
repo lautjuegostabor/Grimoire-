@@ -12,7 +12,7 @@ La rama tiene un módulo de estilo visual extendido y una cobertura de análisis
 
 | Clase | Cobertura publicada | Pendiente |
 |---|---|---|
-| `GKBSoftKeyView` | Inicialización, nib, índices de subviews, setters de definición, resets parciales, accesibilidad, geometría, hit-test, padding, keyCode y borrado de etiquetas/iconos. | `updateView` (IMP `0x10027ca3c`) no tiene reemplazo fuente completo. `resetView` y `clearLabelAndIcons` también conservan límites documentados. |
+| `GKBSoftKeyView` | Inicialización, nib, índices, geometría, hit-test, padding, accesibilidad, keyCode, helpers para labels localizadas/atribuidas, imágenes de UIImageView/UIButton y aplicación de viewAttributes. | `updateView` sigue siendo parcial: falta rollback/cache de atributos anteriores, la rama exacta del icono globo y una rama de localización específica. `resetView`/`clearLabelAndIcons` también conservan límites. |
 | `GKBSoftKeyboardFragmentView` | Inicializador, creación de teclas y `layoutSubviews`: cálculo por fila, `stubType` 1/2, offsets, paddings host y redondeo por bordes. | Pendiente compilar y validar con layouts reales y teclas ocultas. |
 | `GKBSoftKeyboardView` | Inicializador, update de definiciones, índices lazy, búsqueda de teclas, nearby keys, distancia, layoutData, delegate y layout callback. | Pendiente validar la reconstrucción estática en compilador/dispositivo. |
 | `GKBSoftKeyboardViewWithFixedLayout` | Ciclo de vida, carga de style/fragment, metadata lookup, resolución de medidas y creación de vistas. | Su `layoutSubviews` (IMP `0x100280308`) es **parcial/scaffold**, no reemplazo completo. |
@@ -51,7 +51,7 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 
 ## Bloqueos para una entrega funcional
 
-1. Completar `GKBSoftKeyView.updateView`.
+1. Completar el rollback/cache de atributos y las ramas específicas restantes de `GKBSoftKeyView.updateView`.
 2. Validar en compilador y dispositivo el `GKBSoftKeyboardFragmentView.layoutSubviews` reconstruido.
 3. Completar y validar `GKBSoftKeyboardViewWithFixedLayout.layoutSubviews`.
 4. Terminar selector de variantes y reconstruir `configureForLanguageCount:shouldShowOneHandMode:width:height:`; los dispatchers y rutinas internas de constraints para el menú ya están codificados.
