@@ -130,12 +130,52 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
     MGStyleLabelsRecursively(view, [semantic isEqualToString:@"return"]);
 }
 
+static UIView *MGMenuSubview(UIView *root, SEL getter) {
+    if (![root respondsToSelector:getter]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(root, getter);
+}
+
+static void MGStyleMenuItem(UIView *view) {
+    view.backgroundColor = MGColor(0x303340);
+    view.layer.cornerRadius = 9.0;
+    if (@available(iOS 13.0, *)) view.layer.cornerCurve = kCACornerCurveContinuous;
+    view.layer.borderWidth = 0.75;
+    view.layer.borderColor = MGKeyBorderColor().CGColor;
+
+    UIView *top = MGMenuSubview(view, NSSelectorFromString(@"topDivider"));
+    UIView *trailing = MGMenuSubview(view, NSSelectorFromString(@"trailingDivider"));
+    UIView *bottom = MGMenuSubview(view, NSSelectorFromString(@"bottomDivider"));
+    UIView *checkmark = MGMenuSubview(view, NSSelectorFromString(@"checkmark"));
+    UIImageView *backgroundImage = (UIImageView *)MGMenuSubview(
+        view, NSSelectorFromString(@"backgroundImageView"));
+
+    UIColor *dividerColor = MGColor(0x4B4F5E);
+    top.backgroundColor = dividerColor;
+    trailing.backgroundColor = dividerColor;
+    bottom.backgroundColor = dividerColor;
+    checkmark.backgroundColor = MGShiftColor();
+    checkmark.layer.cornerRadius = 3.0;
+    if (backgroundImage.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+        backgroundImage.tintColor = MGKeyColor();
+    }
+}
+
 static void MGStyleKeyboardTree(UIView *root) {
     if (!root) return;
     NSString *className = NSStringFromClass(root.class);
     if ([className isEqualToString:@"GKBSoftKeyboardView"] ||
         [className isEqualToString:@"GKBSoftKeyboardViewWithFixedLayout"] ||
         [className isEqualToString:@"GKBSoftKeyboardFragmentView"]) root.backgroundColor = MGCanvasColor();
+    if ([className isEqualToString:@"GKBSoftKeyListView"]) {
+        root.backgroundColor = UIColor.clearColor;
+        if ([root isKindOfClass:UITableView.class]) {
+            UITableView *table = (UITableView *)root;
+            table.separatorStyle = UITableViewCellSeparatorStyleNone;
+            table.backgroundColor = UIColor.clearColor;
+            table.scrollEnabled = NO;
+        }
+    }
+    if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
     if ([className hasSuffix:@"SoftKeyView"]) MGStyleKey(root, NO);
     for (UIView *child in root.subviews) MGStyleKeyboardTree(child);
 }
