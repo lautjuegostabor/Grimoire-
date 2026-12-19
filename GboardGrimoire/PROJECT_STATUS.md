@@ -1,16 +1,31 @@
-# Estado de entrega — 19 de diciembre de 2026
+# Estado del proyecto — Gboard Grimoire
 
-## Terminado en esta entrega
-- Auditoría integral por ruta, tamaño y SHA-256: 2.051/2.051 archivos de Keyboard.ipa y 266/266 de Grimoire-v1.1.12.ipa.
-- Módulo Objective-C de presentación para las vistas originales de Gboard, sin reemplazar el cálculo de layout, hit-testing ni acciones originales.
-- Fuente Volte Rounded Bold y 44 PNG auditados como candidatos Icons8 procedentes únicamente de Grimoire.
-- Análisis ARM64 del layout y de la selección/proximidad táctil.
-- Scripts para compilación Theos y modificación/empaquetado de IPA en macOS.
-- Grafito permanece excluido de código, recursos y dependencias.
+## Lo que está publicado
+- Hook visual Objective-C sobre las vistas originales de Gboard.
+- Colores base, bordes, esquinas, sombras y Volte Rounded para las etiquetas alcanzadas por el recorrido visual.
+- Estilizado adicional de menús, candidatos y superficies de popup, sin reemplazar sus acciones originales.
+- Recursos de Volte Rounded y 44 PNG candidatos de Icons8 extraídos únicamente de Grimoire.
+- Reconstrucciones ARM64 de múltiples clases y métodos; ver `Reconstructed/RECONSTRUCTION_STATUS.md`.
+- Auditoría de cobertura y pendientes: `FINAL_AUDIT.md`.
+- Extracción de origen cotejada por ruta/tamaño/SHA-256: 2.051 archivos de Keyboard.ipa y 266 de Grimoire-v1.1.12.ipa.
 
-## Bloqueos verificables
-El entorno de trabajo no dispone de macOS, Xcode, SDK iOS ni Theos; tampoco se dispone de un certificado/perfil de aprovisionamiento del usuario ni de un iPhone conectado. Por tanto, no se pudo compilar la biblioteca, producir una IPA instalable, firmarla o probarla en dispositivo. El script de empaquetado genera expresamente una IPA sin firma.
+## Lo que todavía no está terminado
+- `GKBSoftKeyView.updateView`, `GKBSoftKeyboardFragmentView.layoutSubviews` y `GKBSoftKeyCollectionView.layoutAttributesForCellsInRect:`.
+- Geometría del menú de idiomas, popups especializados y algunas rutinas del contenedor táctil.
+- Mapeo fiable de Shift/Delete/Return en todos los idiomas y layouts.
+- Verificación de que los 44 PNG sean de la familia Plumpy/licenciables e integración real de iconos en las teclas.
+- Cobertura visual completa de todos los elementos de Gboard, incluyendo candidatos, variantes, orientación y modo una mano.
+- Compilación, firma, instalación y pruebas en iPhone.
 
-El manifiesto de los 44 PNG permite atribuirlos a Icons8, pero no confirma que sean de la familia Plumpy ni acredita por sí solo derechos de redistribución. Se mantienen como candidatos auditados.
+## Build y entrega
+- El workflow `.github/workflows/gboard-grimoire-build.yml` es exclusivamente manual (`workflow_dispatch`). No se activa con push.
+- El Makefile de Theos compila solo `Injected.m`. Los archivos `.reconstructed.mm` no forman parte del target.
+- No se ha lanzado una compilación durante esta revisión. No hay dylib compilado ni IPA instalable confirmados.
+- `package-ipa.sh` genera una IPA sin firma; todavía requiere firma compatible y validación de instalación.
 
-Los archivos `.reconstructed.mm` son reconstrucciones analíticas a partir del binario, no código fuente original de Google ni implementaciones probadas.
+## Procedencia
+- Base funcional única: `Keyboard.ipa`.
+- Recursos: `Grimoire-v1.1.12.ipa`.
+- `Grafito-UIKit-26fc0a5.ipa`: excluido de código, recursos y dependencias de esta rama.
+
+La rama debe considerarse una base avanzada de implementación y análisis, **no una entrega terminada**.
