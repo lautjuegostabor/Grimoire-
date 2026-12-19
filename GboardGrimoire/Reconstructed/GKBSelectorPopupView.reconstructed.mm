@@ -5,6 +5,8 @@
 #import <objc/runtime.h>
 
 @interface GKBSelectorPopupView : UIView
+- (id)initializeWithActionDef:(id)actionDef softKeyView:(UIView *)softKeyView touchPoint:(CGPoint)touchPoint;
+- (void)resolveLayout;
 - (BOOL)acceptsTouchEvents;
 - (CGSize)estimatedSize;
 - (CGVector)offset;
@@ -72,6 +74,105 @@ static CGRect MGSelectorReadRectIvar(GKBSelectorPopupView *view,
     }
 
     return page * itemsPerRow + mappedColumn;
+}
+
+@end
+
+static void MGSelectorStoreObjectIvar(GKBSelectorPopupView *view,
+                                       const char *name,
+                                       id value) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
+    objc_storeStrong(storage, value);
+}
+
+static void MGSelectorStorePointIvar(GKBSelectorPopupView *view,
+                                     const char *name,
+                                     CGPoint value) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return;
+    *(CGPoint *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
+}
+
+static void MGSelectorStoreRectIvar(GKBSelectorPopupView *view,
+                                    const char *name,
+                                    CGRect value) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return;
+    *(CGRect *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
+}
+
+static void MGSelectorStoreSizeIvar(GKBSelectorPopupView *view,
+                                    const char *name,
+                                    CGSize value) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return;
+    *(CGSize *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
+}
+
+static void MGSelectorStoreIntegerIvar(GKBSelectorPopupView *view,
+                                       const char *name,
+                                       NSInteger value) {
+    Ivar ivar = class_getInstanceVariable([view class], name);
+    if (!ivar) return;
+    *(NSInteger *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
+}
+
+@implementation GKBSelectorPopupView (ReconstructedInitialization)
+
+- (id)initializeWithActionDef:(id)actionDef
+                 softKeyView:(UIView *)softKeyView
+                  touchPoint:(CGPoint)touchPoint {
+    // IMP 0x1002a03f4. Retain/store the action, anchor view and initial touch.
+    MGSelectorStoreObjectIvar(self, "_actionDef", actionDef);
+    MGSelectorStoreObjectIvar(self, "_anchorView", softKeyView);
+    MGSelectorStorePointIvar(self, "_initialTouchPoint", touchPoint);
+
+    NSArray *keyDatas = MGSelectorSendObject(actionDef, @selector(keyDatasArray));
+    NSUInteger itemCount = keyDatas.count;
+    MGSelectorStoreIntegerIvar(self, "_itemCount", (NSInteger)itemCount);
+
+    NSInteger maxItems = self.maxItemsPerRow;
+    // The original uses FCVTPS (round toward +infinity) for both conversions.
+    NSInteger numberOfRows = (maxItems > 0)
+        ? (NSInteger)ceil((double)itemCount / (double)maxItems) : 0;
+    MGSelectorStoreIntegerIvar(self, "_numberOfRows", numberOfRows);
+
+    NSInteger itemsPerRow = (numberOfRows > 0)
+        ? (NSInteger)ceil((double)itemCount / (double)numberOfRows) : 0;
+    MGSelectorStoreIntegerIvar(self, "_itemsPerRow", itemsPerRow);
+
+    CGRect anchorBounds = softKeyView.bounds;
+    if ([softKeyView respondsToSelector:NSSelectorFromString(@"contentBounds")]) {
+        id boxedContentBounds = [softKeyView valueForKey:@"contentBounds"];
+        if ([boxedContentBounds isKindOfClass:NSValue.class]) {
+            anchorBounds = [boxedContentBounds CGRectValue];
+        }
+    }
+    MGSelectorStoreRectIvar(self, "_anchorBounds", anchorBounds);
+
+    CGSize estimatedSize = CGSizeMake(
+        CGRectGetWidth(anchorBounds) * (CGFloat)itemsPerRow,
+        self.contentHeight * (CGFloat)numberOfRows
+    );
+    MGSelectorStoreSizeIvar(self, "_estimatedSize", estimatedSize);
+
+    [self resolveLayout];
+
+    Class hapticManagerClass = NSClassFromString(@"GKBHapticFeedbackManager");
+    SEL sharedSelector = NSSelectorFromString(@"sharedInstance");
+    id hapticManager = nil;
+    if ([hapticManagerClass respondsToSelector:sharedSelector]) {
+        hapticManager = ((id (*)(id, SEL))objc_msgSend)(hapticManagerClass, sharedSelector);
+    }
+    SEL prepareSelector = NSSelectorFromString(@"prepareForHapticFeedback");
+    if ([hapticManager respondsToSelector:prepareSelector]) {
+        ((void (*)(id, SEL))objc_msgSend)(hapticManager, prepareSelector);
+    }
+
+    // The IMP returns keyDatasArray[0] when any item exists; otherwise nil.
+    return itemCount > 0 ? keyDatas.firstObject : nil;
 }
 
 @end
