@@ -374,6 +374,18 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
     // Per-class replacement avoids exchanging a shared inherited UIView/NSObject method object.
     IMP originalIMP = method_getImplementation(original);
     IMP replacementIMP = method_getImplementation(replacement);
+
+    // A subclass may inherit a selector that an ancestor already replaced with
+    // one of our wrappers. Aliasing that wrapper back onto the subclass would
+    // make its dynamic [self mg_...] call resolve to the new alias and recurse.
+    // Leave inherited hooks alone; the ancestor's wrapper already traverses
+    // the complete child hierarchy after its original implementation returns.
+    if (originalIMP == replacementIMP) {
+        NSLog(@"[GboardGrimoire] hook inherited from an already wrapped ancestor: %@ %@",
+              NSStringFromClass(target), NSStringFromSelector(originalSelector));
+        return NO;
+    }
+
     class_replaceMethod(target, replacementSelector, originalIMP, types);
     class_replaceMethod(target, originalSelector, replacementIMP, types);
     return YES;
@@ -386,6 +398,8 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 - (void)mg_selectorItemSetHighlighted:(BOOL)highlighted;
 - (void)mg_configureForLanguageCount:(NSInteger)languageCount shouldShowOneHandMode:(BOOL)showOneHandMode width:(double)width height:(double)height;
 - (void)mg_updateView;
+- (void)mg_fragmentLayoutSubviews;
+- (void)mg_fixedLayoutSubviews;
 - (void)mg_setIsHighlighted:(BOOL)highlighted;
 - (void)mg_layoutSublayersOfLayer:(CALayer *)layer;
 - (void)mg_keyboardLayoutSubviews;
@@ -472,7 +486,17 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
 }
 - (void)mg_keyboardLayoutSubviews {
+    // Base GKBSoftKeyboardView owns this alias. Subclasses with their own
+    // layoutSubviews use distinct aliases so super dispatch cannot recurse.
     [self mg_keyboardLayoutSubviews];
+    if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
+}
+- (void)mg_fragmentLayoutSubviews {
+    [self mg_fragmentLayoutSubviews];
+    if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
+}
+- (void)mg_fixedLayoutSubviews {
+    [self mg_fixedLayoutSubviews];
     if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
 }
 
@@ -561,10 +585,10 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             ? MGInstallSwizzle(keyboardClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
         BOOL fragmentLayout = fragmentClass
-            ? MGInstallSwizzle(fragmentClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            ? MGInstallSwizzle(fragmentClass, @selector(layoutSubviews), @selector(mg_fragmentLayoutSubviews))
             : NO;
         BOOL fixedLayout = fixedLayoutClass
-            ? MGInstallSwizzle(fixedLayoutClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            ? MGInstallSwizzle(fixedLayoutClass, @selector(layoutSubviews), @selector(mg_fixedLayoutSubviews))
             : NO;
         BOOL containerLayout = containerClass
             ? MGInstallSwizzle(containerClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
