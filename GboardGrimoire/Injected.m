@@ -303,6 +303,17 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 - (void)mg_setIsHighlighted:(BOOL)highlighted;
 - (void)mg_layoutSublayersOfLayer:(CALayer *)layer;
 - (void)mg_keyboardLayoutSubviews;
+- (void)mg_layoutHelperSetSuperView:(UIView *)view;
+- (void)mg_layoutHelperSetHeaderView:(UIView *)view;
+- (void)mg_layoutHelperSetBodyView:(UIView *)view;
+- (void)mg_layoutHelperSetPromoView:(UIView *)view;
+- (void)mg_layoutHelperSetKeyboardHolder:(UIView *)view;
+- (void)mg_layoutHelperSwitchToOneHandMode;
+- (void)mg_layoutHelperCloseOneHandMode;
+- (void)mg_layoutHelperChangeModeForOrientation:(NSInteger)orientation;
+- (void)mg_layoutHelperSwitchToFullMode;
+- (void)mg_layoutHelperSwitchToType:(NSInteger)type;
+- (void)mg_layoutHelperSwitchOneHandModeDirection;
 @end
 
 @implementation NSObject (GboardGrimoireHooks)
@@ -322,6 +333,71 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
     [self mg_keyboardLayoutSubviews];
     if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
 }
+
+// GKBKeyboardViewLayoutHelper is an NSObject controller, not a UIView. Its
+// setters and mode switches install/rearrange view hierarchies, so restyle the
+// holder/superview after Gboard completes each original operation.
+static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
+    if (changedView) MGStyleKeyboardTree(changedView);
+    Ivar rootIvar = class_getInstanceVariable([helper class], "_superView");
+    UIView *root = rootIvar ? object_getIvar(helper, rootIvar) : nil;
+    if (root && root != changedView) MGStyleKeyboardTree(root);
+
+    const char *ivars[] = {
+        "_headerViewHolder", "_bodyViewHolder", "_sidePanelHolder",
+        "_promoViewHolder", "_keyboardHolder", "_headerView", "_bodyView", "_promoView"
+    };
+    for (NSUInteger i = 0; i < sizeof(ivars) / sizeof(ivars[0]); i++) {
+        Ivar ivar = class_getInstanceVariable([helper class], ivars[i]);
+        UIView *view = ivar ? object_getIvar(helper, ivar) : nil;
+        if (view && view != root && view != changedView) MGStyleKeyboardTree(view);
+    }
+}
+
+- (void)mg_layoutHelperSetSuperView:(UIView *)view {
+    [self mg_layoutHelperSetSuperView:view];
+    MGStyleLayoutHelperHierarchy(self, view);
+}
+- (void)mg_layoutHelperSetHeaderView:(UIView *)view {
+    [self mg_layoutHelperSetHeaderView:view];
+    MGStyleLayoutHelperHierarchy(self, view);
+}
+- (void)mg_layoutHelperSetBodyView:(UIView *)view {
+    [self mg_layoutHelperSetBodyView:view];
+    MGStyleLayoutHelperHierarchy(self, view);
+}
+- (void)mg_layoutHelperSetPromoView:(UIView *)view {
+    [self mg_layoutHelperSetPromoView:view];
+    MGStyleLayoutHelperHierarchy(self, view);
+}
+- (void)mg_layoutHelperSetKeyboardHolder:(UIView *)view {
+    [self mg_layoutHelperSetKeyboardHolder:view];
+    MGStyleLayoutHelperHierarchy(self, view);
+}
+- (void)mg_layoutHelperSwitchToOneHandMode {
+    [self mg_layoutHelperSwitchToOneHandMode];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
+- (void)mg_layoutHelperCloseOneHandMode {
+    [self mg_layoutHelperCloseOneHandMode];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
+- (void)mg_layoutHelperChangeModeForOrientation:(NSInteger)orientation {
+    [self mg_layoutHelperChangeModeForOrientation:orientation];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
+- (void)mg_layoutHelperSwitchToFullMode {
+    [self mg_layoutHelperSwitchToFullMode];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
+- (void)mg_layoutHelperSwitchToType:(NSInteger)type {
+    [self mg_layoutHelperSwitchToType:type];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
+- (void)mg_layoutHelperSwitchOneHandModeDirection {
+    [self mg_layoutHelperSwitchOneHandModeDirection];
+    MGStyleLayoutHelperHierarchy(self, nil);
+}
 @end
 
 __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
@@ -334,6 +410,7 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class selectorPopupClass = NSClassFromString(@"GKBSelectorPopupView");
         Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
         Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
+        Class layoutHelperClass = NSClassFromString(@"GKBKeyboardViewLayoutHelper");
         // Install each hook independently. A missing optional/private Gboard
         // class must not disable styling for every other class that is present.
         BOOL keyDef = keyClass
@@ -366,10 +443,47 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         BOOL bubblePopupLayout = bubbleWrapperClass
             ? MGInstallSwizzle(bubbleWrapperClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
+        BOOL layoutHelperSuperView = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(setSuperView:), @selector(mg_layoutHelperSetSuperView:))
+            : NO;
+        BOOL layoutHelperHeader = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(setHeaderView:), @selector(mg_layoutHelperSetHeaderView:))
+            : NO;
+        BOOL layoutHelperBody = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(setBodyView:), @selector(mg_layoutHelperSetBodyView:))
+            : NO;
+        BOOL layoutHelperPromo = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(setPromoView:), @selector(mg_layoutHelperSetPromoView:))
+            : NO;
+        BOOL layoutHelperHolder = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(setKeyboardHolder:), @selector(mg_layoutHelperSetKeyboardHolder:))
+            : NO;
+        BOOL layoutHelperOneHand = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(switchToOneHandMode), @selector(mg_layoutHelperSwitchToOneHandMode))
+            : NO;
+        BOOL layoutHelperClose = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(closeOneHandMode), @selector(mg_layoutHelperCloseOneHandMode))
+            : NO;
+        BOOL layoutHelperOrientation = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(changeModeForOrientation:), @selector(mg_layoutHelperChangeModeForOrientation:))
+            : NO;
+        BOOL layoutHelperFull = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(switchToFullMode), @selector(mg_layoutHelperSwitchToFullMode))
+            : NO;
+        BOOL layoutHelperType = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(switchToType:), @selector(mg_layoutHelperSwitchToType:))
+            : NO;
+        BOOL layoutHelperDirection = layoutHelperClass
+            ? MGInstallSwizzle(layoutHelperClass, @selector(switchOneHandModeDirection), @selector(mg_layoutHelperSwitchOneHandModeDirection))
+            : NO;
 
         MGRegisterVolteRounded();
         NSLog(@"[GboardGrimoire] hooks: keyDef=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d",
               keyDef, highlight, layers, keyboardLayout, fragmentLayout,
               fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout);
+        NSLog(@"[GboardGrimoire] layout helper hooks: super=%d header=%d body=%d promo=%d holder=%d oneHand=%d close=%d orientation=%d full=%d type=%d direction=%d",
+              layoutHelperSuperView, layoutHelperHeader, layoutHelperBody, layoutHelperPromo,
+              layoutHelperHolder, layoutHelperOneHand, layoutHelperClose, layoutHelperOrientation,
+              layoutHelperFull, layoutHelperType, layoutHelperDirection);
     }
 }
