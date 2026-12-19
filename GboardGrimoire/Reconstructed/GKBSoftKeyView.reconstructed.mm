@@ -274,6 +274,73 @@ static void MGClearObjectIvar(id object, const char *name) {
 
 @end
 
+@implementation GKBSoftKeyView (ReconstructedStoredPropertyAccessors)
+
+- (id)softKeyDef {
+    Ivar ivar = class_getInstanceVariable([self class], "_softKeyDef");
+    return ivar ? object_getIvar(self, ivar) : nil;
+}
+
+- (BOOL)isHighlighted {
+    return MGReadBoolIvar(self, "_isHighlighted", NO);
+}
+
+- (UIView *)hostView {
+    Ivar ivar = class_getInstanceVariable([self class], "_hostView");
+    if (!ivar) return nil;
+    id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar));
+    return objc_loadWeakRetained(storage);
+}
+
+- (void)setHostView:(UIView *)hostView {
+    Ivar ivar = class_getInstanceVariable([self class], "_hostView");
+    if (!ivar) return;
+    id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar));
+    objc_storeWeak(storage, hostView);
+}
+
+- (CGFloat)paddingLeft {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingLeft");
+    return ivar ? *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) : 0.0;
+}
+
+- (void)setPaddingLeft:(CGFloat)value {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingLeft");
+    if (ivar) *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) = value;
+}
+
+- (CGFloat)paddingTop {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingTop");
+    return ivar ? *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) : 0.0;
+}
+
+- (void)setPaddingTop:(CGFloat)value {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingTop");
+    if (ivar) *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) = value;
+}
+
+- (CGFloat)paddingRight {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingRight");
+    return ivar ? *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) : 0.0;
+}
+
+- (void)setPaddingRight:(CGFloat)value {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingRight");
+    if (ivar) *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) = value;
+}
+
+- (CGFloat)paddingBottom {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingBottom");
+    return ivar ? *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) : 0.0;
+}
+
+- (void)setPaddingBottom:(CGFloat)value {
+    Ivar ivar = class_getInstanceVariable([self class], "_paddingBottom");
+    if (ivar) *(CGFloat *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar)) = value;
+}
+
+@end
+
 @implementation GKBSoftKeyView (ReconstructedNibAndSubviewIndex)
 
 - (UIView *)loadViewFromNibNamed:(NSString *)name {
