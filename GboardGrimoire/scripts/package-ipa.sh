@@ -12,7 +12,7 @@ DYLIB="$2"
 RESOURCE_ARCHIVE="${3:-}"
 OUT="${4:-$(pwd)/Gboard-Grimoire-ready-to-sign.ipa}"
 for file in "$IPA" "$DYLIB"; do [[ -f "$file" ]] || { echo "Missing input: $file" >&2; exit 1; }; done
-for tool in unzip ditto install_name_tool otool lipo; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
+for tool in unzip ditto install_name_tool otool lipo codesign; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RESOURCE_ROOT="$ROOT/Resources"
@@ -62,6 +62,18 @@ if otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The input IPA already loads GboardGrimoire.dylib; refusing duplicate injection." >&2
   exit 1
 fi
+
+# Remove the original Mach-O signature before changing load commands. Deleting
+# only the bundle's _CodeSignature folders leaves a stale LC_CODE_SIGNATURE
+# command in the executable, which still points at the invalidated signature.
+if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
+  codesign --remove-signature "$EXEC"
+fi
+if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
+  echo "The original Mach-O code signature could not be removed." >&2
+  exit 1
+fi
+
 mkdir -p "$APPEX/Frameworks" "$APPEX/Resources"
 cp "$DYLIB" "$APPEX/Frameworks/GboardGrimoire.dylib"
 cp "$RESOURCE_ROOT/VolteRounded-Bold.ttf" "$APPEX/Resources/VolteRounded-Bold.ttf"
@@ -76,13 +88,17 @@ if ! otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The injected load command was not present after install_name_tool." >&2
   exit 1
 fi
+if otool -l "$EXEC" | grep -q 'cmd LC_CODE_SIGNATURE'; then
+  echo "A stale Mach-O code-signature command remains after injection." >&2
+  exit 1
+fi
 if [[ ! -f "$APPEX/Frameworks/GboardGrimoire.dylib" ]]; then
   echo "The injected dylib is missing from the extension Frameworks directory." >&2
   exit 1
 fi
 
-# Modifying the executable invalidates Google's code signature. Keep this
-# package unsigned rather than presenting it as a ready-to-install IPA.
+# Modifying the executable invalidates Google's app and extension signatures.
+# Keep this package unsigned rather than presenting it as ready to install.
 rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
 mkdir -p "$(dirname "$OUT")"
 OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
