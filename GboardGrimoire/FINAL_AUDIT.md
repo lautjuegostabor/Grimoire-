@@ -6,7 +6,7 @@
 
 ## Resultado actual
 
-La rama tiene un módulo de estilo visual extendido y una cobertura de análisis/reconstrucción de las principales clases del teclado. La implementación original de Gboard sigue siendo la que gestiona el layout, hit-testing, acciones y entrada. No hay IPA compilada, firmada ni probada en iPhone.
+La rama tiene un módulo de estilo visual extendido y una cobertura de análisis/reconstrucción de las principales clases del teclado. La implementación original de Gboard sigue siendo la que gestiona el layout, hit-testing, acciones y entrada. El hook visual se ejecuta después de las rutinas originales y ahora alcanza también el contenido nib de cada tecla y las vistas montadas por el helper de modo una mano/orientación. No hay IPA compilada, firmada ni probada en iPhone.
 
 ## Reconstrucciones principales
 
@@ -34,7 +34,7 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 
 ## Visual y recursos
 
-- Paleta carbón, keycaps oscuras con borde/sombra, Shift violeta, Delete coral y Volte Rounded están aplicados a las vistas alcanzadas por los hooks.
+- Paleta carbón, keycaps oscuras con borde/sombra, Shift violeta, Delete coral y Volte Rounded están aplicados a las vistas alcanzadas por los hooks. La superficie ahora se aplica a `hostView.subviews.firstObject`, no solo al wrapper lógico `GKBSoftKeyView`.
 - Los popups de selector/flick y el menú de idiomas reciben estilos superficiales; sus paths, frames, constraints y eventos originales se conservan.
 - Shift/Delete/Return se distinguen por labels/accesibilidad. **Todavía falta un mapping firme por acción/keyCode en las definiciones reales**, así que esta detección puede variar según idioma/layout.
 - Grimoire aporta Volte Rounded y 44 PNG genéricos Icons8. No se ha demostrado que esos PNG sean de familia Plumpy ni hay un mapping a acciones de Gboard. El empaquetador los incluye como candidatos, pero **no están integrados como iconos de teclas**.
@@ -43,10 +43,11 @@ Estas funciones permanecen originales en el ejecutable base. El módulo visual n
 ## Pipeline y estado de entrega
 
 - Workflow `.github/workflows/gboard-grimoire-build.yml`: solo `workflow_dispatch`; ningún push dispara compilación.
+- El constructor instala cada hook por separado: la ausencia de una clase privada opcional no cancela los demás hooks. Los alias se instalan por clase y se comprueban las firmas de los selectores antes del reemplazo.
 - No se ha lanzado el workflow en esta revisión.
 - Theos compila únicamente `Injected.m`; no compila los archivos de reconstrucción ni genera el IPA final por sí solo.
 - `scripts/package-ipa.sh` prepara una IPA sin firma. Se requiere firma con perfiles/entitlements correctos.
-- No se ha compilado, firmado, instalado ni probado en iPhone.
+- No se ha compilado, firmado, instalado ni probado en iPhone. El hook de modo una mano/orientación, el nuevo recorrido nib y los hooks de popup requieren validación dinámica para descartar diferencias entre versiones de Gboard.
 
 ## Bloqueos para una entrega funcional
 
