@@ -587,9 +587,12 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d",
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidates=%d candidateHolder=%d basicPopup=%d flickPopup=%d",
               keyDef, keyContent, highlight, layers, keyboardLayout, fragmentLayout,
-              fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout);
+              fixedLayout, containerLayout, selectorPopupLayout, slidePopupLayout, bubblePopupLayout,
+              menuLayout, menuConfiguration, menuItemLayout, softKeyListLayout,
+              softKeyCollectionLayout, candidateLayout, candidateHolderLayout,
+              basicPopupLayout, flickPopupLayout);
         NSLog(@"[GboardGrimoire] layout helper hooks: super=%d header=%d body=%d promo=%d holder=%d oneHand=%d close=%d orientation=%d full=%d type=%d direction=%d",
               layoutHelperSuperView, layoutHelperHeader, layoutHelperBody, layoutHelperPromo,
               layoutHelperHolder, layoutHelperOneHand, layoutHelperClose, layoutHelperOrientation,
