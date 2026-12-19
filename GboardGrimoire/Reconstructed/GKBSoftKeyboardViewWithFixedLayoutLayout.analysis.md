@@ -1,8 +1,8 @@
-# GKBSoftKeyboardViewWithFixedLayout.layoutSubviews — reconstrucción ARM64
+# GKBSoftKeyboardViewWithFixedLayout.layoutSubviews — reconstrucción parcial ARM64
 
 Método: IMP `0x100280308` del ejecutable `Gboard.appex/Gboard`.
 
-## Secuencia reconstruida
+## Secuencia confirmada (no constituye una implementación completa)
 
 1. Llama a `[super layoutSubviews]` y retorna si la vista está oculta.
 2. Obtiene `bounds` y toma sus dimensiones de ancho y alto.
@@ -31,5 +31,7 @@ La resolución de medidas es la implementada por el método original reconstruid
 ## Límites y precisión
 
 La extracción muestra que el método trabaja con float de 32 bits para los cuatro componentes del frame y luego los promueve a double para resolverlos. El rectángulo final pasa por `CGRectIntegral`; no se debe sustituir por redondeo de cada componente de forma independiente.
+
+**Importante:** este análisis solo cubre una parte de la rutina. La función ARM64 contiene operaciones adicionales de `setFrame:` y actualizaciones de constraints/otros objetos que todavía no están mapeadas a sus parámetros. El archivo `.mm` es un scaffold analítico, no un reemplazo fiel del método. El original se conserva en el IPA base y no se debe swizzlear esta rutina con la versión parcial.
 
 La implementación está publicada como reconstrucción basada en el binario, no como fuente original de Google. No se ha compilado ni probado en dispositivo.
