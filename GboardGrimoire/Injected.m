@@ -399,6 +399,11 @@ static void MGStyleKeyboardTree(UIView *root) {
     if (softKeyboardClass && [root isKindOfClass:softKeyboardClass]) {
         root.backgroundColor = MGCanvasColor();
     }
+    // Fragment views are independent UIView instances, not subclasses of
+    // GKBSoftKeyboardView; keep their background in the same canvas theme.
+    if ([className isEqualToString:@"GKBSoftKeyboardFragmentView"]) {
+        root.backgroundColor = MGCanvasColor();
+    }
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
         [className isEqualToString:@"GKBAdaptableCandidateView"]) {
