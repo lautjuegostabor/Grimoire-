@@ -47,6 +47,11 @@ static NSInteger MGSelectorReadIntegerIvar(GKBSelectorPopupView *view,
     return *(NSInteger *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar));
 }
 
+static id MGSelectorReadObjectIvar(GKBSelectorPopupView *view, const char *name);
+static void MGSelectorStoreIntegerIvar(GKBSelectorPopupView *view,
+                                       const char *name,
+                                       NSInteger value);
+
 static CGRect MGSelectorReadRectIvar(GKBSelectorPopupView *view,
                                      const char *name) {
     Ivar ivar = class_getInstanceVariable([view class], name);
