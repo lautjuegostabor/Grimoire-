@@ -1,12 +1,29 @@
 // GKBSoftKeyCollectionView — ARM64 source-level reconstruction.
-// NOT Google's original source. The custom pagination/layout routine is
-// documented separately and deliberately not fabricated as a simple grid.
+// NOT Google's original source. The page-aware layout is reconstructed from
+// IMP 0x1002a2b98; it deliberately preserves ARM64's conversion directions.
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import <math.h>
+#include <stdint.h>
 
 @class GKBSoftKeyView;
 @class GKBSoftKeyCollectionViewFlowLayout;
+
+static NSUInteger MGFCVTZU(double value) {
+    // ARM64 FCVTZU: round toward zero; NaN/negative saturate to 0.
+    if (isnan(value) || value <= 0.0) return 0;
+    if (!isfinite(value) || value >= (double)NSUIntegerMax) return NSUIntegerMax;
+    return (NSUInteger)value;
+}
+
+static NSUInteger MGFCVTPU(double value) {
+    // ARM64 FCVTPU: round toward +infinity; NaN/negative saturate to 0.
+    if (isnan(value) || value <= 0.0) return 0;
+    if (!isfinite(value)) return NSUIntegerMax;
+    double rounded = ceil(value);
+    if (rounded >= (double)NSUIntegerMax) return NSUIntegerMax;
+    return (NSUInteger)rounded;
+}
 
 @interface GKBSoftKeyCollectionView : UICollectionView
 - (NSArray *)softKeyDefs;
@@ -143,6 +160,8 @@ shouldHighlightItemAtIndexPath:(NSIndexPath *)indexPath {
 
 - (CGSize)contentSize {
     // IMP 0x1002a2e18.
+    // Row count is computed as float32(count / numberOfColumns), then
+    // rounded toward +infinity (FCVTPU); do not replace with integer ceilDiv.
     NSInteger orientation = [GKBDisplayUtilities currentOrientation];
     CGFloat topPadding =
         [GKBKeyboardHeightsUtilities keyboardBodyPaddingTopForOrientation:orientation];
@@ -175,10 +194,11 @@ shouldHighlightItemAtIndexPath:(NSIndexPath *)indexPath {
     CGFloat columnWidth = CGRectGetWidth(self.bounds) / (CGFloat)columns;
     if (rowHeight <= 0.0 || columnWidth <= 0.0) return @[];
 
-    // ARM64 converts minY toward zero and maxY toward +infinity, producing
-    // the half-open visible row interval [firstRow, endRow).
-    NSUInteger firstRow = (NSUInteger)(CGRectGetMinY(rect) / rowHeight);
-    NSUInteger endRow = (NSUInteger)ceil(CGRectGetMaxY(rect) / rowHeight);
+    // IMP 0x1002a2b98 uses FCVTZU for minY and FCVTPU for maxY.
+    // This is a half-open visible row interval [firstRow, endRow), with the
+    // architecture's saturating unsigned-conversion behavior preserved.
+    NSUInteger firstRow = MGFCVTZU(CGRectGetMinY(rect) / rowHeight);
+    NSUInteger endRow = MGFCVTPU(CGRectGetMaxY(rect) / rowHeight);
 
     NSMutableArray<UICollectionViewLayoutAttributes *> *attributes =
         [NSMutableArray array];
