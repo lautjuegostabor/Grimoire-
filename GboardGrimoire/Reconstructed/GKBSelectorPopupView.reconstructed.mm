@@ -323,6 +323,129 @@ static void MGSelectorStoreObjectValue(GKBSelectorPopupView *view,
 
 @end
 
+@implementation GKBSelectorPopupView (ReconstructedContentPopulation)
+
+- (void)populateContent {
+    // IMP 0x1002a08a4.
+    // First create numberOfRows * itemsPerRow selector-item views. Then bind
+    // each subview to the matching key-data, optional popup label and popup
+    // icon definition from the action model.
+    NSInteger numberOfRows = MGSelectorReadIntegerIvar(self, "_numberOfRows");
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    if (numberOfRows <= 0 || itemsPerRow <= 0) return;
+
+    NSUInteger viewCount = (NSUInteger)numberOfRows * (NSUInteger)itemsPerRow;
+    for (NSUInteger index = 0; index < viewCount; index++) {
+        UIView *itemView = [self loadSelectorItemView];
+        if (!itemView) continue;
+        [self addSubview:itemView];
+    }
+
+    NSArray<UIView *> *itemViews = self.subviews;
+    id actionDefinition = MGSelectorReadObjectIvar(self, "_actionDef");
+    NSArray *keyData = MGSelectorSendObject(actionDefinition, @selector(keyDatasArray));
+    NSArray *popupLabels = MGSelectorSendObject(actionDefinition, @selector(popupLabelsArray));
+    NSArray *popupIcons = MGSelectorSendObject(actionDefinition, @selector(popupIconsArray));
+    id iconBundleValue = MGSelectorSendObject(actionDefinition, @selector(iconBundle));
+
+    NSBundle *iconBundle = nil;
+    if ([iconBundleValue isKindOfClass:NSBundle.class]) {
+        iconBundle = (NSBundle *)iconBundleValue;
+    } else if ([iconBundleValue isKindOfClass:NSString.class] &&
+               [(NSString *)iconBundleValue length] > 0) {
+        iconBundle = [NSBundle bundleWithIdentifier:(NSString *)iconBundleValue];
+    }
+    if (!iconBundle) {
+        iconBundle = [NSBundle gkb_keyboardBundle];
+    }
+
+    SEL setKeyDataSelector = NSSelectorFromString(@"setKeyData:");
+    SEL labelSelector = NSSelectorFromString(@"label");
+    SEL dataSelector = NSSelectorFromString(@"data");
+    SEL iconSelector = NSSelectorFromString(@"icon");
+    SEL setTextSelector = NSSelectorFromString(@"setText:");
+    SEL setAccessibilityIdentifierSelector = NSSelectorFromString(@"setAccessibilityIdentifier:");
+    SEL setImageSelector = NSSelectorFromString(@"setImage:");
+
+    NSUInteger itemCount = MIN(viewCount, itemViews.count);
+    for (NSUInteger index = 0; index < itemCount; index++) {
+        UIView *itemView = itemViews[index];
+
+        // GKBSelectorItemView owns its keyData property; assigning it also
+        // lets its original setter update highlighted/background/accessibility.
+        id keyDefinition = index < keyData.count ? keyData[index] : nil;
+        if ([itemView respondsToSelector:setKeyDataSelector]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(
+                itemView, setKeyDataSelector, keyDefinition
+            );
+        }
+
+        // popupLabelsArray entries expose their display value through label
+        // (or data for the alternate protobuf representation).
+        id labelDefinition = index < popupLabels.count ? popupLabels[index] : nil;
+        id labelValue = MGSelectorSendObject(labelDefinition, labelSelector);
+        if (![labelValue isKindOfClass:NSString.class]) {
+            labelValue = MGSelectorSendObject(labelDefinition, dataSelector);
+        }
+        if (![labelValue isKindOfClass:NSString.class]) {
+            labelValue = nil;
+        }
+
+        UIView *labelView = MGSelectorSendObject(itemView, labelSelector);
+        if ([labelView respondsToSelector:setTextSelector] && labelValue) {
+            NSString *localizedLabel = _GKBLocalizedKeyboardString(labelValue);
+            ((void (*)(id, SEL, id))objc_msgSend)(
+                labelView, setTextSelector, localizedLabel ?: labelValue
+            );
+        }
+
+        // The cell identifier is derived from the key data when supplied;
+        // otherwise the corresponding localized label is used.
+        NSString *accessibilityIdentifier = nil;
+        if ([keyDefinition respondsToSelector:@selector(accessibilityLabel)]) {
+            accessibilityIdentifier =
+                MGSelectorSendObject(keyDefinition, @selector(accessibilityLabel));
+        }
+        if (accessibilityIdentifier.length == 0) {
+            accessibilityIdentifier = labelValue;
+        }
+        if (accessibilityIdentifier.length > 0 &&
+            [itemView respondsToSelector:setAccessibilityIdentifierSelector]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(
+                itemView, setAccessibilityIdentifierSelector, accessibilityIdentifier
+            );
+        }
+
+        // popupIconsArray is optional and may be shorter than the key-data
+        // array. Entries carry their resource name in data; image lookup uses
+        // the action's iconBundle or Gboard's keyboard bundle as fallback.
+        id iconDefinition = index < popupIcons.count ? popupIcons[index] : nil;
+        id iconNameValue = MGSelectorSendObject(iconDefinition, dataSelector);
+        if (![iconNameValue isKindOfClass:NSString.class]) {
+            iconNameValue = iconDefinition;
+        }
+        NSString *iconName = [iconNameValue isKindOfClass:NSString.class]
+            ? iconNameValue : nil;
+
+        UIView *iconView = MGSelectorSendObject(itemView, iconSelector);
+        if (iconName.length > 0 && iconView) {
+            UIImage *image = [UIImage imageNamed:iconName
+                                         inBundle:iconBundle
+                    compatibleWithTraitCollection:nil];
+            if (image) {
+                image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+                if ([iconView respondsToSelector:setImageSelector]) {
+                    ((void (*)(id, SEL, id))objc_msgSend)(
+                        iconView, setImageSelector, image
+                    );
+                }
+            }
+        }
+    }
+}
+
+@end
+
 @implementation GKBSelectorPopupView (ReconstructedNibLifecycle)
 
 - (UIView *)loadSelectorItemView {
