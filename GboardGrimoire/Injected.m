@@ -61,6 +61,46 @@ static void MGCollectText(UIView *view, NSMutableArray<NSString *> *parts) {
 }
 
 static NSString *MGKeySemantic(UIView *keyView) {
+    // Prefer Gboard's stable protobuf key identifier over localized labels.
+    // This keeps Shift/Delete/Space/Return colors consistent across languages.
+    SEL definitionSelector = NSSelectorFromString(@"softKeyDef");
+    id definition = [keyView respondsToSelector:definitionSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(keyView, definitionSelector)
+        : nil;
+    SEL identifierSelector = NSSelectorFromString(@"id_p");
+    NSString *keyIdentifier = [definition respondsToSelector:identifierSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(definition, identifierSelector)
+        : nil;
+    if ([keyIdentifier isKindOfClass:NSString.class]) {
+        if ([keyIdentifier isEqualToString:@"softkey_shift"] ||
+            [keyIdentifier isEqualToString:@"softkey_shift_up"] ||
+            [keyIdentifier isEqualToString:@"softkey_shift_lock"] ||
+            [keyIdentifier isEqualToString:@"softkey_shift_morse"] ||
+            [keyIdentifier isEqualToString:@"softkey_shift_up_morse"] ||
+            [keyIdentifier isEqualToString:@"softkey_shift_lock_morse"]) {
+            return @"shift";
+        }
+        if ([keyIdentifier isEqualToString:@"softkey_delete"] ||
+            [keyIdentifier isEqualToString:@"softkey_delete_rtl"] ||
+            [keyIdentifier isEqualToString:@"softkey_delete_caption"] ||
+            [keyIdentifier isEqualToString:@"softkey_candidates_del"] ||
+            [keyIdentifier isEqualToString:@"softkey_9keys_del"]) {
+            return @"delete";
+        }
+        if ([keyIdentifier isEqualToString:@"softkey_space"] ||
+            [keyIdentifier isEqualToString:@"softkey_space_no_keycap"] ||
+            [keyIdentifier isEqualToString:@"softkey_space_with_label"] ||
+            [keyIdentifier isEqualToString:@"softkey_space_with_label_mic"] ||
+            [keyIdentifier isEqualToString:@"softkey_space_with_mic"] ||
+            [keyIdentifier isEqualToString:@"softkey_9keys_space"] ||
+            [keyIdentifier isEqualToString:@"softkey_9keys_space_with_mic"]) {
+            return @"space";
+        }
+        if ([keyIdentifier hasPrefix:@"softkey_return_"]) {
+            return @"return";
+        }
+    }
+
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
     MGCollectText(keyView, parts);
 
