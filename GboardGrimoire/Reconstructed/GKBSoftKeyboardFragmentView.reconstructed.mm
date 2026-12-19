@@ -100,33 +100,28 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
     }
 }
 
-- (id)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className {
-    // IMP 0x10027eed8: stubType is read from the style argument (not keyDef).
-    // In the observed stubType==0 branch, Gboard resolves viewClassName,
-    // alloc/init's a UIView subclass, initially hides it, copies keyPos into
-    // restorationIdentifier and themeTag, disables autoresizing, then adds it.
-    if (MGSendInteger(style, @selector(stubType), -1) != 0 || !className.length) return nil;
+- (void)createOneSoftKeyView:(id)keyDefinition style:(id)style className:(NSString *)className {
+    // IMP 0x10027eed8. Exact method contract is void (runtime type v40@0:8@16@24@32).
+    // The stub type comes from the style; only stubType == 0 creates a view.
+    if (MGSendInteger(style, @selector(stubType), -1) != 0) return;
 
     Class viewClass = NSClassFromString(className);
-    if (!viewClass || ![viewClass isSubclassOfClass:UIView.class]) return nil;
     UIView *keyView = [[viewClass alloc] init];
-    if (!keyView) return nil;
-
     keyView.hidden = YES;
+
+    // keyPos is already the exact restoration identifier object in Gboard's
+    // protobuf definition. The binary forwards it without string conversion.
     id keyPosition = MGSendObject(keyDefinition, @selector(keyPos));
-    NSString *identifier = [keyPosition isKindOfClass:NSString.class]
-        ? keyPosition : [keyPosition respondsToSelector:@selector(stringValue)]
-            ? [keyPosition stringValue] : [keyPosition description];
-    keyView.restorationIdentifier = identifier;
+    keyView.restorationIdentifier = keyPosition;
 
     SEL setThemeTag = NSSelectorFromString(@"setThemeTag:");
     if ([keyView respondsToSelector:setThemeTag]) {
-        ((void (*)(id, SEL, id))objc_msgSend)(keyView, setThemeTag, identifier);
+        id themeTag = keyView.restorationIdentifier;
+        ((void (*)(id, SEL, id))objc_msgSend)(keyView, setThemeTag, themeTag);
     }
     keyView.translatesAutoresizingMaskIntoConstraints = NO;
     keyView.autoresizingMask = UIViewAutoresizingNone;
     [self addSubview:keyView];
-    return keyView;
 }
 
 - (double)resolveSize:(double)value basedOn:(double)basis {
