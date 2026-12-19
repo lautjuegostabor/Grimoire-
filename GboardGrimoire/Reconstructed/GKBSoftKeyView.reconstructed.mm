@@ -26,7 +26,6 @@
 - (void)reset;
 - (void)clearLabelAndIcons;
 - (NSDictionary *)idToViewDict;
-- (UIView *)gkb_findViewById:(id)viewID;
 - (UIView *)loadViewFromNibNamed:(NSString *)name;
 - (UIImage *)imageNamed:(NSString *)name;
 - (void)initSubViewsIDs;
@@ -86,6 +85,20 @@ static void MGSetObjectIvar(id object, const char *name, id value) {
     if (!ivar) return;
     id *storage = (id *)((uint8_t *)(__bridge void *)object + ivar_getOffset(ivar));
     objc_storeStrong(storage, value);
+}
+
+static UIView *MGFindSubviewByRestorationIdentifier(UIView *root, NSString *identifier) {
+    if (!root || identifier.length == 0) return nil;
+    if ([root.restorationIdentifier isEqualToString:identifier]) return root;
+
+    NSMutableArray<UIView *> *pending = [NSMutableArray arrayWithArray:root.subviews];
+    NSUInteger cursor = 0;
+    while (cursor < pending.count) {
+        UIView *view = pending[cursor++];
+        if ([view.restorationIdentifier isEqualToString:identifier]) return view;
+        if (view.subviews.count) [pending addObjectsFromArray:view.subviews];
+    }
+    return nil;
 }
 
 static void MGClearObjectIvar(id object, const char *name) {
@@ -756,16 +769,10 @@ static void MGClearObjectIvar(id object, const char *name) {
             ? rawViewID : [rawViewID description];
         if (viewID.length == 0) continue;
 
-        [staleViewIDs removeObject:viewID];
-
-        UIView *targetView = nil;
-        SEL findViewSelector = NSSelectorFromString(@"gkb_findViewById:");
-        if ([hostContent respondsToSelector:findViewSelector]) {
-            targetView = ((id (*)(id, SEL, id))objc_msgSend)(
-                hostContent, findViewSelector, viewID
-            );
-        }
+        UIView *targetView =
+            MGFindSubviewByRestorationIdentifier(hostContent, viewID);
         if (!targetView) continue;
+        [staleViewIDs removeObject:viewID];
 
         NSMutableDictionary *savedDefaults = defaultsByView[viewID];
         if (![savedDefaults isKindOfClass:NSMutableDictionary.class]) {
@@ -832,13 +839,8 @@ static void MGClearObjectIvar(id object, const char *name) {
     // every saved KVC value before deleting their outer cache entry.
     for (NSString *viewID in [staleViewIDs allObjects]) {
         NSMutableDictionary *savedDefaults = defaultsByView[viewID];
-        UIView *targetView = nil;
-        SEL findViewSelector = NSSelectorFromString(@"gkb_findViewById:");
-        if ([hostContent respondsToSelector:findViewSelector]) {
-            targetView = ((id (*)(id, SEL, id))objc_msgSend)(
-                hostContent, findViewSelector, viewID
-            );
-        }
+        UIView *targetView =
+            MGFindSubviewByRestorationIdentifier(hostContent, viewID);
         if (targetView) {
             for (NSString *attributeName in savedDefaults) {
                 id originalValue = savedDefaults[attributeName];
