@@ -273,12 +273,14 @@ static void MGStyleMenuItem(UIView *view) {
     bottom.backgroundColor = dividerColor;
     checkmark.backgroundColor = MGShiftColor();
     checkmark.layer.cornerRadius = 3.0;
-    if (backgroundImage.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
-        backgroundImage.tintColor = MGKeyColor();
-    }
     // Menu-item outlets are siblings of the background/divider views; style
     // their labels here because the generic tree walk does not color UILabels.
     MGStyleLabelsRecursively(view, NO);
+    // Restore the menu tile's intended background tint after the recursive
+    // label/icon pass, which uses the foreground tint for template images.
+    if (backgroundImage.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+        backgroundImage.tintColor = MGKeyColor();
+    }
 }
 
 static void MGStyleSelectorItem(UIView *view) {
