@@ -108,6 +108,11 @@ static NSString *MGKeySemantic(UIView *keyView) {
         if ([keyIdentifier isEqualToString:@"softkey_globe"]) {
             return @"globe";
         }
+
+        // All special action IDs extracted from this Gboard IPA are handled
+        // above. Do not let a generic accessibility word (for example "go")
+        // recolor an unrelated key whose definition already has a stable ID.
+        return @"key";
     }
 
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
