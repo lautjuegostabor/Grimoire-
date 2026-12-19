@@ -3,6 +3,7 @@
 
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 
 @class GKBKeyboardViewStyleDef;
 @class GKBKeyboardViewFragmentDef;
@@ -14,13 +15,124 @@
 + (NSData *)gkb_bundledDataForName:(NSString *)name;
 @end
 
+
+@implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedLayoutLifecycle)
+
+- (void)setLayoutName:(NSString *)layoutName {
+    // IMP 0x100280154. Copy and strongly store the supplied layout name,
+    // then remove all current fragment subviews. No new layout is built here.
+    NSString *copiedName = [layoutName copy];
+    objc_setProperty_nonatomic_copy(self, @selector(layoutName), copiedName, 0);
+    for (UIView *subview in self.subviews) {
+        [subview removeFromSuperview];
+    }
+}
+
+- (void)setNeedsLayout {
+    // IMP 0x100280758. Call super and propagate setNeedsLayout to subviews.
+    [super setNeedsLayout];
+    [self.subviews makeObjectsPerformSelector:@selector(setNeedsLayout)];
+}
+
+- (void)createKeyboard {
+    // IMP 0x1002807d0.
+    CGFloat bodyHeight = 0.0;
+    id layoutName = self.layoutName;
+    Class heightsClass = NSClassFromString(@"GKBKeyboardHeightsUtilities");
+    SEL heightSelector = NSSelectorFromString(@"keyboardBodyHeightForLayout:");
+    if ([heightsClass respondsToSelector:heightSelector]) {
+        bodyHeight = ((CGFloat (*)(id, SEL, id))objc_msgSend)(heightsClass, heightSelector, layoutName);
+    }
+
+    self.translatesAutoresizingMaskIntoConstraints = NO;
+    NSLayoutConstraint *heightConstraint =
+        [NSLayoutConstraint constraintWithItem:self
+                                     attribute:NSLayoutAttributeHeight
+                                     relatedBy:NSLayoutRelationEqual
+                                        toItem:nil
+                                     attribute:NSLayoutAttributeNotAnAttribute
+                                    multiplier:1.0
+                                      constant:bodyHeight];
+    [self addConstraint:heightConstraint];
+
+    NSMutableDictionary *styleIndex = [NSMutableDictionary dictionary];
+    MGSetObjectIvar(self, "_stylesArray", styleIndex);
+    GKBKeyboardViewStyleDef *styleDefinition = MGGetObjectIvar(self, "_styleDefinition");
+    for (id style in styleDefinition.stylesArray) {
+        NSString *styleName = MGSendObject(style, @selector(styleName));
+        if (styleName.length > 0) styleIndex[styleName] = style;
+    }
+
+    NSArray *fragmentDefinitions = MGGetObjectIvar(self, "_fragments");
+    for (GKBKeyboardViewFragmentDef *fragmentDefinition in fragmentDefinitions) {
+        NSString *type = fragmentDefinition.type;
+        GKBKeyboardViewFragmentDef *resolved = [self fragmentWithType:type];
+        if (resolved) [self createFragmentView:resolved];
+    }
+}
+
+@end
+
+@implementation GKBSoftKeyboardViewWithFixedLayout (ReconstructedMetadataFileLookup)
+
++ (NSString *)fileNameForID:(NSString *)identifier inEntries:(GKBMetaDataFiles *)entries {
+    if (identifier.length == 0 || !entries) return nil;
+    // IMP 0x1002810f0: iterate nameEntriesArray, compare each entry.id_p
+    // with the requested identifier using isEqualToString:, return fileName.
+    for (id entry in entries.nameEntriesArray) {
+        NSString *entryID = MGSendObject(entry, NSSelectorFromString(@"id_p"));
+        if ([entryID isEqualToString:identifier]) {
+            return MGSendObject(entry, @selector(fileName));
+        }
+    }
+    return nil;
+}
+
++ (NSString *)fragementFileNameForID:(NSString *)identifier {
+    // IMP 0x100280f50. Cache parsed fragment_definitions.pb metadata.
+    if (identifier.length == 0) return nil;
+    static GKBMetaDataFiles *entries = nil;
+    @synchronized(self) {
+        if (!entries) {
+            NSData *data = [NSBundle gkb_bundledDataForName:@"fragment_definitions.pb"];
+            if (data) entries = [GKBMetaDataFiles parseFromData:data error:nil];
+        }
+    }
+    return [self fileNameForID:identifier inEntries:entries];
+}
+
++ (NSString *)styleFileNameForID:(NSString *)identifier {
+    // IMP 0x100281020. Cache parsed style_definitions.pb metadata.
+    if (identifier.length == 0) return nil;
+    static GKBMetaDataFiles *entries = nil;
+    @synchronized(self) {
+        if (!entries) {
+            NSData *data = [NSBundle gkb_bundledDataForName:@"style_definitions.pb"];
+            if (data) entries = [GKBMetaDataFiles parseFromData:data error:nil];
+        }
+    }
+    return [self fileNameForID:identifier inEntries:entries];
+}
+
+@end
+
 @interface GKBKeyboardViewStyleDef : NSObject
 + (instancetype)parseFromData:(NSData *)data error:(NSError **)error;
+- (NSArray *)stylesArray;
 @end
 
 @interface GKBKeyboardViewFragmentDef : NSObject
 + (instancetype)parseFromData:(NSData *)data error:(NSError **)error;
 - (NSString *)type;
+@end
+
+@interface GKBMetaDataFiles : NSObject
++ (instancetype)parseFromData:(NSData *)data error:(NSError **)error;
+- (NSArray *)nameEntriesArray;
+@end
+
+@interface UIView (GKBThemeTag)
+@property (nonatomic, copy) NSString *themeTag;
 @end
 
 @interface GKBSoftKeyboardFragmentView : UIView
@@ -30,6 +142,9 @@
 @end
 
 @interface GKBSoftKeyboardViewWithFixedLayout : UIView
++ (NSString *)fragementFileNameForID:(NSString *)identifier;
++ (NSString *)styleFileNameForID:(NSString *)identifier;
++ (NSString *)fileNameForID:(NSString *)identifier inEntries:(GKBMetaDataFiles *)entries;
 @property (nonatomic, copy) NSString *layoutName;
 - (void)setLayoutName:(NSString *)layoutName;
 - (void)layoutSubviews;
