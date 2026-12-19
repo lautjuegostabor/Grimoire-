@@ -76,18 +76,30 @@ static NSString *MGKeySemantic(UIView *keyView) {
     NSString *text = [[[parts componentsJoinedByString:@" "] lowercaseString]
                       stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 
-    // Use Gboard's own accessibility text. Do not guess undocumented keyCode values.
-    NSArray<NSString *> *shiftTerms = @[@"shift", @"mayúsc", @"mayusc", @"caps lock", @"uppercase",
-                                        @"majuscule", @"groß", @"maiusc", @"maiúsc"];
-    NSArray<NSString *> *deleteTerms = @[@"delete", @"backspace", @"borrar", @"eliminar", @"retroceso",
-                                         @"effacer", @"supprimer", @"löschen", @"entfernen", @"cancella"];
-    NSArray<NSString *> *spaceTerms = @[@"space", @"espacio", @"espace", @"leerzeichen", @"spatie"];
-    NSArray<NSString *> *returnTerms = @[@"return", @"enter", @"intro", @"aceptar", @"enviar", @"search",
-                                         @"buscar", @"done", @"next", @"send", @"go"];
-    for (NSString *term in shiftTerms) if ([text containsString:term]) return @"shift";
-    for (NSString *term in deleteTerms) if ([text containsString:term]) return @"delete";
-    for (NSString *term in spaceTerms) if ([text containsString:term]) return @"space";
-    for (NSString *term in returnTerms) if ([text containsString:term]) return @"return";
+    // Treat accessibility text as tokens/phrases, not arbitrary substrings.
+    // This avoids false positives such as "go" inside "Google".
+    NSString *normalized = [text stringByFoldingWithOptions:NSDiacriticInsensitiveSearch
+                                                     locale:[NSLocale localeWithLocaleIdentifier:@"en_US_POSIX"]];
+    NSMutableSet<NSString *> *tokens = [NSMutableSet set];
+    NSCharacterSet *separators = [[NSCharacterSet alphanumericCharacterSet] invertedSet];
+    for (NSString *part in [normalized componentsSeparatedByCharactersInSet:separators]) {
+        if (part.length) [tokens addObject:part];
+    }
+
+    NSArray<NSString *> *shiftTerms = @[@"shift", @"mayuscula", @"mayusculas",
+        @"caps", @"lock", @"uppercase", @"majuscule", @"gross", @"maiusc"];
+    NSArray<NSString *> *deleteTerms = @[@"delete", @"backspace", @"borrar",
+        @"eliminar", @"retroceso", @"effacer", @"supprimer", @"loschen",
+        @"entfernen", @"cancella"];
+    NSArray<NSString *> *spaceTerms = @[@"space", @"espacio", @"espace",
+        @"leerzeichen", @"spatie"];
+    NSArray<NSString *> *returnTerms = @[@"return", @"enter", @"intro",
+        @"aceptar", @"enviar", @"search", @"buscar", @"done", @"next", @"send", @"go"];
+
+    for (NSString *term in shiftTerms) if ([tokens containsObject:term]) return @"shift";
+    for (NSString *term in deleteTerms) if ([tokens containsObject:term]) return @"delete";
+    for (NSString *term in spaceTerms) if ([tokens containsObject:term]) return @"space";
+    for (NSString *term in returnTerms) if ([tokens containsObject:term]) return @"return";
     return @"key";
 }
 
