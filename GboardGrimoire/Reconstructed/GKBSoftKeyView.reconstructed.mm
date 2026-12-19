@@ -610,6 +610,21 @@ static void MGClearObjectIvar(id object, const char *name) {
 
 @implementation GKBSoftKeyView (ReconstructedContentRendering)
 
+- (void)updateView {
+    // IMP 0x10027ca3c — reconstructed orchestration.
+    // The original starts by clearing _contentsCleared, updates all labels,
+    // updates icon images/states, applies accessibility traits, and finally
+    // reconciles viewAttributesArray against _defaultAttributes.
+    //
+    // The content renderer preserves existing UILabel attributed formatting,
+    // follows the common/keyboard localization branches, and updates
+    // UIImageView/UIButton assets. Attribute application is handled separately
+    // so its saved-default map can be refined without changing the text path.
+    MGWriteBoolIvar(self, "_contentsCleared", NO);
+    [self updateLabelsAndIconsFromSoftKeyDefinition];
+    [self applyViewAttributesFromSoftKeyDefinition];
+}
+
 - (void)updateLabelsAndIconsFromSoftKeyDefinition {
     // Verified content-rendering portion of updateView (IMP 0x10027ca3c).
     id definition = self.softKeyDef;
