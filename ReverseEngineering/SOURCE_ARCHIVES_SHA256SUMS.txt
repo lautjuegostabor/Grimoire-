@@ -1,0 +1,7 @@
+SHA-256  source files inspected (local working environment)
+9f7184c873b2e6ade8affca3ecab328135cb14e92152db74dfe48d116c605f3d  Keyboard.ipa
+2b07f8dd8f0b8388d0a619c5c936189a6f854ebda4fda629c7afd822c449f5d3  Grimoire-v1.1.12.ipa
+4dad5bada9cd5f2a637e7c9d9266c8936cdc50a30370f7d5bf544617716a86b8  Grafito-UIKit-26fc0a5.ipa
+eb5f812a4d5d7e51aba21d62894194883a7835444a14128c6ef35eb4a4275acd  clearcontrol-grimoire-teclado-extracted.zip
+e4b63fc0c8ef4fe9a3f8e192c7392391e4eb7380ad6c837f71fa89649369395f  grimoire-icons-fonts.zip
+01dd2b803e7eae669624e929adf3e3c7247ca1ec979236cb9a0f866dc5565b18  Gboard-RE-first-pass.zip
