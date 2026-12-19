@@ -316,24 +316,6 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 - (void)mg_layoutHelperSwitchOneHandModeDirection;
 @end
 
-@implementation NSObject (GboardGrimoireHooks)
-- (void)mg_setSoftKeyDef:(id)definition {
-    [self mg_setSoftKeyDef:definition];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
-}
-- (void)mg_setIsHighlighted:(BOOL)highlighted {
-    [self mg_setIsHighlighted:highlighted];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, highlighted);
-}
-- (void)mg_layoutSublayersOfLayer:(CALayer *)layer {
-    [self mg_layoutSublayersOfLayer:layer];
-    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
-}
-- (void)mg_keyboardLayoutSubviews {
-    [self mg_keyboardLayoutSubviews];
-    if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
-}
-
 // GKBKeyboardViewLayoutHelper is an NSObject controller, not a UIView. Its
 // setters and mode switches install/rearrange view hierarchies, so restyle the
 // holder/superview after Gboard completes each original operation.
@@ -353,6 +335,25 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
         if (view && view != root && view != changedView) MGStyleKeyboardTree(view);
     }
 }
+
+@implementation NSObject (GboardGrimoireHooks)
+- (void)mg_setSoftKeyDef:(id)definition {
+    [self mg_setSoftKeyDef:definition];
+    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+}
+- (void)mg_setIsHighlighted:(BOOL)highlighted {
+    [self mg_setIsHighlighted:highlighted];
+    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, highlighted);
+}
+- (void)mg_layoutSublayersOfLayer:(CALayer *)layer {
+    [self mg_layoutSublayersOfLayer:layer];
+    if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+}
+- (void)mg_keyboardLayoutSubviews {
+    [self mg_keyboardLayoutSubviews];
+    if ([self isKindOfClass:UIView.class]) MGStyleKeyboardTree((UIView *)self);
+}
+
 
 - (void)mg_layoutHelperSetSuperView:(UIView *)view {
     [self mg_layoutHelperSetSuperView:view];
