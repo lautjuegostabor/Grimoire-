@@ -17,13 +17,8 @@
 - (UIView *)topDivider;
 - (UIView *)trailingDivider;
 - (UIView *)bottomDivider;
-- (NSLayoutConstraint *)backgroundImageViewHeightConstraint;
 - (NSLayoutConstraint *)checkmarkTrailingConstraint;
 - (void)setCheckmarkTrailingConstraint:(NSLayoutConstraint *)constraint;
-- (NSLayoutConstraint *)imageViewLeadingConstraint;
-- (NSLayoutConstraint *)imageViewTrailingConstraint;
-- (NSLayoutConstraint *)topDividerLeadingConstraint;
-- (NSLayoutConstraint *)topDividerTrailingConstraint;
 @end
 
 static id MGMenuItemGetObject(GKBMenuItemSoftKeyView *view, const char *name) {
