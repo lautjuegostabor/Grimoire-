@@ -158,7 +158,17 @@ static void MGStyleLabelsRecursively(UIView *view, BOOL muted) {
         label.shadowColor = UIColor.clearColor;
     } else if ([view isKindOfClass:UIImageView.class]) {
         UIImageView *imageView = (UIImageView *)view;
-        if (imageView.image.renderingMode == UIImageRenderingModeAlwaysTemplate) imageView.tintColor = MGTextColor();
+        if (imageView.image.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+            imageView.tintColor = muted ? MGMutedTextColor() : MGTextColor();
+        }
+    } else if ([view isKindOfClass:UIButton.class]) {
+        UIButton *button = (UIButton *)view;
+        UIImage *normalImage = [button imageForState:UIControlStateNormal];
+        UIImage *selectedImage = [button imageForState:UIControlStateSelected];
+        if (normalImage.renderingMode == UIImageRenderingModeAlwaysTemplate ||
+            selectedImage.renderingMode == UIImageRenderingModeAlwaysTemplate) {
+            button.tintColor = muted ? MGMutedTextColor() : MGTextColor();
+        }
     }
     for (UIView *child in view.subviews) MGStyleLabelsRecursively(child, muted);
 }
