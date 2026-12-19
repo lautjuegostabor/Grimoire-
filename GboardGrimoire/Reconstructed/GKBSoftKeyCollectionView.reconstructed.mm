@@ -15,6 +15,8 @@
 @property (nonatomic) NSUInteger numberOfRowsPerPage;
 @property (nonatomic) NSUInteger numberOfColumns;
 - (void)lazyInitialization;
+- (NSArray<UICollectionViewLayoutAttributes *> *)layoutAttributesForCellsInRect:(CGRect)rect;
+- (CGSize)contentSize;
 @end
 
 @interface GKBDisplayUtilities : NSObject
@@ -155,20 +157,56 @@ shouldHighlightItemAtIndexPath:(NSIndexPath *)indexPath {
 
 @end
 
-/*
- layoutAttributesForCellsInRect: (IMP 0x1002a2b98) is not reproduced as a
- conventional UICollectionViewFlowLayout. ARM64 shows a page-aware custom grid:
- it derives row height from keyboardBodyHeightForOrientation: minus
- keyboardBodyPaddingTopForOrientation:, divided by numberOfRowsPerPage; uses
- the rect's minY/maxY to bound the rows; multiplies rows by numberOfColumns to
- derive item indices; and emits UICollectionViewLayoutAttributes for those
- item indices. The exact row/column frame-origin writes still require final
- stack-slot/selector mapping before replacing the original method.
+@implementation GKBSoftKeyCollectionView (ReconstructedVisibleGridLayout)
 
- contentSize (IMP 0x1002a2e18) also uses the current orientation's keyboard body
- height/padding, numberOfRowsPerPage, numberOfColumns, the data count and bounds
- width. It is not a static grid size. See the companion analysis document.
+- (NSArray<UICollectionViewLayoutAttributes *> *)layoutAttributesForCellsInRect:(CGRect)rect {
+    // IMP 0x1002a2b98.
+    NSInteger orientation = [GKBDisplayUtilities currentOrientation];
+    CGFloat topPadding =
+        [GKBKeyboardHeightsUtilities keyboardBodyPaddingTopForOrientation:orientation];
+    CGFloat bodyHeight =
+        [GKBKeyboardHeightsUtilities keyboardBodyHeightForOrientation:orientation];
 
- This file is intentionally excluded from GboardGrimoire_FILES: it is source
- reconstruction for review, not compiled or tested code.
-*/
+    NSUInteger columns = self.numberOfColumns;
+    NSUInteger rowsPerPage = self.numberOfRowsPerPage;
+    if (columns == 0 || rowsPerPage == 0) return @[];
+
+    CGFloat rowHeight = (bodyHeight - topPadding) / (CGFloat)rowsPerPage;
+    CGFloat columnWidth = CGRectGetWidth(self.bounds) / (CGFloat)columns;
+    if (rowHeight <= 0.0 || columnWidth <= 0.0) return @[];
+
+    // ARM64 converts minY toward zero and maxY toward +infinity, producing
+    // the half-open visible row interval [firstRow, endRow).
+    NSUInteger firstRow = (NSUInteger)(CGRectGetMinY(rect) / rowHeight);
+    NSUInteger endRow = (NSUInteger)ceil(CGRectGetMaxY(rect) / rowHeight);
+
+    NSMutableArray<UICollectionViewLayoutAttributes *> *attributes =
+        [NSMutableArray array];
+    NSUInteger itemCount = [self softKeyDefs].count;
+
+    for (NSUInteger row = firstRow; row < endRow; row++) {
+        NSUInteger firstItem = row * columns;
+        if (firstItem >= itemCount) break;
+
+        for (NSUInteger column = 0; column < columns; column++) {
+            NSUInteger item = firstItem + column;
+            if (item >= itemCount) break;
+
+            NSIndexPath *indexPath = [self indexPathForItem:(NSInteger)item inSection:0];
+            UICollectionViewLayoutAttributes *itemAttributes =
+                [UICollectionViewLayoutAttributes layoutAttributesForCellWithIndexPath:indexPath];
+
+            CGRect frame = CGRectMake(columnWidth * (CGFloat)column,
+                                      rowHeight * (CGFloat)row,
+                                      columnWidth,
+                                      rowHeight);
+            itemAttributes.frame = frame;
+            [attributes addObject:itemAttributes];
+        }
+    }
+
+    return attributes;
+}
+
+@end
+
