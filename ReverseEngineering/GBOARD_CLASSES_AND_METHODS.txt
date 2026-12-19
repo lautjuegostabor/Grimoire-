@@ -1,0 +1,15 @@
+Gboard UI-related Objective-C classes found during static analysis:
+GKBSoftKeyView
+GKBSpaceSoftKeyView
+GKBSoftKeyboardView
+GKBKeyboardViewHelper
+GKBKeyboardViewLayoutHelper
+GKBKeyboardLayoutManager
+GKBSoftKeyboardFragmentView
+
+Methods identified:
+parseKeyMappings
+createOneSoftKeyView
+initializeWithKeyboardViewDef
+
+Note: these are metadata/symbol findings, not recovered source implementations.
