@@ -194,7 +194,8 @@ static void MGStyleKeyboardTree(UIView *root) {
             table.scrollEnabled = NO;
         }
     }
-    if ([className isEqualToString:@"GKBSoftKeyCollectionView"]) {
+    if ([className isEqualToString:@"GKBSoftKeyCollectionView"] ||
+        [className isEqualToString:@"GKBCollectionViewInKeyboard"]) {
         root.backgroundColor = UIColor.clearColor;
         if ([root isKindOfClass:UICollectionView.class]) {
             UICollectionView *collection = (UICollectionView *)root;
@@ -204,7 +205,11 @@ static void MGStyleKeyboardTree(UIView *root) {
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
     if ([className isEqualToString:@"GKBBasicPopupView"] ||
-        [className isEqualToString:@"GKBPopupBubbleWrapper"]) MGStylePopupSurface(root);
+        [className isEqualToString:@"GKBPopupBubbleWrapper"] ||
+        [className isEqualToString:@"GKBSelectorPopupView"] ||
+        [className isEqualToString:@"GKBFlickGuidePopupView"]) {
+        MGStylePopupSurface(root);
+    }
     if ([className isEqualToString:@"GKBSlidePopupView"] ||
         [className isEqualToString:@"GKBSelectorPopupView"]) {
         // Preserve the custom popup path/shape layer; style its text only.
