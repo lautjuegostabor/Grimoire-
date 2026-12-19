@@ -330,11 +330,13 @@ static void MGStyleCandidateAnnotation(UIView *view) {
 static void MGStyleKeyboardTree(UIView *root) {
     if (!root) return;
     NSString *className = NSStringFromClass(root.class);
-    if ([className isEqualToString:@"GKBSoftKeyboardView"] ||
-        [className isEqualToString:@"GKBSoftKeyboardViewWithFixedLayout"] ||
-        [className isEqualToString:@"GKBSoftKeyboardFragmentView"]) root.backgroundColor = MGCanvasColor();
+    // Theme the complete GKBSoftKeyboardView family, including localized and
+    // 9-key subclasses that do not use the base class's exact runtime name.
+    Class softKeyboardClass = NSClassFromString(@"GKBSoftKeyboardView");
+    if (softKeyboardClass && [root isKindOfClass:softKeyboardClass]) {
+        root.backgroundColor = MGCanvasColor();
+    }
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
-    if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
         [className isEqualToString:@"GKBAdaptableCandidateView"]) {
         root.backgroundColor = MGCanvasColor();
