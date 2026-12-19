@@ -1,8 +1,14 @@
 import SwiftUI
 import UIKit
 
+// Shared only by the keys of one keyboard instance.
+final class TypingContacts: ObservableObject {
+    weak var pending: TouchKey?
+}
+
 // Native tracking keeps a short tap independent of the hold timer.
 struct KeyTouchSurface: UIViewRepresentable {
+    let contacts: TypingContacts
     var title: String
     var options: [String]
     var repeatDelete: Bool
@@ -21,6 +27,7 @@ struct KeyTouchSurface: UIViewRepresentable {
 final class TouchKey: UIView {
     var configuration: KeyTouchSurface?
     private var active: KeyTouchSurface?
+    private weak var trackedTouch: UITouch?
     private var timer: Timer?
     private var overlay: UIStackView?
     private var preview: UILabel?
@@ -32,8 +39,15 @@ final class TouchKey: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let config = configuration else { return }
+        if let earlier = config.contacts.pending, earlier !== self {
+            earlier.finishBeforeNextTouch()
+        }
         cancel()
         active = config
+        trackedTouch = touch
+        if config.moveCursor || (config.title.count == 1 && config.title.first?.isLetter == true) {
+            config.contacts.pending = self
+        }
         initialOffset = Double(2 * touch.location(in: self).x / max(bounds.width,1) - 1)
         origin = touch.location(in: window).x
         config.down()
@@ -44,6 +58,16 @@ final class TouchKey: UIView {
         if !config.options.isEmpty || config.repeatDelete || config.moveCursor {
             timer = Timer.scheduledTimer(withTimeInterval: 0.38, repeats: false) { [weak self] _ in self?.startHold() }
         }
+    }
+
+    // A second thumb starts a new character before the first thumb necessarily lifts.
+    // Resolve the pending short tap once, keeping long presses and cancelled drags intact.
+    fileprivate func finishBeforeNextTouch() {
+        guard !held, let config = active, let touch = trackedTouch,
+              bounds.insetBy(dx: -7, dy: -8).contains(touch.location(in: self)) else { return }
+        let position = initialOffset
+        cancel()
+        config.tapAt(position)
     }
 
     private func showPreview(_ text: String) {
@@ -132,6 +156,8 @@ final class TouchKey: UIView {
         timer?.invalidate(); timer = nil
         preview?.removeFromSuperview(); preview = nil
         overlay?.removeFromSuperview(); overlay = nil
+        if active?.contacts.pending === self { active?.contacts.pending = nil }
+        trackedTouch = nil
         active = nil; selected = 0; offset = 0; held = false
         backgroundColor = .clear
     }

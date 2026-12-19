@@ -26,6 +26,7 @@ private enum Ink {
 private enum KeyStyle { case normal, band, shift, erase, space, bare }
 
 struct GraphiteView: View {
+    @StateObject private var contacts = TypingContacts()
     @ObservedObject var state: KeyboardState
 
     var body: some View {
@@ -36,11 +37,12 @@ struct GraphiteView: View {
             let inset = width * 0.008
             let inner = width - 2 * inset
             let unit = (inner - 9 * gap) / 10
-            let h = min(unit * 1.28, height * 0.184)
+            let rowGap = height * 0.018
+            let h = min(unit * 1.28, height * 0.184) + rowGap
             VStack(spacing: 0) {
                 suggestions
-                    .frame(height: height * 0.13)
-                VStack(spacing: height * 0.018) {
+                    .frame(height: max(0, height * 0.13 - rowGap / 2))
+                VStack(spacing: 0) {
                     switch state.page {
                     case .letters:
                         row("qwertyuiop", hints: "1234567890", unit: unit, gap: gap, h: h)
@@ -165,7 +167,7 @@ struct GraphiteView: View {
         let variants = (hint.map { [$0] } ?? []) + (accents[title.lowercased()] ?? "").map(String.init)
         let tap = { state.perform(action) }
         return ZStack {
-            if style != .bare { keyCap(style, height: h) }
+            if style != .bare { keyCap(style, height: h).padding(.vertical, h * 0.045) }
             if style == .shift || style == .erase {
                 Canvas { context, size in
                     let w = size.width, h = size.height
@@ -198,7 +200,7 @@ struct GraphiteView: View {
         .foregroundColor(style == .bare ? Color(uiColor: .label) : Ink.letters)
         .padding(.leading, leadingPad).padding(.trailing, trailingPad)
         .frame(maxWidth: .infinity).frame(height: h)
-        .overlay(KeyTouchSurface(title: title, options: variants, repeatDelete: style == .erase,
+        .overlay(KeyTouchSurface(contacts: contacts, title: title, options: variants, repeatDelete: style == .erase,
                                  moveCursor: style == .space, down: { state.touchFeedback() },
                                  tap: tap, tapAt: { offset in
                                     if case .type(let text) = action { state.typeAt(text, offset: offset) }
