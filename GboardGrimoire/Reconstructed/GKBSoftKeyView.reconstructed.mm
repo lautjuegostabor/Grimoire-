@@ -615,6 +615,8 @@ static void MGClearObjectIvar(id object, const char *name) {
     id definition = self.softKeyDef;
     if (!definition) return;
 
+    MGWriteBoolIvar(self, "_contentsCleared", NO);
+
     NSString *keyIdentifier = MGSendObject(definition, @selector(id_p));
     if (![keyIdentifier isEqualToString:@"softkey_force_touch"]) {
         self.hidden = NO;
@@ -720,12 +722,18 @@ static void MGClearObjectIvar(id object, const char *name) {
         id viewID = MGSendObject(viewAttributeDefinition, @selector(viewId));
         if (!viewID) continue;
 
-        UIView *targetView = [self gkb_findViewById:[viewID description]];
+        UIView *contentRoot = self.hostView.subviews.firstObject;
+        UIView *targetView = contentRoot
+            ? [contentRoot gkb_findViewById:[viewID description]]
+            : nil;
         if (!targetView) continue;
 
-        if ([themeController respondsToSelector:applySelector]) {
+        NSArray *attributeDefinitions =
+            MGSendObject(viewAttributeDefinition, @selector(attributesArray));
+        for (id attributeDefinition in attributeDefinitions) {
+            if (![themeController respondsToSelector:applySelector]) break;
             ((void (*)(id, SEL, id, id))objc_msgSend)(
-                themeController, applySelector, viewAttributeDefinition, targetView
+                themeController, applySelector, attributeDefinition, targetView
             );
         }
     }
