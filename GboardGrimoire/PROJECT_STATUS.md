@@ -10,7 +10,7 @@
 - Auditoría detallada: [FINAL_AUDIT.md](FINAL_AUDIT.md) y [RECONSTRUCTION_STATUS.md](Reconstructed/RECONSTRUCTION_STATUS.md).
 
 ## Pendientes técnicos reales
-- GKBSoftKeyView.updateView: pipeline completo de localización, texto atribuido, iconos, estados de botón y view attributes.
+- GKBSoftKeyView.updateView: ya hay helpers fuente para labels localizadas/atribuidas, imágenes y atributos por vista; faltan rollback/cache de atributos antiguos y ramas especiales de icono/localización.
 - GKBSoftKeyboardFragmentView.layoutSubviews: reconstruido a nivel de fuente; falta compilarlo y validar los stubs/filas en dispositivo.
 - GKBSoftKeyboardViewWithFixedLayout.layoutSubviews: reconstrucción parcial; faltan otras ramas de frames/constraints.
 - GKBMenuKeyboardView.configureForLanguageCount:shouldShowOneHandMode:width:height:.
