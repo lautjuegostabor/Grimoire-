@@ -19,7 +19,8 @@ jobs:
           brew update
           brew install ldid make
           git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
-          if [[ ! -d "$HOME/theos/sdks" ]]; then
+          if [[ ! -d "$HOME/theos/sdks" ]] || [[ -z "$(find "$HOME/theos/sdks" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+            rm -rf "$HOME/theos/sdks"
             git clone https://github.com/theos/sdks.git "$HOME/theos/sdks"
           fi
 
