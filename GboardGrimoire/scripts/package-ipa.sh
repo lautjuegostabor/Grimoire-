@@ -12,7 +12,7 @@ DYLIB="$2"
 RESOURCE_ARCHIVE="${3:-}"
 OUT="${4:-$(pwd)/Gboard-Grimoire-ready-to-sign.ipa}"
 for file in "$IPA" "$DYLIB"; do [[ -f "$file" ]] || { echo "Missing input: $file" >&2; exit 1; }; done
-for tool in unzip ditto install_name_tool otool; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
+for tool in unzip ditto install_name_tool otool lipo; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RESOURCE_ROOT="$ROOT/Resources"
@@ -40,6 +40,17 @@ EXEC="$APPEX/Gboard"
   exit 1
 }
 
+# The supplied IPA and injected library must contain a device-compatible slice.
+# Fail before modifying the bundle rather than producing an IPA that dyld cannot load.
+lipo -verify_arch arm64 "$EXEC" >/dev/null 2>&1 || {
+  echo "The Gboard extension executable does not contain an arm64 slice." >&2
+  exit 1
+}
+lipo -verify_arch arm64 "$DYLIB" >/dev/null 2>&1 || {
+  echo "GboardGrimoire.dylib does not contain an arm64 slice." >&2
+  exit 1
+}
+
 LOAD="@executable_path/Frameworks/GboardGrimoire.dylib"
 if otool -L "$EXEC" | grep -Fq "$LOAD"; then
   echo "The input IPA already loads GboardGrimoire.dylib; refusing duplicate injection." >&2
@@ -53,6 +64,14 @@ cp "$RESOURCE_ROOT/icons-manifest.json" "$APPEX/Resources/icons-manifest.json"
 cp "$RESOURCE_ROOT/THIRD_PARTY_NOTICES.md" "$APPEX/Resources/THIRD_PARTY_NOTICES.md"
 
 install_name_tool -add_dylib "$LOAD" "$EXEC"
+if ! otool -L "$EXEC" | grep -Fq "$LOAD"; then
+  echo "The injected load command was not present after install_name_tool." >&2
+  exit 1
+fi
+if [[ ! -f "$APPEX/Frameworks/GboardGrimoire.dylib" ]]; then
+  echo "The injected dylib is missing from the extension Frameworks directory." >&2
+  exit 1
+fi
 
 # Modifying the executable invalidates Google's code signature. Keep this
 # package unsigned rather than presenting it as a ready-to-install IPA.
