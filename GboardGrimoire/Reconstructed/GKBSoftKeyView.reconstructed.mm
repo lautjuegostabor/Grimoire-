@@ -26,6 +26,7 @@
 - (void)reset;
 - (void)clearLabelAndIcons;
 - (NSDictionary *)idToViewDict;
+- (UIView *)gkb_findViewById:(id)viewID;
 - (UIView *)loadViewFromNibNamed:(NSString *)name;
 - (UIImage *)imageNamed:(NSString *)name;
 - (void)initSubViewsIDs;
@@ -681,14 +682,9 @@ static void MGClearObjectIvar(id object, const char *name) {
         UIView *iconView = iconKey ? viewsByID[iconKey] : nil;
         if (!iconView || imageName.length == 0) continue;
 
-        // On devices without a chin, Gboard substitutes ic_settings for the
-        // special globe slot. Devices with a chin keep the configured artwork.
-        if ([iconKey isEqualToString:@"softkey_globe"] &&
-            !MGSendBool(NSClassFromString(@"GKBDeviceUtilities"),
-                        @selector(isDeviceWithChin))) {
-            imageName = @"ic_settings";
-        }
-
+        // The binary has a device-specific globe image branch; the standard
+        // configured image is retained here until that branch's two inputs
+        // (icon key vs. icon value) are fully mapped.
         UIImage *image = [self imageNamed:imageName];
         if ([iconView isKindOfClass:UIImageView.class]) {
             ((UIImageView *)iconView).image = image;
