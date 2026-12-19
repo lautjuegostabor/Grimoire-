@@ -323,6 +323,7 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     if (changedView) MGStyleKeyboardTree(changedView);
     Ivar rootIvar = class_getInstanceVariable([helper class], "_superView");
     UIView *root = rootIvar ? object_getIvar(helper, rootIvar) : nil;
+    if (root) root.backgroundColor = MGCanvasColor();
     if (root && root != changedView) MGStyleKeyboardTree(root);
 
     const char *ivars[] = {
@@ -332,6 +333,7 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     for (NSUInteger i = 0; i < sizeof(ivars) / sizeof(ivars[0]); i++) {
         Ivar ivar = class_getInstanceVariable([helper class], ivars[i]);
         UIView *view = ivar ? object_getIvar(helper, ivar) : nil;
+        if (view) view.backgroundColor = MGCanvasColor();
         if (view && view != root && view != changedView) MGStyleKeyboardTree(view);
     }
 }
