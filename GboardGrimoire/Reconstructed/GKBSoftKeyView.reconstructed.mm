@@ -237,19 +237,23 @@ static void MGClearObjectIvar(id object, const char *name) {
 
 - (void)resetView {
     // IMP 0x10027c314.
-    // Confirmed side effects: clear the default-attributes dictionary,
-    // release the subview identifier index and current definition, reset
-    // _contentsCleared, and remove/release the stored width constraint.
-    // The original also traverses nested hostView subviews; this reconstruction
-    // does not remove those views because the ARM64 method has no
-    // removeFromSuperview call.
-    id defaults = MGGetObjectIvar(self, "_defaultAttributes");
-    if ([defaults respondsToSelector:@selector(removeAllObjects)]) {
-        [defaults removeAllObjects];
-    }
-    MGClearObjectIvar(self, "_idToViewMap");
+    // Clear the saved theme defaults and the identifier-to-view map, release
+    // the active key definition, and clear the contents-cleared flag.
+    NSMutableDictionary *defaults = MGGetObjectIvar(self, "_defaultAttributes");
+    [defaults removeAllObjects];
+
+    NSMutableDictionary *viewIndex = MGGetObjectIvar(self, "_idToViewMap");
+    [viewIndex removeAllObjects];
+
     MGClearObjectIvar(self, "_softKeyDef");
     MGWriteBoolIvar(self, "_contentsCleared", NO);
+
+    // The binary traverses hostView.subviews and removes each direct child.
+    UIView *host = self.hostView;
+    NSArray<UIView *> *hostSubviews = [host.subviews copy];
+    for (UIView *subview in hostSubviews) {
+        [subview removeFromSuperview];
+    }
 
     NSLayoutConstraint *widthConstraint = MGGetObjectIvar(self, "_widthConstraint");
     if (widthConstraint) {
