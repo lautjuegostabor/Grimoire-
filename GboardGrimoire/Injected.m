@@ -345,6 +345,7 @@ static BOOL MGInstallSwizzle(Class target, SEL originalSelector, SEL replacement
 
 @interface NSObject (GboardGrimoireHooks)
 - (void)mg_setSoftKeyDef:(id)definition;
+- (void)mg_configureForLanguageCount:(NSInteger)languageCount shouldShowOneHandMode:(BOOL)showOneHandMode width:(double)width height:(double)height;
 - (void)mg_updateView;
 - (void)mg_setIsHighlighted:(BOOL)highlighted;
 - (void)mg_layoutSublayersOfLayer:(CALayer *)layer;
@@ -393,6 +394,20 @@ static void MGStyleLayoutHelperHierarchy(id helper, UIView *changedView) {
     // Reapply the visual layer after Gboard refreshes labels, images and attributes.
     [self mg_updateView];
     if ([self isKindOfClass:UIView.class]) MGStyleKey((UIView *)self, NO);
+}
+- (void)mg_configureForLanguageCount:(NSInteger)languageCount
+             shouldShowOneHandMode:(BOOL)showOneHandMode
+                              width:(double)width
+                             height:(double)height {
+    // Run Gboard's full menu/constraints algorithm first. Only restyle the
+    // resulting hierarchy; never replace its row/column geometry.
+    [self mg_configureForLanguageCount:languageCount
+               shouldShowOneHandMode:showOneHandMode
+                                width:width
+                               height:height];
+    if ([self isKindOfClass:UIView.class]) {
+        MGStyleKeyboardTree((UIView *)self);
+    }
 }
 - (void)mg_setIsHighlighted:(BOOL)highlighted {
     [self mg_setIsHighlighted:highlighted];
@@ -510,6 +525,11 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
         BOOL menuLayout = menuClass
             ? MGInstallSwizzle(menuClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL menuConfiguration = menuClass
+            ? MGInstallSwizzle(menuClass,
+                NSSelectorFromString(@"configureForLanguageCount:shouldShowOneHandMode:width:height:"),
+                @selector(mg_configureForLanguageCount:shouldShowOneHandMode:width:height:))
             : NO;
         BOOL menuItemLayout = menuItemClass
             ? MGInstallSwizzle(menuItemClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
