@@ -1,6 +1,7 @@
 // GKBMenuKeyboardView — partial source reconstruction from Keyboard.ipa ARM64.
 // NOT Google's original source. Geometry/configuration methods remain owned by Gboard.
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
 
 @interface GKBMenuKeyboardView : UIView
 @property (nonatomic, strong) UIView *settingsMenuView;
@@ -14,6 +15,7 @@
 @property (nonatomic, strong) UIView *nextKeyboardMenuView;
 - (NSArray<UIView *> *)allViews;
 - (NSArray<UIView *> *)languageViews;
+- (void)hideUnusedViews;
 + (NSInteger)rowCountForLanguageCount:(NSInteger)languageCount
               shouldShowOneHandMode:(BOOL)showOneHandMode;
 + (BOOL)isTwoColumnLayout:(NSInteger)languageCount
@@ -47,6 +49,26 @@
         self.languageFiveMenuView,
         self.languageSixMenuView
     ];
+}
+
+@end
+
+@implementation GKBMenuKeyboardView (ReconstructedUnusedMenuItems)
+
+- (void)hideUnusedViews {
+    // IMP 0x1002733e8.
+    // The original iterates allViews. An outlet is hidden exactly when its
+    // softKeyDef is nil; populated views remain visible.
+    for (UIView *menuView in self.allViews) {
+        id definition = nil;
+        SEL definitionSelector = NSSelectorFromString(@"softKeyDef");
+        if ([menuView respondsToSelector:definitionSelector]) {
+            definition = ((id (*)(id, SEL))objc_msgSend)(menuView, definitionSelector);
+        }
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(
+            menuView, @selector(setHidden:), definition == nil
+        );
+    }
 }
 
 @end
