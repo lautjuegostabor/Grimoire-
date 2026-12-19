@@ -101,7 +101,7 @@ struct GraphiteView: View {
                         }
                         if KeyboardHeight.shared == nil {
                             Menu("Altura") {
-                                ForEach(Array(stride(from: 80, through: 120, by: 5)), id: \.self) { percent in
+                                ForEach(Array(KeyboardHeight.range), id: \.self) { percent in
                                     Button("\(percent) %") { state.adjustLocalHeight(percent) }
                                 }
                             }
@@ -125,8 +125,14 @@ struct GraphiteView: View {
                 if slot != 0 {
                     Capsule().fill(Color(uiColor: .separator)).frame(width: 2, height: 20)
                 }
-                if state.candidates.indices.contains(slot) {
-                    let word = state.candidates[slot]
+                let candidateIndex = slot - (state.originalSuggestion == nil ? 0 : 1)
+                if slot == 0, let original = state.originalSuggestion {
+                    Button { state.perform(.undoCorrection) } label: {
+                        Text("↶ " + original).lineLimit(1).minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }.accessibilityLabel("Recuperar " + original)
+                } else if state.candidates.indices.contains(candidateIndex) {
+                    let word = state.candidates[candidateIndex]
                     Button { state.perform(.candidate(word)) } label: {
                         Text(word).lineLimit(1).minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)

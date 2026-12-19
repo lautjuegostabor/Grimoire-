@@ -23,6 +23,7 @@ final class TouchKey: UIView {
     private var active: KeyTouchSurface?
     private var timer: Timer?
     private var overlay: UIStackView?
+    private var preview: UILabel?
     private var selected = 0
     private var origin: CGFloat = 0
     private var offset = 0
@@ -38,14 +39,37 @@ final class TouchKey: UIView {
         config.down()
         backgroundColor = UIColor.white.withAlphaComponent(0.10)
         layer.cornerRadius = 10
+        if config.title.count == 1 && config.title.first?.isLetter == true { showPreview(config.title) }
         if config.repeatDelete { config.tap() }
         if !config.options.isEmpty || config.repeatDelete || config.moveCursor {
             timer = Timer.scheduledTimer(withTimeInterval: 0.38, repeats: false) { [weak self] _ in self?.startHold() }
         }
     }
 
+    private func showPreview(_ text: String) {
+        guard let window else { return }
+        let key = convert(bounds, to: window)
+        let label = UILabel()
+        label.isUserInteractionEnabled = false
+        label.isAccessibilityElement = false
+        label.text = text
+        label.textAlignment = .center
+        label.font = .systemFont(ofSize: min(30, max(19, key.height * 0.72)))
+        label.textColor = .white
+        label.backgroundColor = UIColor(red: 0.24, green: 0.25, blue: 0.30, alpha: 1)
+        label.layer.cornerRadius = 8
+        label.clipsToBounds = true
+        let w = min(window.bounds.width, max(34, key.width + 6))
+        let h = min(44, max(27, key.height))
+        label.frame = CGRect(x: max(0, min(window.bounds.width - w, key.midX - w / 2)),
+                             y: max(0, key.minY - h), width: w, height: h)
+        window.addSubview(label)
+        preview = label
+    }
+
     private func startHold() {
         guard let config = active else { return }
+        preview?.removeFromSuperview(); preview = nil
         held = true
         if config.repeatDelete {
             config.tap()
@@ -106,6 +130,7 @@ final class TouchKey: UIView {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { cancel() }
     func cancel() {
         timer?.invalidate(); timer = nil
+        preview?.removeFromSuperview(); preview = nil
         overlay?.removeFromSuperview(); overlay = nil
         active = nil; selected = 0; offset = 0; held = false
         backgroundColor = .clear

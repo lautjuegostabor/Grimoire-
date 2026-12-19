@@ -22,7 +22,7 @@ struct KeyboardSettings: View {
                 }
                 Section("Ajustes del teclado") {
                     if KeyboardHeight.shared != nil {
-                        Stepper("Altura: \(height) %", value: $height, in: 80...120, step: 5)
+                        Stepper("Altura: \(height) %", value: $height, in: KeyboardHeight.range, step: 1)
                             .onChange(of: height) { KeyboardHeight.percent = $0 }
                     } else {
                         Text("Para ajustar la altura, abrí el menú Ajustes en el propio teclado.")

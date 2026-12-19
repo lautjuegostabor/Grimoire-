@@ -3,18 +3,27 @@ import Combine
 
 enum KeyboardPage { case letters, numbers, accents }
 enum KeyAction {
-    case type(String), shift, erase, page(KeyboardPage), language, next, space, enter, candidate(String), cursor(Int), haptic
+    case type(String), shift, erase, page(KeyboardPage), language, next, space, enter, candidate(String), cursor(Int), haptic, undoCorrection
 }
 
-struct SystemSuggestions {
+final class SystemSuggestions {
+    typealias Result = (guesses: [String], completions: [String], recognized: Bool)
+    private var cache = [String: Result]()
+    private let spanishLanguage = LanguageSupport.spanishDictionary(in: UITextChecker.availableLanguages)
     private let checker = UITextChecker()
-    func lookup(_ word: String, spanish: Bool) -> (guesses: [String], completions: [String], recognized: Bool) {
+    func lookup(_ word: String, spanish: Bool, complete: Bool = true) -> Result {
         guard !word.isEmpty, word.count <= 36 else { return ([], [], false) }
         let range = NSRange(word.startIndex..., in: word)
-        let language = spanish ? LanguageSupport.spanishDictionary(in: UITextChecker.availableLanguages) : "en_US"
+        let language = spanish ? spanishLanguage : "en_US"
+        let key = language + (complete ? "+" : "-") + word
+        if let result = cache[key] { return result }
         let miss = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language)
         let guesses = miss == range ? checker.guesses(forWordRange: range, in: word, language: language) ?? [] : []
-        return (guesses, checker.completions(forPartialWordRange: range, in: word, language: language) ?? [], miss.location == NSNotFound)
+        let endings = complete ? checker.completions(forPartialWordRange: range, in: word, language: language) ?? [] : []
+        let result: Result = (guesses, endings, miss.location == NSNotFound)
+        if cache.count >= 192 { cache.removeAll(keepingCapacity: true) }
+        cache[key] = result
+        return result
     }
 }
 
@@ -32,9 +41,9 @@ final class KeyboardState: ObservableObject {
         guard let controller else { return }
         fullAccess = controller.hasFullAccess
         if #available(iOS 17.5, *) {
-            feedback = UIImpactFeedbackGenerator(style: .medium, view: controller.view)
+            feedback = UIImpactFeedbackGenerator(style: .light, view: controller.view)
         } else {
-            feedback = UIImpactFeedbackGenerator(style: .medium)
+            feedback = UIImpactFeedbackGenerator(style: .light)
         }
         if fullAccess && vibration { feedback?.prepare() }
     }
@@ -104,6 +113,7 @@ final class KeyboardState: ObservableObject {
         let after: String
         let document: UUID?
     }
+    @Published private(set) var originalSuggestion: String?
     private var undo: Replacement?
     private func rememberReplacement(_ ending: String, original: String) {
         undo = Replacement(ending: ending, original: original, before: before, after: after,
@@ -127,6 +137,11 @@ final class KeyboardState: ObservableObject {
     func refresh() {
         guard let proxy else { return }
         let context = before
+        let original = undo.flatMap {
+            $0.document == proxy.documentIdentifier && $0.before == context && $0.after == after
+                && proxy.selectedText?.isEmpty != false ? $0.original : nil
+        }
+        if originalSuggestion != original { originalSuggestion = original }
         let field = proxy.keyboardType ?? .default
         if proxy.documentIdentifier != currentDocument || field != currentField {
             currentDocument = proxy.documentIdentifier
@@ -176,7 +191,8 @@ final class KeyboardState: ObservableObject {
         }
         let literal = word.lowercased()
         let primary = engine.lookup(word, spanish: spanish)
-        let secondary = engine.lookup(word, spanish: !spanish)
+        let secondary: SystemSuggestions.Result = primary.recognized
+            ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false)
         let recognized = primary.recognized || secondary.recognized || personalWords.contains(literal)
             || LanguageSupport.regionalWords.contains(literal)
         let regional = spanish && previous == "vos"
@@ -205,7 +221,7 @@ final class KeyboardState: ObservableObject {
 
     func touchFeedback() {
         guard vibration, controller?.hasFullAccess == true else { return }
-        feedback?.impactOccurred()
+        feedback?.impactOccurred(intensity: 0.72)
         feedback?.prepare()
     }
 
@@ -258,7 +274,7 @@ final class KeyboardState: ObservableObject {
             if now-lastShift < 0.38 { locked = true; shifted = true }
             else { locked = false; shifted.toggle() }
             lastShift = now
-        case .erase:
+        case .erase, .undoCorrection:
             if let previousUndo, previousUndo.document == proxy.documentIdentifier,
                before == previousUndo.before, after == previousUndo.after,
                before.hasSuffix(previousUndo.ending), proxy.selectedText?.isEmpty != false {
@@ -270,7 +286,7 @@ final class KeyboardState: ObservableObject {
                 rejected = Array(rejected.suffix(128))
                 UserDefaults.standard.set(rejected, forKey: "rejectedRepairs")
                 languageOfSource = nil
-            } else { proxy.deleteBackward() }
+            } else if case .erase = action { proxy.deleteBackward() }
         case .page(let next): page = next
         case .language:
             spanish.toggle()

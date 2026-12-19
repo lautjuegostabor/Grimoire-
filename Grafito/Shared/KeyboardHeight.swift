@@ -1,6 +1,9 @@
 import Foundation
 
 enum KeyboardHeight {
+    static let range = 45...80
+    static let initial = 65
+    static func clamp(_ n: Int) -> Int { min(range.upperBound, max(range.lowerBound, n)) }
     static let key = "keyboardHeightPercent"
     static let group = "group.ar.grimoire.grafito"
     static let shared: UserDefaults? = {
@@ -9,7 +12,7 @@ enum KeyboardHeight {
     }()
     static var store: UserDefaults { shared ?? .standard }
     static var percent: Int {
-        get { min(120, max(80, store.object(forKey: key) as? Int ?? 100)) }
-        set { store.set(min(120, max(80, newValue)), forKey: key) }
+        get { clamp(store.object(forKey: key) as? Int ?? initial) }
+        set { store.set(clamp(newValue), forKey: key) }
     }
 }
