@@ -31,7 +31,7 @@ struct KeyboardSettings: View {
                 }
                 Section("Probá escribir") {
                     TextField("Escribí acá", text: $sample, axis: .vertical)
-                    Text("Mantené presionado el globo del sistema para elegir Grafito. Tocá ES o EN para cambiar el idioma.")
+                    Text("Mantené presionado el globo del sistema para elegir Grafito. Para cambiar el idioma, abrí el engranaje junto a las sugerencias.")
                 }
                 Section("Tema Grafito") {
                     Text("Mantené una vocal y deslizá hasta el acento. Mantené espacio para mover el cursor o borrar para seguir borrando. Si una corrección cambia lo que querías escribir, tocá borrar enseguida para recuperar tu palabra.")

@@ -1,7 +1,7 @@
 import UIKit
 import Combine
 
-enum KeyboardPage { case letters, numbers, accents }
+enum KeyboardPage { case letters, numbers, symbols }
 enum KeyAction {
     case type(String), shift, erase, page(KeyboardPage), language, next, space, enter, candidate(String), cursor(Int), haptic, undoCorrection
 }
@@ -291,7 +291,6 @@ final class KeyboardState: ObservableObject {
         case .type(let text):
             if text.count == 1 && ".,!?;:".contains(text) { finishWord(text) }
             else { proxy.insertText(shifted ? text.uppercased() : text) }
-            if page == .accents { page = .letters }
         case .shift:
             if now-lastShift < 0.38 { locked = true; shifted = true }
             else { locked = false; shifted.toggle() }
