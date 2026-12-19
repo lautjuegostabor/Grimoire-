@@ -89,6 +89,7 @@
 
     GKBSoftKeyCollectionViewFlowLayout *layout =
         [[GKBSoftKeyCollectionViewFlowLayout alloc] init];
+    layout.delegate = self;
     self.collectionViewLayout = layout;
 }
 
@@ -147,9 +148,8 @@ shouldHighlightItemAtIndexPath:(NSIndexPath *)indexPath {
         [GKBKeyboardHeightsUtilities keyboardBodyHeightForOrientation:orientation];
 
     CGFloat rowHeight = (bodyHeight - topPadding) / (CGFloat)self.numberOfRowsPerPage;
-    NSUInteger rowCount = (NSUInteger)ceil(
-        (double)[self softKeyDefs].count / (double)self.numberOfColumns
-    );
+    float rowCountAsFloat = (float)((double)[self softKeyDefs].count / (double)self.numberOfColumns);
+    NSUInteger rowCount = (NSUInteger)ceilf(rowCountAsFloat);
     return CGSizeMake(CGRectGetWidth(self.bounds), rowHeight * rowCount);
 }
 
