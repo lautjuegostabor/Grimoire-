@@ -313,7 +313,6 @@ static void MGStyleKeyboardTree(UIView *root) {
     if ([className isEqualToString:@"GKBKeyboardViewContainerView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBMenuKeyboardView"]) root.backgroundColor = MGCanvasColor();
     if ([className isEqualToString:@"GKBFixedNumberCandidatesView"] ||
-        [className isEqualToString:@"GKBCandidateViewHolder"] ||
         [className isEqualToString:@"GKBAdaptableCandidateView"]) {
         root.backgroundColor = MGCanvasColor();
         MGStyleLabelsRecursively(root, NO);
@@ -582,7 +581,7 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class softKeyListClass = NSClassFromString(@"GKBSoftKeyListView");
         Class softKeyCollectionClass = NSClassFromString(@"GKBSoftKeyCollectionView");
         Class candidateClass = NSClassFromString(@"GKBFixedNumberCandidatesView");
-        Class candidateHolderClass = NSClassFromString(@"GKBCandidateViewHolder");
+        Class adaptableCandidateClass = NSClassFromString(@"GKBAdaptableCandidateView");
         Class basicPopupClass = NSClassFromString(@"GKBBasicPopupView");
         Class flickPopupClass = NSClassFromString(@"GKBFlickGuidePopupView");
         // Install each hook independently. A missing optional/private Gboard
@@ -652,8 +651,8 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         BOOL candidateLayout = candidateClass
             ? MGInstallSwizzle(candidateClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
-        BOOL candidateHolderLayout = candidateHolderClass
-            ? MGInstallSwizzle(candidateHolderClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+        BOOL adaptableCandidateLayout = adaptableCandidateClass
+            ? MGInstallSwizzle(adaptableCandidateClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
         BOOL basicPopupLayout = basicPopupClass
             ? MGInstallSwizzle(basicPopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
@@ -696,12 +695,12 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
 
         MGRegisterVolteRounded();
-        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d selectorAttach=%d selectorData=%d selectorHighlight=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidates=%d candidateHolder=%d basicPopup=%d flickPopup=%d",
+        NSLog(@"[GboardGrimoire] hooks: keyDef=%d keyContent=%d highlight=%d layers=%d keyboard=%d fragment=%d fixed=%d container=%d selectorPopup=%d selectorAttach=%d selectorData=%d selectorHighlight=%d slidePopup=%d bubblePopup=%d menu=%d menuConfig=%d menuItem=%d keyList=%d keyCollection=%d candidates=%d adaptableCandidate=%d basicPopup=%d flickPopup=%d",
               keyDef, keyContent, highlight, layers, keyboardLayout, fragmentLayout,
               fixedLayout, containerLayout, selectorPopupLayout, selectorPopupAttached,
               selectorItemKeyData, selectorItemHighlight, slidePopupLayout, bubblePopupLayout,
               menuLayout, menuConfiguration, menuItemLayout, softKeyListLayout,
-              softKeyCollectionLayout, candidateLayout, candidateHolderLayout,
+              softKeyCollectionLayout, candidateLayout, adaptableCandidateLayout,
               basicPopupLayout, flickPopupLayout);
         NSLog(@"[GboardGrimoire] layout helper hooks: super=%d header=%d body=%d promo=%d holder=%d oneHand=%d close=%d orientation=%d full=%d type=%d direction=%d",
               layoutHelperSuperView, layoutHelperHeader, layoutHelperBody, layoutHelperPromo,
