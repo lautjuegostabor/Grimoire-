@@ -13,6 +13,9 @@
 - (void)populateContent;
 - (void)didMoveToSuperview;
 - (id)selectItemByIndex:(NSUInteger)index;
+- (void)reset;
+- (void)deselectCurrentItem;
+- (void)layoutSubviews;
 - (BOOL)acceptsTouchEvents;
 - (CGSize)estimatedSize;
 - (CGVector)offset;
@@ -138,6 +141,61 @@ static void MGSelectorStoreIntegerIvar(GKBSelectorPopupView *view,
     if (!ivar) return;
     *(NSInteger *)((uint8_t *)(__bridge void *)view + ivar_getOffset(ivar)) = value;
 }
+
+@implementation GKBSelectorPopupView (ReconstructedCellLayout)
+
+- (void)layoutSubviews {
+    // IMP 0x1002a0dfc. Once key data exists, divide the estimated popup width
+    // by itemsPerRow and place each direct subview in row-major order.
+    [super layoutSubviews];
+    if (MGSelectorReadIntegerIvar(self, "_itemCount") == 0) return;
+
+    NSInteger itemsPerRow = MGSelectorReadIntegerIvar(self, "_itemsPerRow");
+    if (itemsPerRow <= 0) return;
+
+    CGSize estimatedSize = self.estimatedSize;
+    CGFloat itemWidth = estimatedSize.width / (CGFloat)itemsPerRow;
+    CGFloat itemHeight = self.contentHeight;
+
+    NSArray<UIView *> *itemViews = self.subviews;
+    NSUInteger index = 0;
+    for (UIView *itemView in itemViews) {
+        NSInteger row = (NSInteger)(index / (NSUInteger)itemsPerRow);
+        NSInteger column = (NSInteger)(index % (NSUInteger)itemsPerRow);
+
+        CGRect frame = CGRectMake((CGFloat)column * itemWidth,
+                                  (CGFloat)row * itemHeight,
+                                  itemWidth,
+                                  itemHeight);
+        itemView.frame = frame;
+        [itemView setNeedsDisplay];
+        index++;
+    }
+}
+
+@end
+
+@implementation GKBSelectorPopupView (ReconstructedSelectionReset)
+
+- (void)deselectCurrentItem {
+    // IMP 0x1002a1384. Remove highlight from the selected item and clear ivar.
+    id selectedItem = MGSelectorReadObjectIvar(self, "_selectedItem");
+    if ([selectedItem respondsToSelector:@selector(setHighlighted:)]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(
+            selectedItem, @selector(setHighlighted:), NO
+        );
+    }
+    MGSelectorStoreObjectIvar(self, "_selectedItem", nil);
+}
+
+- (void)reset {
+    // IMP 0x1002a13c4. Deselect, clear item count and remove all popup items.
+    [self deselectCurrentItem];
+    MGSelectorStoreIntegerIvar(self, "_itemCount", 0);
+    [[self.subviews copy] makeObjectsPerformSelector:@selector(removeFromSuperview)];
+}
+
+@end
 
 @implementation GKBSelectorPopupView (ReconstructedNibLifecycle)
 
