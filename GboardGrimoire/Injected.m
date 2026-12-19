@@ -465,6 +465,14 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
         Class slidePopupClass = NSClassFromString(@"GKBSlidePopupView");
         Class bubbleWrapperClass = NSClassFromString(@"GKBPopupBubbleWrapper");
         Class layoutHelperClass = NSClassFromString(@"GKBKeyboardViewLayoutHelper");
+        Class menuClass = NSClassFromString(@"GKBMenuKeyboardView");
+        Class menuItemClass = NSClassFromString(@"GKBMenuItemSoftKeyView");
+        Class softKeyListClass = NSClassFromString(@"GKBSoftKeyListView");
+        Class softKeyCollectionClass = NSClassFromString(@"GKBSoftKeyCollectionView");
+        Class candidateClass = NSClassFromString(@"GKBFixedNumberCandidatesView");
+        Class candidateHolderClass = NSClassFromString(@"GKBCandidateViewHolder");
+        Class basicPopupClass = NSClassFromString(@"GKBBasicPopupView");
+        Class flickPopupClass = NSClassFromString(@"GKBFlickGuidePopupView");
         // Install each hook independently. A missing optional/private Gboard
         // class must not disable styling for every other class that is present.
         BOOL keyDef = keyClass
@@ -499,6 +507,30 @@ __attribute__((constructor)) static void MGInitializeGboardGrimoire(void) {
             : NO;
         BOOL bubblePopupLayout = bubbleWrapperClass
             ? MGInstallSwizzle(bubbleWrapperClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL menuLayout = menuClass
+            ? MGInstallSwizzle(menuClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL menuItemLayout = menuItemClass
+            ? MGInstallSwizzle(menuItemClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL softKeyListLayout = softKeyListClass
+            ? MGInstallSwizzle(softKeyListClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL softKeyCollectionLayout = softKeyCollectionClass
+            ? MGInstallSwizzle(softKeyCollectionClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL candidateLayout = candidateClass
+            ? MGInstallSwizzle(candidateClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL candidateHolderLayout = candidateHolderClass
+            ? MGInstallSwizzle(candidateHolderClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL basicPopupLayout = basicPopupClass
+            ? MGInstallSwizzle(basicPopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
+            : NO;
+        BOOL flickPopupLayout = flickPopupClass
+            ? MGInstallSwizzle(flickPopupClass, @selector(layoutSubviews), @selector(mg_keyboardLayoutSubviews))
             : NO;
         BOOL layoutHelperSuperView = layoutHelperClass
             ? MGInstallSwizzle(layoutHelperClass, @selector(setSuperView:), @selector(mg_layoutHelperSetSuperView:))
