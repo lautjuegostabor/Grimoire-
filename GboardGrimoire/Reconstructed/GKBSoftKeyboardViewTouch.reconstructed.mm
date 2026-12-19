@@ -93,7 +93,7 @@
     // IMP 0x10027fec0.
     // If the point is aligned with the rectangle on one axis, return the gap
     // on the other axis. A point outside on both axes receives a large sentinel
-    // (2147483392.0), rather than a diagonal Euclidean distance.
+    // (2147483647.0), rather than a diagonal Euclidean distance.
     CGFloat minX = CGRectGetMinX(rect);
     CGFloat maxX = CGRectGetMaxX(rect);
     CGFloat minY = CGRectGetMinY(rect);
