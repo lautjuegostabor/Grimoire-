@@ -76,7 +76,10 @@ static id MGSendObject(id object, SEL selector) {
     // Copy and store the new layout identifier, then remove existing subviews.
     NSString *copiedName = [layoutName copy];
     Ivar ivar = class_getInstanceVariable([self class], "_layoutName");
-    if (ivar) object_setIvar(self, ivar, copiedName);
+    if (ivar) {
+        id *storage = (id *)((uint8_t *)(__bridge void *)self + ivar_getOffset(ivar));
+        objc_storeStrong(storage, copiedName);
+    }
 
     NSArray<UIView *> *existingSubviews = [self.subviews copy];
     for (UIView *subview in existingSubviews) {
