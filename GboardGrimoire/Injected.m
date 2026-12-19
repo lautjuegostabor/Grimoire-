@@ -2,6 +2,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
 #import <objc/runtime.h>
+#import <objc/message.h>
 #import <string.h>
 
 // Visual-only injection into the existing Google Gboard keyboard extension.
