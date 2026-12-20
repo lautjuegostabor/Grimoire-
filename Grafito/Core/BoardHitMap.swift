@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 // Row margins and rounding gaps belong to the nearest visible key in that row.
 struct BoardHitMap {

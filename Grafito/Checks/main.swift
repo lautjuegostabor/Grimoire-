@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 precondition(ContextModel.greeting(in: "hola como estas")?.replacement == "Hola, ¿cómo estás")
 precondition(ContextModel.greeting(in: "como estas galletas") == nil)
@@ -61,7 +64,7 @@ let hitMap = BoardHitMap(bounds: boardSize, rows: boardRows)
 for y in 0..<120 {
     for x in 0..<320 {
         let expected = (y >= 60 ? 2 : 0) + (x >= 160 ? 1 : 0)
-        precondition(hitMap.key(at: CGPoint(x: x, y: y)) == expected)
+        precondition(hitMap.key(at: CGPoint(x: CGFloat(x), y: CGFloat(y))) == expected)
     }
 }
 precondition(hitMap.key(at: CGPoint(x: 4, y: -1)) == nil)
