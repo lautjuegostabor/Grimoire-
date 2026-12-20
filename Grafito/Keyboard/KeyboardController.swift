@@ -44,8 +44,8 @@ final class KeyboardController: UIInputViewController {
         ])
         host.didMove(toParent: self)
         height = view.heightAnchor.constraint(equalToConstant: 258)
-        height?.priority = UILayoutPriority(999)
-        height?.isActive = !KeyboardHeight.followsSystem
+        height?.priority = .required
+        height?.isActive = true
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
@@ -59,11 +59,10 @@ final class KeyboardController: UIInputViewController {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         height?.isActive = !KeyboardHeight.followsSystem
-        guard !KeyboardHeight.followsSystem else { return }
         let width = view.bounds.width
         guard width > 0 else { return }
         let target: CGFloat = traitCollection.verticalSizeClass == .compact ? 192 : min(328, max(258, width * 0.74))
-        let adjusted = (target * CGFloat(KeyboardHeight.percent) / 100).rounded()
+        let adjusted = KeyboardHeight.followsSystem ? target : max(180, (target * CGFloat(KeyboardHeight.percent) / 100).rounded())
         if height?.constant != adjusted { height?.constant = adjusted }
     }
     override func textDidChange(_ textInput: UITextInput?) {

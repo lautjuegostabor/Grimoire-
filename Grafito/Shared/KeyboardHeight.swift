@@ -1,8 +1,8 @@
 import Foundation
 
 enum KeyboardHeight {
-    static let range = 45...80
-    static let initial = 65
+    static let range = 65...115
+    static let initial = 100
     static func clamp(_ n: Int) -> Int { min(range.upperBound, max(range.lowerBound, n)) }
     static let key = "keyboardHeightPercent"
     static let group = "group.ar.grimoire.grafito"
