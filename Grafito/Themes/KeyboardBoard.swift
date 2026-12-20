@@ -212,7 +212,8 @@ private final class KeyTile: UIView {
         face.frame = bounds.insetBy(dx: min(3,bounds.width * 0.07), dy: min(4,bounds.height * 0.075))
         face.layer.cornerRadius = min(10,face.bounds.height * 0.20)
         text.frame = face.bounds
-        text.font = .systemFont(ofSize: min(glyph ? 27 : 18,face.bounds.height * (glyph ? 0.68 : 0.46)), weight: .regular)
+        let sizeForLabel = min(glyph ? 27 : 18, face.bounds.height * (glyph ? 0.68 : 0.46))
+        text.font = UIFont(name: "VolteRounded-Bold", size: sizeForLabel) ?? .systemFont(ofSize: sizeForLabel)
         let size = min(23,face.bounds.height * 0.57)
         image.frame = CGRect(x:(face.bounds.width-size)/2,y:(face.bounds.height-size)/2,width:size,height:size)
     }

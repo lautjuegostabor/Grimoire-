@@ -18,7 +18,7 @@ jobs:
       - name: Verify ranking, touch direction and contextual Spanish
         run: |
           clang -c Core/WordScore.c -o "$RUNNER_TEMP/score.o"
-          swiftc -import-objc-header Core/WordScore.h Core/ContextModel.swift Core/LanguageSupport.swift Checks/main.swift "$RUNNER_TEMP/score.o" -o "$RUNNER_TEMP/check-ranking"
+          swiftc -import-objc-header Core/WordScore.h Core/ContextModel.swift Core/LanguageSupport.swift Core/ExpressionCatalog.swift Checks/main.swift "$RUNNER_TEMP/score.o" -o "$RUNNER_TEMP/check-ranking"
           "$RUNNER_TEMP/check-ranking"
       - name: Generate Xcode project
         run: |
@@ -37,6 +37,7 @@ jobs:
           test -x "$ext/GrafitoKeyboard"
           test -s "$ext/es-counts.tsv"
           test -s "$ext/en-counts.tsv"
+          test -s "$ext/Expressions.json"
           test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$ext/Info.plist")" = com.apple.keyboard-service
           test "$(plutil -extract NSExtension.NSExtensionPrincipalClass raw "$ext/Info.plist")" = GrafitoKeyboard.KeyboardController
           zip -qry Grafito-Escritura.ipa Payload
@@ -45,4 +46,3 @@ jobs:
         with:
           name: Grafito-IPA
           path: Grafito/Grafito-Escritura.ipa
-

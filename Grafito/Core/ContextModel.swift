@@ -38,7 +38,7 @@ struct ContextModel {
     }
 
     // Check common physical mistakes with bounded dictionary lookups on word boundaries.
-    func typingRepairs(_ literal: String, previous: String) -> [String] {
+    func typingRepairs(_ literal: String, previous: String, includeOmissions: Bool = true) -> [String] {
         let chars = Array(literal)
         guard (3...24).contains(chars.count) else { return [] }
         var hits = Set<String>()
@@ -68,6 +68,18 @@ struct ContextModel {
             edit = chars
             edit.insert(chars[i], at: i)
             consider(edit)
+        }
+        // An omitted key need not be adjacent to the keys either side of it.
+        if includeOmissions {
+            let alphabet = Array("abcdefghijklmnñopqrstuvwxyz")
+            for position in 0...chars.count {
+                var edit = chars
+                edit.insert("a", at: position)
+                for letter in alphabet {
+                    edit[position] = letter
+                    consider(edit)
+                }
+            }
         }
         return hits.sorted { a,b in
             let ca = following[previous]?[a] ?? 0, cb = following[previous]?[b] ?? 0

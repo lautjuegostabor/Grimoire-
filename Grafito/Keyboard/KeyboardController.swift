@@ -27,8 +27,8 @@ final class KeyboardController: UIInputViewController {
         super.viewDidLoad()
         state.controller = self
         requestSupplementaryLexicon { [weak self] lexicon in
-            let words = Set(lexicon.entries.map { $0.documentText.lowercased() })
-            DispatchQueue.main.async { self?.state.personalWords = words }
+            let entries = lexicon.entries.map { ($0.userInput, $0.documentText) }
+            DispatchQueue.main.async { self?.state.updateLexicon(entries) }
         }
         let host = UIHostingController(rootView: KeyboardThemes.grafito(state))
         addChild(host)

@@ -15,19 +15,63 @@ private enum Ink {
 
 struct GraphiteView: View {
     @ObservedObject var state: KeyboardState
+    @State private var showsFaces = false
+    @State private var groupIndex = 0
 
     var body: some View {
         GeometryReader { box in
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    suggestions
+                    if showsFaces && !state.numericPad {
+                        groupPicker
+                    } else {
+                        suggestions
+                    }
+                    if !state.numericPad && !state.expressions.groups.isEmpty {
+                        Button { showsFaces.toggle() } label: {
+                            Image(systemName: showsFaces ? "keyboard" : "face.smiling")
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        .frame(width: 36)
+                        .accessibilityLabel(showsFaces ? "Volver al teclado" : "Caritas")
+                    }
                     settings.frame(width: 34)
                 }
                 .frame(height: min(40, box.size.height * 0.16))
-                KeyboardBoard(state: state)
+                if showsFaces && !state.numericPad && state.expressions.groups.indices.contains(groupIndex) {
+                    faceGrid
+                } else {
+                    KeyboardBoard(state: state)
+                }
             }
             .foregroundColor(Color(uiColor: .label)).buttonStyle(.plain)
         }
+    }
+
+    private var groupPicker: some View {
+        Menu {
+            ForEach(state.expressions.groups.indices, id: \.self) { index in
+                Button(state.expressions.groups[index].label) { groupIndex = index }
+            }
+        } label: {
+            HStack {
+                Text(state.expressions.groups.indices.contains(groupIndex) ? state.expressions.groups[groupIndex].label : "")
+                Image(systemName: "chevron.down")
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.accessibilityLabel("Elegir categoría de caritas")
+    }
+
+    private var faceGrid: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 96))]) {
+                ForEach(state.expressions.groups[groupIndex].items, id: \.self) { face in
+                    Button { state.insertExpression(face) } label: {
+                        Text(face).lineLimit(1).minimumScaleFactor(0.55)
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                    }
+                }
+            }.padding(.horizontal, 4)
+        }.id(groupIndex)
     }
 
     private var settings: some View {

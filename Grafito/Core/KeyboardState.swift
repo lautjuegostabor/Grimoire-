@@ -11,13 +11,12 @@ final class SystemSuggestions {
     private var cache = [String: Result]()
     private let spanishLanguage = LanguageSupport.spanishDictionary(in: UITextChecker.availableLanguages)
     private let checker = UITextChecker()
-    func lookup(_ word: String, spanish: Bool, complete: Bool = true, cachedOnly: Bool = false) -> Result {
+    func lookup(_ word: String, spanish: Bool, complete: Bool = true) -> Result {
         guard !word.isEmpty, word.count <= 36 else { return ([], [], false) }
         let range = NSRange(word.startIndex..., in: word)
         let language = spanish ? spanishLanguage : "en_US"
         let key = language + (complete ? "+" : "-") + word
         if let result = cache[key] { return result }
-        if cachedOnly { return ([], [], false) }
         let miss = checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: language)
         let guesses = miss == range ? checker.guesses(forWordRange: range, in: word, language: language) ?? [] : []
         let endings = complete ? checker.completions(forPartialWordRange: range, in: word, language: language) ?? [] : []
@@ -102,7 +101,32 @@ final class KeyboardState: ObservableObject {
     private var languageOfSource: Bool?
     private var correction: String?
     private var sourceContext = ""
-    var personalWords = Set<String>()
+    private var sourceDocument: UUID?
+    private var personalWords = Set<String>()
+    private var shortcuts = [String: String]()
+    let expressions = ExpressionCatalog.load()
+    private var expressionMatch: (text: String, value: String)?
+
+    func updateLexicon(_ entries: [(String, String)]) {
+        personalWords = Set(entries.map { $0.1.lowercased() })
+        shortcuts = [:]
+        for (input, expansion) in entries where !input.isEmpty && !expansion.isEmpty &&
+                input.lowercased() != expansion.lowercased() {
+            shortcuts[input.lowercased()] = expansion
+        }
+        languageOfSource = nil
+        refresh()
+    }
+
+    func insertExpression(_ text: String) {
+        guard let proxy, !text.isEmpty else { return }
+        undo = nil
+        predictionSpace = nil
+        keepOriginal = nil
+        lastSpace = -.infinity
+        proxy.insertText(text)
+        refresh()
+    }
     var needsGlobe: Bool { controller?.needsInputModeSwitchKey == true }
     var returnLabel: String {
         switch proxy?.returnKeyType {
@@ -130,6 +154,7 @@ final class KeyboardState: ObservableObject {
     }
     @Published private(set) var originalSuggestion: String?
     private var undo: Replacement?
+    private var predictionSpace: (document: UUID, before: String, after: String)?
     private func rememberReplacement(_ ending: String, original: String) {
         undo = Replacement(ending: ending, original: original, before: before, after: after,
                            document: proxy?.documentIdentifier)
@@ -161,6 +186,9 @@ final class KeyboardState: ObservableObject {
         if proxy.documentIdentifier != currentDocument || field != currentField {
             currentDocument = proxy.documentIdentifier
             currentField = field
+            languageOfSource = nil
+            sourceDocument = nil
+            predictionSpace = nil
             locked = false
             lastContext = nil
             undo = nil
@@ -185,10 +213,12 @@ final class KeyboardState: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.045, execute: work)
     }
 
-    private func updateSuggestions(cachedOnly: Bool = false) {
+    private func updateSuggestions() {
         let word = regularField && proxy?.autocorrectionType != .no ? TypingRules.token(before) : ""
         let context = before
-        guard word != source || languageOfSource != spanish || context != sourceContext else { return }
+        let document = proxy?.documentIdentifier
+        guard document != sourceDocument || word != source || languageOfSource != spanish || context != sourceContext else { return }
+        sourceDocument = document
         sourceContext = context
         source = word
         languageOfSource = spanish
@@ -198,6 +228,7 @@ final class KeyboardState: ObservableObject {
             var seen = Set<String>()
             return Array(values.filter { seen.insert($0.lowercased()).inserted }.prefix(3))
         }
+        expressionMatch = nil
         if word.isEmpty {
             correction = nil
             candidates = regularField && proxy?.autocorrectionType != .no && context.last == " "
@@ -205,15 +236,16 @@ final class KeyboardState: ObservableObject {
             return
         }
         let literal = word.lowercased()
-        let primary = engine.lookup(word, spanish: spanish, cachedOnly: cachedOnly)
+        let primary = engine.lookup(word, spanish: spanish)
         let secondary: SystemSuggestions.Result = primary.recognized
-            ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false, cachedOnly: cachedOnly)
+            ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false)
         let recognized = primary.recognized || secondary.recognized || personalWords.contains(literal)
             || LanguageSupport.regionalWords.contains(literal)
-            || (cachedOnly && (model?.counts[literal] != nil || models[!spanish]?.counts[literal] != nil))
+
         let regional = spanish && previous == "vos"
             ? LanguageSupport.regionalWords.filter { ContextModel.plain($0) == literal && $0 != literal }.sorted() : []
-        let quick = recognized ? [] : model?.typingRepairs(literal, previous: previous) ?? []
+        let quick = recognized ? [] : model?.typingRepairs(literal, previous: previous,
+            includeOmissions: primary.guesses.isEmpty && literal.count <= 16) ?? []
         let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? []) + quick
         var scores = [String: Double]()
         for (rank, raw) in variants.enumerated() {
@@ -232,7 +264,12 @@ final class KeyboardState: ObservableObject {
                              recognized ? 1 : 0, regional.contains(best) ? 1 : 0) != 0 {
             correction = best
         }
-        candidates = unique([word] + ranked + primary.completions)
+        expressionMatch = expressions.match(context: context, word: word, spanish: spanish)
+        var options = [word]
+        if let expansion = shortcuts[literal] { options.append(expansion) }
+        if let best = ranked.first, correction != nil { options.append(best) }
+        if let emoji = expressionMatch?.value { options.append(emoji) }
+        candidates = unique(options + ranked + primary.completions)
 
     }
 
@@ -269,7 +306,7 @@ final class KeyboardState: ObservableObject {
             proxy?.insertText(separator)
             return
         }
-        updateSuggestions(cachedOnly: true)
+        updateSuggestions()
         guard var match = correction else { proxy?.insertText(separator); return }
         if word.first?.isUppercase == true { match = match.prefix(1).uppercased() + match.dropFirst() }
         replace(word.count, with: match + separator)
@@ -280,12 +317,22 @@ final class KeyboardState: ObservableObject {
         guard let controller, let proxy else { return }
         let now = ProcessInfo.processInfo.systemUptime
         let previousUndo = undo
+        let previousSpace = predictionSpace
+        switch action {
+        case .page, .shift, .haptic: break
+        default: predictionSpace = nil
+        }
         undo = nil
         if case .space = action {} else { lastSpace = -.infinity }
         if case .shift = action {} else { lastShift = -.infinity }
         switch action {
         case .type(let text):
-            if text.count == 1 && ".,!?;:".contains(text) { finishWord(text) }
+            if text.count == 1, let mark = text.first, ".,;:!?)]}%".contains(mark),
+               let previousSpace, previousSpace.document == proxy.documentIdentifier,
+               previousSpace.before == before, previousSpace.after == after, before.hasSuffix(" "),
+               proxy.selectedText?.isEmpty != false {
+                replace(1, with: text)
+            } else if text.count == 1 && ".,!?;:".contains(text) { finishWord(text) }
             else { proxy.insertText(shifted ? text.uppercased() : text) }
         case .shift:
             if now-lastShift < 0.38 { locked = true; shifted = true }
@@ -324,18 +371,22 @@ final class KeyboardState: ObservableObject {
             vibration.toggle()
             UserDefaults.standard.set(vibration, forKey: "vibration")
         case .candidate(let word):
-            guard before == sourceContext, candidates.contains(word) else { refresh(); return }
+            guard regularField, proxy.autocorrectionType != .no,
+                  sourceDocument == proxy.documentIdentifier, before == sourceContext, candidates.contains(word) else { refresh(); return }
             if source.isEmpty {
                 guard proxy.selectedText?.isEmpty != false, after.first?.isLetter != true else { return }
                 proxy.insertText(word + " ")
+                predictionSpace = (proxy.documentIdentifier, before, after)
                 refresh()
                 return
             }
             guard TypingRules.token(before) == source,
                   proxy.selectedText?.isEmpty != false, after.first?.isLetter != true else { refresh(); return }
-            let original = source
-            replace(source.count, with: word + " ")
+            let original = expressionMatch.flatMap { $0.value == word ? $0.text : nil } ?? source
+            guard before.hasSuffix(original) else { refresh(); return }
+            replace(original.count, with: word + " ")
             rememberReplacement(word + " ", original: original)
+            predictionSpace = (proxy.documentIdentifier, before, after)
         }
         refresh()
     }
