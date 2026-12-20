@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct GrafitoApp: App {
@@ -22,14 +23,27 @@ struct KeyboardSettings: View {
 
                 }
                 Section("Ajustes del teclado") {
-                    if KeyboardHeight.shared != nil {
-                        Toggle("Altura del sistema", isOn: $automatic)
-                            .onChange(of: automatic) { KeyboardHeight.followsSystem = $0 }
-                        Stepper("Altura: \(height) %", value: $height, in: KeyboardHeight.range, step: 1)
-                            .disabled(automatic)
-                            .onChange(of: height) { KeyboardHeight.percent = $0 }
-                    } else {
-                        Text("Para ajustar la altura, abrí el menú Ajustes en el propio teclado.")
+                    Toggle("Altura del sistema", isOn: $automatic)
+                        .onChange(of: automatic) { KeyboardHeight.followsSystem = $0 }
+                    Slider(value: Binding(get: { Double(height) }, set: {
+                        height = Int($0.rounded())
+                        KeyboardHeight.percent = height
+                    }), in: Double(KeyboardHeight.range.lowerBound)...Double(KeyboardHeight.range.upperBound), step: 1) {
+                        Text("Altura del teclado")
+                    }
+                    .disabled(automatic)
+                    Text(automatic ? "Altura automática" : "Altura: \(height) %")
+                    Button("Restablecer altura original") {
+                        height = KeyboardHeight.initial
+                        KeyboardHeight.percent = height
+                        automatic = true
+                        KeyboardHeight.followsSystem = true
+                    }
+                    if KeyboardHeight.shared == nil {
+                        Button("Copiar ajuste de altura") {
+                            UIPasteboard.general.string = automatic ? "grafito-height:system" : "grafito-height:\(height)"
+                        }
+                        Text("Tu firma no permite compartir ajustes directamente. Copiá el ajuste y, en el teclado Grafito, abrí el engranaje › Altura › Aplicar ajuste de la app. Puede requerir acceso total.")
                     }
                     Text("Para usar la vibración, activá Permitir acceso total en Ajustes › General › Teclado › Teclados › Grafito.")
                 }

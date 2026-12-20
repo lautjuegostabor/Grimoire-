@@ -1,3 +1,4 @@
+import UIKit
 import SwiftUI
 import CoreText
 
@@ -85,6 +86,15 @@ struct GraphiteView: View {
             if KeyboardHeight.shared == nil {
                 Menu("Altura") {
                     Button("Del sistema") { state.useSystemHeight() }
+                    Button("Aplicar ajuste de la app") {
+                        guard let value = UIPasteboard.general.string,
+                              value.hasPrefix("grafito-height:") else { return }
+                        let setting = String(value.dropFirst("grafito-height:".count))
+                        if setting == "system" { state.useSystemHeight() }
+                        else if let percent = Int(setting), KeyboardHeight.range.contains(percent) {
+                            state.adjustLocalHeight(percent)
+                        }
+                    }
                     ForEach(Array(KeyboardHeight.range), id: \.self) { percent in
                         Button("\(percent) %") { state.adjustLocalHeight(percent) }
                     }
