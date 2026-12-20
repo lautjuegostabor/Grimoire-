@@ -49,14 +49,15 @@ final class KeyboardState: ObservableObject {
     }
 
     func adjustLocalHeight(_ percent: Int) {
-        guard KeyboardHeight.shared == nil else { return }
         KeyboardHeight.followsSystem = false
         KeyboardHeight.percent = percent
         controller?.view.setNeedsLayout()
+        controller?.view.layoutIfNeeded()
     }
     func useSystemHeight() {
         KeyboardHeight.followsSystem = true
         controller?.view.setNeedsLayout()
+        controller?.view.layoutIfNeeded()
     }
     var numericPad: Bool {
         switch proxy?.keyboardType {

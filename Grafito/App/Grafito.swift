@@ -28,10 +28,11 @@ struct KeyboardSettings: View {
                     Slider(value: Binding(get: { Double(height) }, set: {
                         height = Int($0.rounded())
                         KeyboardHeight.percent = height
+                        automatic = false
+                        KeyboardHeight.followsSystem = false
                     }), in: Double(KeyboardHeight.range.lowerBound)...Double(KeyboardHeight.range.upperBound), step: 1) {
                         Text("Altura del teclado")
                     }
-                    .disabled(automatic)
                     Text(automatic ? "Altura automática" : "Altura: \(height) %")
                     Button("Restablecer altura original") {
                         height = KeyboardHeight.initial
@@ -39,11 +40,11 @@ struct KeyboardSettings: View {
                         automatic = true
                         KeyboardHeight.followsSystem = true
                     }
-                    if KeyboardHeight.shared == nil {
-                        Button("Copiar ajuste de altura") {
+                    Group {
+                        Button("Aplicar altura al teclado") {
                             UIPasteboard.general.string = automatic ? "grafito-height:system" : "grafito-height:\(height)"
                         }
-                        Text("Tu firma no permite compartir ajustes directamente. Copiá el ajuste y, en el teclado Grafito, abrí el engranaje › Altura › Aplicar ajuste de la app. Puede requerir acceso total.")
+                        Text("Si la altura no cambia automáticamente, tocá Aplicar altura al teclado y luego engranaje › Altura › Aplicar ajuste de la app. Puede requerir acceso total.")
                     }
                     Text("Para usar la vibración, activá Permitir acceso total en Ajustes › General › Teclado › Teclados › Grafito.")
                 }

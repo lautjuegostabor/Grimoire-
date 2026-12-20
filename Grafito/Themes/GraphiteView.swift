@@ -83,8 +83,7 @@ struct GraphiteView: View {
             } else {
                 Text("Para vibrar, activá Permitir acceso total en los ajustes del teclado.")
             }
-            if KeyboardHeight.shared == nil {
-                Menu("Altura") {
+            Menu("Altura") {
                     Button("Del sistema") { state.useSystemHeight() }
                     Button("Aplicar ajuste de la app") {
                         guard let value = UIPasteboard.general.string,
@@ -99,7 +98,6 @@ struct GraphiteView: View {
                         Button("\(percent) %") { state.adjustLocalHeight(percent) }
                     }
                 }
-            }
         } label: {
             Image(systemName: "gearshape").frame(maxWidth: .infinity, maxHeight: .infinity)
         }

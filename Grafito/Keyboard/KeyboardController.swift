@@ -44,13 +44,14 @@ final class KeyboardController: UIInputViewController {
         ])
         host.didMove(toParent: self)
         height = view.heightAnchor.constraint(equalToConstant: 258)
-        height?.priority = .defaultHigh
+        height?.priority = UILayoutPriority(999)
         height?.isActive = !KeyboardHeight.followsSystem
     }
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         state.prepareFeedback()
         view.setNeedsLayout()
+        view.layoutIfNeeded()
         applyFieldAppearance()
         state.refresh()
     }
