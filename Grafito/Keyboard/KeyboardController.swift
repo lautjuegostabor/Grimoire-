@@ -10,7 +10,9 @@ final class KeyboardController: UIInputViewController {
     private var height: NSLayoutConstraint?
 
     override func loadView() {
-        inputView = TypingInputView(frame: .zero, inputViewStyle: .keyboard)
+        let keyboard = TypingInputView(frame: CGRect(x: 0, y: 0, width: 320, height: 258), inputViewStyle: .keyboard)
+        keyboard.allowsSelfSizing = true
+        inputView = keyboard
     }
 
     private func applyFieldAppearance() {
@@ -44,7 +46,7 @@ final class KeyboardController: UIInputViewController {
         ])
         host.didMove(toParent: self)
         height = view.heightAnchor.constraint(equalToConstant: 258)
-        height?.priority = .required
+        height?.priority = .defaultHigh
         height?.isActive = true
     }
     override func viewDidAppear(_ animated: Bool) {
@@ -58,12 +60,13 @@ final class KeyboardController: UIInputViewController {
 
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
-        height?.isActive = !KeyboardHeight.followsSystem
-        let width = view.bounds.width
-        guard width > 0 else { return }
-        let target: CGFloat = traitCollection.verticalSizeClass == .compact ? 192 : min(328, max(258, width * 0.74))
-        let adjusted = KeyboardHeight.followsSystem ? target : max(180, (target * CGFloat(KeyboardHeight.percent) / 100).rounded())
+        let compact = traitCollection.verticalSizeClass == .compact
+        let base: CGFloat = compact ? 192 : 258
+        let adjusted = KeyboardHeight.followsSystem ? base : max(compact ? 150 : 200, (base * CGFloat(KeyboardHeight.percent) / 100).rounded())
         if height?.constant != adjusted { height?.constant = adjusted }
+        if preferredContentSize.height != adjusted {
+            preferredContentSize = CGSize(width: view.bounds.width, height: adjusted)
+        }
     }
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
