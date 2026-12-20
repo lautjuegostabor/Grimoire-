@@ -69,6 +69,7 @@ final class KeyboardState: ObservableObject {
         proxy?.keyboardType == .decimalPad ? Locale.current.decimalSeparator ?? "." : nil
     }
     private let engine = SystemSuggestions()
+    private lazy var argentina = SpanishPrediction(url: Bundle.main.url(forResource: "es-ar", withExtension: "sqlite"))
     private var models = [Bool: ContextModel]()
     private var offsets = [Double]()
     private var trackedContext = ""
@@ -232,37 +233,51 @@ final class KeyboardState: ObservableObject {
         expressionMatch = nil
         if word.isEmpty {
             correction = nil
-            candidates = regularField && proxy?.autocorrectionType != .no && context.last == " "
-                ? unique(LanguageSupport.phraseOptions(before: context, spanish: spanish) + (model?.next(previous) ?? [])) : []
+            guard regularField, proxy?.autocorrectionType != .no, context.last == " " else {
+                candidates = []
+                return
+            }
+            let predicted = spanish ? argentina?.suggest(before: context[...], word: "").completions ?? [] : []
+            candidates = unique(predicted + LanguageSupport.phraseOptions(before: context, spanish: spanish) + (model?.next(previous) ?? []))
             return
         }
         let literal = word.lowercased()
         let primary = engine.lookup(word, spanish: spanish)
         let secondary: SystemSuggestions.Result = primary.recognized
             ? ([], [], false) : engine.lookup(word, spanish: !spanish, complete: false)
+        let prediction = spanish ? argentina?.suggest(before: context.dropLast(word.count), word: word,
+                                                       guesses: primary.guesses + secondary.guesses) : nil
+        let languageMatches = Dictionary(uniqueKeysWithValues: (prediction?.repairs ?? []).map { ($0.word, $0) })
         let recognized = primary.recognized || secondary.recognized || personalWords.contains(literal)
-            || LanguageSupport.regionalWords.contains(literal)
+            || (spanish && LanguageSupport.regionalWords.contains(literal)) || prediction?.literal != nil
 
         let regional = spanish && previous == "vos"
             ? LanguageSupport.regionalWords.filter { ContextModel.plain($0) == literal && $0 != literal }.sorted() : []
         let quick = recognized ? [] : model?.typingRepairs(literal, previous: previous,
             includeOmissions: primary.guesses.isEmpty && literal.count <= 16) ?? []
-        let variants = regional + primary.guesses + secondary.guesses + (model?.accents[literal] ?? []) + quick
+        let proposed = prediction?.repairs.map { $0.word } ?? []
+        let variants = regional + proposed + primary.guesses + secondary.guesses + (model?.accents[literal] ?? []) + quick
         var scores = [String: Double]()
         for (rank, raw) in variants.enumerated() {
             let w = raw.lowercased()
-            guard w != literal, TypingRules.nearby(literal,w) else { continue }
+            guard w != literal, TypingRules.nearby(literal,w) || ContextModel.plain(w) == literal else { continue }
             let spatial = trackedContext == context ? ContextModel.edgeEvidence(word: literal, candidate: w, offsets: offsets) : 0
             let score = grafitoWordScore(Int32(rank), Int32(model?.counts[w] ?? 0),
                         Int32(model?.following[previous]?[w] ?? 0), spatial, ContextModel.plain(w) == literal ? 1 : 0)
                         + (regional.contains(w) ? 6 : 0)
-            scores[w] = max(scores[w] ?? 0,score)
+            let languageBonus = languageMatches[w].map { max(0, (210 - Double($0.cost)) / 15) } ?? 0
+            scores[w] = max(scores[w] ?? 0, score + languageBonus)
         }
         let ranked = scores.keys.sorted { scores[$0] == scores[$1] ? $0 < $1 : scores[$0]! > scores[$1]! }
         correction = nil
+        func contextualAccent(_ best: String) -> Bool {
+            guard let alternative = languageMatches[best], alternative.contextual,
+                  let original = prediction?.literal, ContextModel.plain(best) == literal else { return false }
+            return alternative.cost + 32 < original.cost
+        }
         if let best = ranked.first, !rejected.contains(literal + "→" + best),
            grafitoMayReplace(scores[best]!, ranked.dropFirst().first.flatMap { scores[$0] } ?? 0,
-                             recognized ? 1 : 0, regional.contains(best) ? 1 : 0) != 0 {
+                             recognized ? 1 : 0, (regional.contains(best) || contextualAccent(best)) ? 1 : 0) != 0 {
             correction = best
         }
         expressionMatch = expressions.match(context: context, word: word, spanish: spanish)
@@ -270,7 +285,8 @@ final class KeyboardState: ObservableObject {
         if let expansion = shortcuts[literal] { options.append(expansion) }
         if let best = ranked.first, correction != nil { options.append(best) }
         if let emoji = expressionMatch?.value { options.append(emoji) }
-        candidates = unique(options + ranked + primary.completions)
+        let completions = prediction?.completions ?? []
+        candidates = unique(options + completions + ranked + primary.completions)
 
     }
 

@@ -37,3 +37,32 @@ for group in expressions.groups {
 precondition(spanish.typingRepairs("habl", previous: "").contains("habla"))
 precondition(spanish.typingRepairs("hbl", previous: "").isEmpty)
 precondition(!spanish.typingRepairs("habl", previous: "", includeOmissions: false).contains("habla"))
+
+let spanishIndex = SpanishPrediction(url: URL(fileURLWithPath: "Resources/es-ar.sqlite"))!
+func predictions(_ text: String, _ word: String = "") -> SpanishPrediction.Suggestions {
+    spanishIndex.suggest(before: text[...], word: word)
+}
+precondition(predictions("muchas ").completions.first == "gracias")
+precondition(predictions("buenos ").completions.first == "días")
+precondition(predictions("fin de ").completions.first == "semana")
+precondition(predictions("te quiero ").completions.first == "mucho")
+precondition(predictions("fin de ", "sem").completions.first == "semana")
+precondition(predictions("muchas ", "gracais").repairs.first?.word == "gracias")
+precondition(predictions("cómo ", "estas").repairs.contains { $0.word == "estás" && $0.contextual })
+precondition(SpanishPrediction.historyTokens("fin. De "[...]) == ["De"])
+precondition(SpanishPrediction.historyTokens("fin\n"[...]).isEmpty)
+
+let boardSize = CGRect(x: 0, y: 0, width: 320, height: 120)
+let boardRows = [[(index: 0, frame: CGRect(x: 0, y: 0, width: 160, height: 60)),
+                  (index: 1, frame: CGRect(x: 160, y: 0, width: 160, height: 60))],
+                 [(index: 2, frame: CGRect(x: 32, y: 60, width: 127, height: 60)),
+                  (index: 3, frame: CGRect(x: 161, y: 60, width: 127, height: 60))]]
+let hitMap = BoardHitMap(bounds: boardSize, rows: boardRows)
+for y in 0..<120 {
+    for x in 0..<320 {
+        let expected = (y >= 60 ? 2 : 0) + (x >= 160 ? 1 : 0)
+        precondition(hitMap.key(at: CGPoint(x: x, y: y)) == expected)
+    }
+}
+precondition(hitMap.key(at: CGPoint(x: 4, y: -1)) == nil)
+print("Grafito: es_AR predictions, repairs and continuous key targets OK")

@@ -3,7 +3,6 @@ import UIKit
 
 // Shared only by the keys of one keyboard instance.
 final class TypingContacts: ObservableObject {
-    let keys = NSHashTable<TouchKey>.weakObjects()
     weak var pending: TouchKey?
 }
 
@@ -23,6 +22,7 @@ struct KeyTouchSurface {
 }
 
 final class TouchKey: UIView {
+    weak var board: BoardView?
     var configuration: KeyTouchSurface?
     private var active: KeyTouchSurface?
     private weak var trackedTouch: UITouch?
@@ -61,16 +61,15 @@ final class TouchKey: UIView {
 
     // Resolve a normal stroke against the key under the finger at release.
     private func destination(_ touch: UITouch, config: KeyTouchSurface) -> TouchKey? {
-        let here = touch.location(in: self)
-        if bounds.contains(here) { return self }
-        if config.beginLayer != nil || (config.title.count == 1 && config.title.first?.isLetter == true) {
-            for key in config.contacts.keys.allObjects where key.window === window && key.superview?.isHidden == false {
-                guard let title = key.configuration?.title, title.count == 1, key !== self, key.configuration?.repeatDelete == false,
-                      config.beginLayer != nil || title.first?.isLetter == true else { continue }
-                if key.bounds.contains(touch.location(in: key)) { return key }
-            }
+        guard let board, let hit = board.input(at: touch.location(in: board)) else { return nil }
+        if hit === self { return self }
+        if let key = hit as? TouchKey, let other = key.configuration,
+           other.title.count == 1, !other.repeatDelete,
+           config.beginLayer != nil || (config.title.first?.isLetter == true && other.title.first?.isLetter == true && config.title.count == 1) {
+            return key
         }
-        return bounds.insetBy(dx: -5, dy: -6).contains(here) ? self : nil
+        // A small drift onto a function key must not swallow a letter or trigger deletion.
+        return self
     }
 
     private func commit(_ touch: UITouch, config: KeyTouchSurface) {
@@ -158,7 +157,7 @@ final class TouchKey: UIView {
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first, let config = active else { return }
         if !held {
-            if !bounds.contains(touch.location(in: self)) {
+            if let board, board.input(at: touch.location(in: board)) !== self {
                 timer?.invalidate(); timer = nil
                 preview?.removeFromSuperview(); preview = nil
             }

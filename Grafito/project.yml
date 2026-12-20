@@ -1,5 +1,6 @@
 name: Grafito
 options:
+  preGenCommand: test -s Resources/es-ar.sqlite || python3 Tools/prepare_es_ar.py Resources/es-ar.sqlite
   deploymentTarget:
     iOS: "16.0"
 settings:

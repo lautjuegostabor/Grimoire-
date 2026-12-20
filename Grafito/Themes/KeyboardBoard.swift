@@ -22,6 +22,18 @@ struct KeyboardBoard: UIViewRepresentable {
 
 final class BoardView: UIView {
     private let contacts = TypingContacts()
+    private var hitMap = BoardHitMap(bounds: .zero, rows: [])
+
+    func input(at point: CGPoint) -> UIView? {
+        guard let index = hitMap.key(at: point) else { return nil }
+        return cells[index].touchTarget
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard isUserInteractionEnabled, !isHidden, alpha > 0.01 else { return nil }
+        return input(at: point)
+    }
+
     private struct LayoutState: Equatable {
         let page: KeyboardPage
         let spanish: Bool
@@ -94,7 +106,7 @@ final class BoardView: UIView {
                     let tile = KeyTile()
                     cells.append(tile)
                     addSubview(tile)
-                    contacts.keys.add(tile.input)
+                    tile.input.board = self
                 }
                 let cell = cells[i]
                 cell.isHidden = c >= row.count
@@ -113,8 +125,10 @@ final class BoardView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard !rows.isEmpty else { return }
+        var targets = [[(index: Int, frame: CGRect)]]()
         let h = bounds.height / CGFloat(rows.count)
         for (r,row) in rows.enumerated() {
+            var keys = [(index: Int, frame: CGRect)]()
             let pad = rows.first?.count == 3
             let unit = bounds.width / (pad ? 3 : 10)
             let used = pad ? 3 : row.reduce(CGFloat(0)) { $0 + $1.units }
@@ -122,9 +136,12 @@ final class BoardView: UIView {
             for (c,slot) in row.enumerated() {
                 let width = unit * (pad ? 1 : slot.units)
                 cells[r * 10 + c].frame = CGRect(x: x, y: CGFloat(r)*h, width: width, height: h)
+                if !slot.title.isEmpty { keys.append((r * 10 + c, cells[r * 10 + c].frame)) }
                 x += width
             }
+            targets.append(keys)
         }
+        hitMap = BoardHitMap(bounds: bounds, rows: targets)
     }
 }
 
@@ -134,6 +151,7 @@ private final class KeyTile: UIView {
     private let globe = UIControl()
     private weak var globeController: UIInputViewController?
     private var activate: (() -> Void)?
+    var touchTarget: UIView { globe.isHidden ? input : globe }
     private var glyph = false
 
     override init(frame: CGRect) {
