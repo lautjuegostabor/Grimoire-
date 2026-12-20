@@ -15,9 +15,20 @@ for file in "$IPA" "$DYLIB"; do [[ -f "$file" ]] || { echo "Missing input: $file
 for tool in unzip ditto install_name_tool otool lipo python3; do command -v "$tool" >/dev/null || { echo "Missing macOS tool: $tool" >&2; exit 1; }; done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 "$ROOT/scripts/validate_bundles.py" "$IPA"
+TOOL_USAGE="$(install_name_tool 2>&1 || true)"
+if [[ "$TOOL_USAGE" != *-add_dylib* ]]; then
+  echo "This packaging script requires -add_dylib, which this install_name_tool does not advertise." >&2
+  exit 1
+fi
 RESOURCE_ROOT="$ROOT/Resources"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/gboard-grimoire.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+STAGING=""
+cleanup() {
+  rm -rf "$WORK"
+  if [[ -n "$STAGING" ]]; then rm -rf "$STAGING"; fi
+}
+trap cleanup EXIT
 if [[ ! -f "$RESOURCE_ROOT/VolteRounded-Bold.ttf" ]]; then
   [[ -n "$RESOURCE_ARCHIVE" && -f "$RESOURCE_ARCHIVE" ]] || {
     echo "Pass the Grimoire resource archive as argument 3." >&2
@@ -160,6 +171,9 @@ fi
 rm -rf "$APP/_CodeSignature" "$APPEX/_CodeSignature"
 mkdir -p "$(dirname "$OUT")"
 OUT="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"
-(cd "$WORK" && ditto -c -k --sequesterRsrc --keepParent Payload "$OUT")
+STAGING="$(mktemp -d "$(dirname "$OUT")/.grimoire-output.XXXXXX")"
+(cd "$WORK" && ditto -c -k --norsrc --noextattr --keepParent Payload "$STAGING/output.ipa")
+python3 "$ROOT/scripts/validate_bundles.py" "$STAGING/output.ipa"
+mv -f "$STAGING/output.ipa" "$OUT"
 echo "Created unsigned IPA: $OUT"
 echo "Not installable until app, extension and dylib are signed with matching profiles and entitlements."

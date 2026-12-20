@@ -10,3 +10,7 @@ GboardGrimoire_CFLAGS = -fobjc-arc -Wno-deprecated-declarations -Wall
 GboardGrimoire_LDFLAGS = -Wl,-install_name,@executable_path/Frameworks/GboardGrimoire.dylib
 
 include $(THEOS_MAKE_PATH)/library.mk
+
+.PHONY: print-grimoire-product
+print-grimoire-product:
+	@printf '%s\n' "$(abspath $(THEOS_OBJ_DIR)/$(LIBRARY_NAME).dylib)"

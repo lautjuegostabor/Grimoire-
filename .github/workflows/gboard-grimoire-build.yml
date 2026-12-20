@@ -14,6 +14,9 @@ jobs:
       - name: Checkout branch
         uses: actions/checkout@v4
 
+      - name: Test bundle metadata checks
+        run: python3 -m unittest discover -s GboardGrimoire/scripts -p 'test_*.py'
+
       - name: Install build dependencies
         run: |
           brew update
@@ -28,16 +31,10 @@ jobs:
         run: |
           set -euo pipefail
           export THEOS="$HOME/theos"
-          gmake -C GboardGrimoire clean
-          gmake -C GboardGrimoire
-
-      - name: Collect build outputs
-        run: |
-          set -euo pipefail
+          artifact="$(GboardGrimoire/scripts/build.sh)"
           mkdir -p build/gboard-grimoire
-          find GboardGrimoire -type f \( -name '*.dylib' -o -name '*.deb' \) -print -exec cp {} build/gboard-grimoire/ \;
-          test -n "$(find build/gboard-grimoire -type f -print -quit)"
-          file build/gboard-grimoire/*
+          cp "$artifact" build/gboard-grimoire/GboardGrimoire.dylib
+          file build/gboard-grimoire/GboardGrimoire.dylib
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

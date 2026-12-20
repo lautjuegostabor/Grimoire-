@@ -11,11 +11,12 @@ else
 fi
 [[ -n "${THEOS:-}" && -f "$THEOS/makefiles/common.mk" ]] || { echo "Set THEOS to a valid Theos installation" >&2; exit 1; }
 cd "$ROOT"
-"$MAKE_BIN" clean
-"$MAKE_BIN"
-ARTIFACT="$ROOT/.theos/obj/iphone/arm64/GboardGrimoire.dylib"
-if [[ ! -f "$ARTIFACT" ]]; then
-  ARTIFACT="$(find "$ROOT/.theos" -type f -name 'GboardGrimoire.dylib' -print -quit 2>/dev/null || true)"
+"$MAKE_BIN" clean >&2
+"$MAKE_BIN" >&2
+
+artifact="$("$MAKE_BIN" -s --no-print-directory print-grimoire-product)"
+if [[ ! -s "$artifact" ]]; then
+  echo "Missing final build product: $artifact" >&2
+  exit 1
 fi
-[[ -n "$ARTIFACT" && -f "$ARTIFACT" ]] || { echo "Theos did not produce GboardGrimoire.dylib." >&2; exit 1; }
-printf '%s\n' "$ARTIFACT"
+printf '%s\n' "$artifact"

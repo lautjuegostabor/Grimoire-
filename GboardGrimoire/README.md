@@ -24,7 +24,7 @@ El helper de distribución de Gboard (`GKBKeyboardViewLayoutHelper`) gestiona el
 - `GKBSoftKeyView`: `setSoftKeyDef:`, `setIsHighlighted:`, `layoutSublayersOfLayer:`.
 - `GKBSoftKeyboardView` y `GKBSoftKeyboardFragmentView`: `layoutSubviews`.
 
-Los hooks llaman primero a las implementaciones originales y después aplican estilos. Para las teclas, el relieve y el fondo se aplican al contenido cargado dentro de `hostView.subviews.firstObject`, no solamente al wrapper lógico. La preservación del hit-testing, eventos y acciones está planteada en el diseño, pero sigue pendiente validarla en dispositivo; no hay prueba funcional todavía. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan mediante el texto de accesibilidad de Gboard; no se asignan códigos numéricos supuestos. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
+Los hooks llaman primero a las implementaciones originales y después aplican estilos. Para las teclas, el relieve y el fondo se aplican al contenido cargado dentro de `hostView.subviews.firstObject`, no solamente al wrapper lógico. La preservación del hit-testing, eventos y acciones está planteada en el diseño, pero sigue pendiente validarla en dispositivo; no hay prueba funcional todavía. La instalación de métodos se hace por clase para evitar intercambiar directamente métodos heredados de `NSObject`/ `UIView`. Shift y retroceso se detectan por el identificador de la tecla. Si está vacío o falta, se consulta el texto accesible. Las reconstrucciones en `Reconstructed/` son análisis derivados del ARM64, no fuente original recuperado ni unidades listas para compilar.
 
 ## Compilación
 Requiere macOS, Xcode Command Line Tools, SDK iOS y Theos:
@@ -35,10 +35,12 @@ export THEOS=/ruta/a/theos
 El entorno en que se preparó este trabajo no dispone de Xcode, SDK iOS ni Theos. Por eso no se afirma que el dylib esté compilado o probado.
 
 ## Preparar un IPA para firma
-En macOS, con el IPA original y el dylib compilado:
+El script requiere una implementación de `install_name_tool` que admita `-add_dylib`. La utilidad estándar de Apple no ofrece esa opción. El script comprueba la capacidad antes de modificar archivos. Con una herramienta compatible, el archivo de entrada y la biblioteca compilada, la invocación es
 ```sh
 ./scripts/package-ipa.sh /ruta/Keyboard.ipa /ruta/GboardGrimoire.dylib /ruta/GboardGrimoire-Resources.tar.gz ./Gboard-Grimoire-ready-to-sign.ipa
 ```
+El script valida los manifiestos de la app y sus extensiones al leer el archivo y antes de publicar la salida. Un error identifica el componente y la clave afectados. Estas pruebas cubren los metadatos del paquete. La firma y el funcionamiento del teclado requieren verificación aparte.
+
 El paquete de recursos se genera a partir de `Grimoire-v1.1.12.ipa` y se pasa como tercer argumento del script (`GboardGrimoire-Resources.tar.gz`). Los recursos binarios no están versionados en esta rama; el manifiesto y los avisos de terceros describen su procedencia. El inventario no acredita por sí solo derechos de redistribución. El script modifica el Mach-O original de `Gboard.appex/Gboard` añadiendo `LC_LOAD_DYLIB` con `install_name_tool`, y copia el dylib y los recursos dentro de la extensión. La salida es **sin firma**: al modificar el Mach-O, la firma de Google deja de ser válida. El empaquetador no finge ni elimina certificados para declarar instalable el archivo.
 
 Para instalarlo hacen falta firmas válidas para la app, la extensión y la biblioteca, perfiles que coincidan con bundle IDs y entitlements, y una prueba en un iPhone. El bundle ID original de la extensión es `com.google.keyboard.KeyboardExtension`; no debe suponerse que un perfil personal pueda firmarlo. No se incluyen certificados, perfiles privados ni credenciales.

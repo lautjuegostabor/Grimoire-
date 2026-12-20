@@ -72,7 +72,7 @@ static NSString *MGKeySemantic(UIView *keyView) {
     NSString *keyIdentifier = [definition respondsToSelector:identifierSelector]
         ? ((id (*)(id, SEL))objc_msgSend)(definition, identifierSelector)
         : nil;
-    if ([keyIdentifier isKindOfClass:NSString.class]) {
+    if ([keyIdentifier isKindOfClass:NSString.class] && keyIdentifier.length) {
         if ([keyIdentifier isEqualToString:@"softkey_shift"] ||
             [keyIdentifier isEqualToString:@"softkey_shift_up"] ||
             [keyIdentifier isEqualToString:@"softkey_shift_lock"] ||
@@ -102,7 +102,7 @@ static NSString *MGKeySemantic(UIView *keyView) {
             [keyIdentifier isEqualToString:@"softkey_9keys_space_with_mic"]) {
             return @"space";
         }
-        if ([keyIdentifier hasPrefix:@"softkey_return_"]) {
+        if ([keyIdentifier isEqualToString:@"softkey_return"] || [keyIdentifier hasPrefix:@"softkey_return_"]) {
             return @"return";
         }
         if ([keyIdentifier isEqualToString:@"softkey_globe"]) {
@@ -125,7 +125,7 @@ static NSString *MGKeySemantic(UIView *keyView) {
         ? ((id (*)(id, SEL))objc_msgSend)(keyView, hostViewSelector)
         : nil;
     UIView *contentView = hostView.subviews.firstObject;
-    if (contentView && contentView != keyView) MGCollectText(contentView, parts);
+    if (contentView && ![contentView isDescendantOfView:keyView]) MGCollectText(contentView, parts);
 
     NSString *text = [[[parts componentsJoinedByString:@" "] lowercaseString]
                       stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -242,6 +242,8 @@ static void MGApplyKeySurface(UIView *surface,
         surface.layer.shadowPath =
             [UIBezierPath bezierPathWithRoundedRect:surface.bounds
                                       cornerRadius:radius].CGPath;
+    } else {
+        surface.layer.shadowPath = nil;
     }
 }
 
@@ -298,8 +300,9 @@ static void MGStyleKey(UIView *view, BOOL highlighted) {
     }
 
     // Style both the rendered nib subtree and the wrapper's own metadata labels.
-    if (renderedSurface != view) MGStyleLabelsRecursively(renderedSurface, [semantic isEqualToString:@"return"]);
-    MGStyleLabelsRecursively(view, [semantic isEqualToString:@"return"]);
+    BOOL muted = [semantic isEqualToString:@"return"];
+    if (![renderedSurface isDescendantOfView:view]) MGStyleLabelsRecursively(renderedSurface, muted);
+    MGStyleLabelsRecursively(view, muted);
     if (noKeycap && [semantic isEqualToString:@"delete"]) {
         MGTintTemplateImagesRecursively(renderedSurface, MGDeleteColor());
     }
@@ -423,19 +426,12 @@ static void MGStyleKeyboardTree(UIView *root) {
         if ([root isKindOfClass:UITableView.class]) {
             UITableView *table = (UITableView *)root;
             table.separatorStyle = UITableViewCellSeparatorStyleNone;
-            table.backgroundColor = UIColor.clearColor;
-            table.scrollEnabled = NO;
         }
     }
     if ([className isEqualToString:@"GKBSoftKeyCollectionView"] ||
         [className isEqualToString:@"GKBCollectionViewInKeyboard"] ||
         [className isEqualToString:@"GKBCandidatesCollectionView"]) {
         root.backgroundColor = UIColor.clearColor;
-        if ([root isKindOfClass:UICollectionView.class]) {
-            UICollectionView *collection = (UICollectionView *)root;
-            collection.backgroundColor = UIColor.clearColor;
-            collection.scrollIndicatorInsets = UIEdgeInsetsZero;
-        }
     }
     if ([className isEqualToString:@"GKBMenuItemSoftKeyView"]) MGStyleMenuItem(root);
     if ([className isEqualToString:@"GKBSelectorItemView"]) MGStyleSelectorItem(root);
