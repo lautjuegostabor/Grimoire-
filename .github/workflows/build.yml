@@ -1,4 +1,4 @@
-name: Build Grimoire 1.1.12 (65)
+name: Build Grimoire 1.1.12 (65) · Hello y Calendario simplificados
 on:
   workflow_dispatch:
   push:
