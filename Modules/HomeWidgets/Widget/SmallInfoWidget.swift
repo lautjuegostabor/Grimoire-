@@ -32,10 +32,24 @@ enum InfoFinish {
         switch self { case .color: return 0.95; case .pastel: return 1; case .liquid: return 0.55; case .crystal: return 0.25 }
     }
 }
+enum HelloLayout: String, AppEnum {
+    case normal, simplified, largerClock
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Diseño"
+    static var caseDisplayRepresentations: [HelloLayout: DisplayRepresentation] = [
+        .normal: "Normal",
+        .simplified: "Simplificado",
+        .largerClock: "Reloj ampliado"
+    ]
+}
+
 #if GRIMOIRE_HOST
 // Preview-only values: not registered as App Intents.
 struct SmallInfoConfiguration {
+    // Keep the old stored flag so widgets configured before this update retain their mode.
     var simplified = false
+    var layout: HelloLayout? = nil
+    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    var usesLargerClock: Bool { layout == .largerClock }
     var showHello: Bool = true
     var japanese: Bool = false
     var pastelWeather: Bool = false
@@ -50,7 +64,11 @@ struct SmallInfoConfiguration {
 #else
 struct SmallInfoConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Hello"
+    // Legacy value remains stored for compatibility with existing widget configurations.
     @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
+    @Parameter(title: "Diseño") var layout: HelloLayout?
+    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    var usesLargerClock: Bool { layout == .largerClock }
     @Parameter(title: "Mostrar Hello", default: true) var showHello: Bool
     @Parameter(title: "Mostrar こんにちは", default: false) var japanese: Bool
     @Parameter(title: "Todos los iconos en colores Grimoire", default: false) var pastelWeather: Bool
@@ -63,7 +81,7 @@ struct SmallInfoConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var weather: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
-            \.$simplified
+            \.$layout
             \.$showHello
             \.$japanese
             \.$pastelWeather
@@ -144,7 +162,7 @@ private struct SmallInfoView: View {
     }
     private var weatherText: String {
         guard entry.reading.current != nil else { return "Clima no disponible" }
-        if config.simplified { return "\(GlassCondition.description(entry.reading.code)) · \(WeatherReading.degrees(entry.reading.current))C" }
+        if config.usesSimplifiedLayout { return "\(GlassCondition.description(entry.reading.code)) · \(WeatherReading.degrees(entry.reading.current))C" }
         return "\(GlassCondition.description(entry.reading.code)), con \(WeatherReading.degrees(entry.reading.current))C"
     }
     @ViewBuilder private func image(_ name: String) -> some View {
@@ -199,7 +217,10 @@ private struct SmallInfoView: View {
             .frame(width: 16*s, height: 16*s)
             .accessibilityHidden(true)
             Text(value)
-                .font(InfoTypography.font(11.5*s))
+                .font(InfoTypography.font((config.usesLargerClock ? 11.25 : 11.5)*s))
+                .lineSpacing(config.usesLargerClock ? -0.35*s : 0)
+                .tracking(config.usesLargerClock ? -0.04*s : 0)
+                .offset(y: config.usesLargerClock ? 1.5*s : 0)
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .multilineTextAlignment(.leading)
@@ -218,7 +239,7 @@ private struct SmallInfoView: View {
                 ContainerRelativeShape().fill(outerColor.opacity(outer))
                 // The approved mockup uses a fixed inner panel, independent of content.
                 RoundedRectangle(cornerRadius: 30*s, style: .continuous)
-                    .fill(innerColor.opacity(config.simplified ? 0 : inner))
+                    .fill(innerColor.opacity(config.usesSimplifiedLayout ? 0 : inner))
                     .frame(width: 224*s, height: 193*s)
                     .position(x: 120*s, y: 135.5*s)
                     .allowsHitTesting(false)
@@ -242,13 +263,13 @@ private struct SmallInfoView: View {
                 .accessibilityHidden(!config.showHello && !config.japanese)
                 tap(config.clock, label: "Abrir Reloj") {
                     Text(.currentDate, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(locale))
-                        .font(InfoTypography.font(23*s))
+                        .font(InfoTypography.font((config.usesLargerClock ? 25.5 : 23)*s))
                         .monospacedDigit().lineLimit(1)
                         .frame(width: 190*s, height: 32*s, alignment: .leading)
                 }
                 .position(x: 130*s, y: 72*s)
                 tap(config.calendar, label: "Abrir Calendario") {
-                    row("SmallInfoCalendar", config.simplified ? date("EEEE d MMMM") : "Hoy es " + date("EEEE d") + "\n" + date("'de' MMMM"), s)
+                    row("SmallInfoCalendar", config.usesSimplifiedLayout ? date("EEEE d MMMM") : "Hoy es " + date("EEEE d") + "\n" + date("'de' MMMM"), s)
                 }
                 .position(x: 120*s, y: 116*s)
                 // A previously configured battery action must not open the wrong app.
