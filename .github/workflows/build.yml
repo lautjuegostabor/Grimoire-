@@ -1,6 +1,9 @@
 name: Build Grimoire 1.1.12 (65) · Hello y Calendario simplificados (metadatos actualizados)
 on:
   workflow_dispatch:
+  push:
+    branches: [development/grimoire-theme-composition]
+    paths: ['.github/workflows/build.yml']
 permissions:
   contents: read
 jobs:
