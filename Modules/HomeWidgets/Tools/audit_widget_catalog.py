@@ -64,6 +64,8 @@ assert '.frame(width: 224*s, height: 193*s)' in small
 for x in ('y: 116*s','y: 159*s','y: 202*s'):
     assert x in small
 assert '"HelloGrimoire-" : "HelloWhite-"' in small
+assert 'glyph.colorMultiply(Color(white: 0.56))' in small
+assert '.overlay { glyph.mask(glyph).mask(glyph) }' not in small
 assert 'withTintColor' not in small
 assert '.position(x: 130*s, y: 72*s)' in small
 assert 'Clima no disponible' in small
