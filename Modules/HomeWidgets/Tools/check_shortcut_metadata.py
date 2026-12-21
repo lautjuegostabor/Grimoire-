@@ -48,17 +48,17 @@ for directory, is_host in [(host, True), (widget, False)]:
         root=(directory/'Metadata.appintents/root.ssu.yaml').read_text()
         assert root.splitlines().count('    bundleIdentifier: '+info['CFBundleIdentifier'])==1
     else:
-        if True:
-            hello = actions["SmallInfoConfiguration"]
-            params = {p["name"]:p for p in hello["parameters"]}
-            expected = {"simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
-            assert set(params) == expected, ("Hello configuration parameters", set(params))
-            for key in ("home","clock","calendar","event","weather"):
-                p = params[key]
-                assert p["isOptional"] is True, key
-                entity = p["valueType"]["entity"]["wrapper"]["system"]
-                assert entity["contentTypeIdentifier"] == "com.apple.appintents.SystemShortcut", key
-            print("Hello configuration and all five native SystemShortcut parameters emitted")
+        hello = actions["SmallInfoConfiguration"]
+        params = {p["name"]:p for p in hello["parameters"]}
+        # layout is the three-way selector; simplified remains for legacy configurations.
+        expected = {"layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
+        assert set(params) == expected, ("Hello configuration parameters", set(params))
+        for key in ("home","clock","calendar","event","weather"):
+            p = params[key]
+            assert p["isOptional"] is True, key
+            entity = p["valueType"]["entity"]["wrapper"]["system"]
+            assert entity["contentTypeIdentifier"] == "com.apple.appintents.SystemShortcut", key
+        print("Hello configuration and all five native SystemShortcut parameters emitted")
         assert not ids & auto, 'Duplicate shortcut provider'
         assert 'RenewGrimoireSigningIntent' not in actions, 'Signing action leaked into widget'
         assert actions['AdvanceSmall21'].get('allowedTargets') == target
@@ -66,7 +66,8 @@ for directory, is_host in [(host, True), (widget, False)]:
         assert 'SelectPage' in actions
         assert 'CalendarYearSwitchIntent' in actions
         params = {p['name'] for p in actions['CalendarYearConfiguration']['parameters']}
-        assert params == {'simplified','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}, params
+        expected_calendar = {'simplified','layout','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}
+        assert params == expected_calendar, ("Calendar configuration parameters", params)
 print('Host registration, identical external action targets, widget navigation, original identifier verified. Runtime routing still requires device validation.')
 if len(sys.argv)>3:
     controls=pathlib.Path(sys.argv[3])
