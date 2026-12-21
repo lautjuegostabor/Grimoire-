@@ -66,7 +66,7 @@ def anisette(s):
         let load_identity = |path: &std::path::Path| -> Option<([u8; 16], Vec<u8>)> {
             let Value::Dictionary(d) = plist::from_file::<_, Value>(path).ok()? else { return None; };
             let id = d.get("keychain_identifier")?.as_data()?;
-            let keychain_id: [u8; 16] = id.as_slice().try_into().ok()?;
+            let keychain_id: [u8; 16] = id.try_into().ok()?;
             let pb = d.get("adi_pb")?.as_data()?.to_vec();
             if pb.is_empty() { return None; }
             Some((keychain_id, pb))
