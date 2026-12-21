@@ -30,7 +30,7 @@ jobs:
               raise SystemExit('Xcode 27 or newer is required for direct application actions')
           selected = max(candidates)[1]
           with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write('DEVELOPER_DIR=' + selected + '\n')
+              f.write('DEVELOPER_DIR=' + selected + '\\n')
           PY
       - name: Construct a temporary compiler interface from verified firmware exports
         run: |
@@ -58,7 +58,7 @@ jobs:
           s=src.read_text()
           assert "-module-name WidgetKit" in s
           has_native = "disablesControlStateCaching" in s
-          declaration="\n@available(iOS 18.0, *)\nextension SwiftUI.ControlWidgetConfiguration {\n  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration\n}\n"
+          declaration="\\n@available(iOS 18.0, *)\\nextension SwiftUI.ControlWidgetConfiguration {\\n  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration\\n}\\n"
           for name in ["arm64e-apple-ios.swiftinterface","arm64-apple-ios.swiftinterface"]:
               (modules/name).write_text(s if has_native else s+declaration)
               (framework/"Modules/WidgetKit.swiftmodule"/name).write_text(s if has_native else s+declaration)
@@ -71,11 +71,11 @@ jobs:
           t=stub.read_text()
           assert "/System/Library/Frameworks/WidgetKit.framework/WidgetKit" in t
           if fn not in t:
-              t,n=re.subn(r"(symbols:\s*\[)",lambda m:m.group(1)+" '"+fn+"', '"+desc+"', ",t,count=1)
+              t,n=re.subn(r"(symbols:\\s*\\[)",lambda m:m.group(1)+" '"+fn+"', '"+desc+"', ",t,count=1)
               assert n==1
           assert fn in t and desc in t
           stub.write_text(t)
-          (root/"declaration.txt").write_text(declaration+"\n"+fn+"\n"+desc+"\n")
+          (root/"declaration.txt").write_text(declaration+"\\n"+fn+"\\n"+desc+"\\n")
           print("Temporary framework:",framework)
           PY
           cat > native-abi/probe.swift <<'EOF'
@@ -231,3 +231,4 @@ jobs:
 # Retry after synchronizing renewal icon regression with theme-aware symbol routing.
 
 # Build after adding the third Hello and Calendar layout variants.
+# Build after synchronizing metadata audit with the new layout parameters.
