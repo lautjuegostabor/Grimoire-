@@ -35,6 +35,8 @@ enum CalendarYearTodayColor: String, AppEnum {
 }
 #if GRIMOIRE_HOST
 struct CalendarYearConfiguration {
+    var simplified = false
+    var volteMonth = false
     var language: CalendarYearLanguage = .spanish
     var todayColor: CalendarYearTodayColor = .green
     var pastelIcons = true
@@ -47,6 +49,8 @@ struct CalendarYearConfiguration {
 #else
 struct CalendarYearConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Calendario y progreso anual"
+    @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
+    @Parameter(title: "Usar Volte para el mes", default: false) var volteMonth: Bool
     @Parameter(title: "Idioma del mes", default: .spanish) var language: CalendarYearLanguage
     @Parameter(title: "Color del día actual", default: .green) var todayColor: CalendarYearTodayColor
     @Parameter(title: "Todos los iconos en colores Grimoire", default: true) var pastelIcons: Bool
@@ -57,6 +61,8 @@ struct CalendarYearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Acción progreso del año") var progress: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
+            \.$simplified
+            \.$volteMonth
             \.$language
             \.$todayColor
             \.$pastelIcons
@@ -266,7 +272,9 @@ private enum CalendarYearHeading {
     // Render the exact Macintosh font with measured glyph bounds. The ink itself
     // is centered vertically, with a hard maximum width and height.
     private func inkHeading(_ text: String, width: CGFloat, height: CGFloat, s: CGFloat, japanese: Bool = false, matchHello: Bool = false) -> some View {
-        let font = CTFontCreateWithName((CalendarYearHeading.postScriptName ?? "HelveticaNeue-Bold") as CFString, 100, nil)
+        let useVolte = (matchHello || japanese) && config.volteMonth && InfoTypography.fontAvailable
+        let name = useVolte ? "VolteRounded-Bold" : (CalendarYearHeading.postScriptName ?? "HelveticaNeue-Bold")
+        let font = CTFontCreateWithName(name as CFString, 100, nil)
         let attributes = NSMutableAttributedString(
             string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
                                        NSAttributedString.Key(kCTForegroundColorAttributeName as String): (japanese ? UIColor(red: 157/255, green: 204/255, blue: 173/255, alpha: 1) : UIColor.white).cgColor]
@@ -314,7 +322,7 @@ private enum CalendarYearHeading {
         // Core Image's minimum filter reduces the silhouette, rather than
         // applying a separate outline to each glyph.
         let thinned: UIImage? = {
-            guard matchHello, valid, scale > 0, s > 0, drawingSize.width > 0 else { return nil }
+            guard matchHello, !useVolte, valid, scale > 0, s > 0, drawingSize.width > 0 else { return nil }
             let format = UIGraphicsImageRendererFormat()
             format.opaque = false
             format.scale = 8 / s
@@ -376,9 +384,9 @@ private enum CalendarYearHeading {
                         let past = day < policy.today
                         VStack(spacing: 1*s) {
                             Text("\(policy.calendar.component(.day, from: day))")
-                                .font(InfoTypography.font(16*s))
+                                .font(InfoTypography.font((config.simplified ? 13 : 16)*s))
                                 .foregroundStyle(.white.opacity(past ? 0.40 : 1))
-                                .frame(width: 25*s, height: 25*s)
+                                .frame(width: (config.simplified ? 22 : 25)*s, height: 25*s)
                                 .background {
                                     if current {
                                         RoundedRectangle(cornerRadius: 8*s, style: .continuous)
