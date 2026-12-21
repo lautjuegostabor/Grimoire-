@@ -221,8 +221,6 @@ private enum CalendarYearHeading {
         static let gridInkAboveCenter: CGFloat = 42
         static let gridInkBelowCenter: CGFloat = 34
         static let verticalGap = (innerHeight - gridInkAboveCenter - gridInkBelowCenter - eventHeight) / 3
-        static let calendarY = innerTop + verticalGap + gridInkAboveCenter
-        static let eventY = calendarY + gridInkBelowCenter + verticalGap + eventHeight / 2
     }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }
