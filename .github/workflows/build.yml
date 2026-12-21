@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year, development/grimoire-theme-composition]
-    paths: ['.github/workflows/build.yml']
+    paths: ['.github/workflows/build.yml', 'Signing/patch_renewal_vendor.py']
 permissions:
   contents: read
 jobs:
