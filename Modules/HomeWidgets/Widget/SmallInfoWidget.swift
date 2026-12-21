@@ -189,8 +189,9 @@ private struct SmallInfoView: View {
                     if config.pastelWeather {
                         glyph
                     } else {
+                        // Tint the original white Plumpy raster; keep its source alpha untouched.
+                        // Overlaying the untinted glyph here would turn its opaque pixels white again.
                         glyph.colorMultiply(Color(white: 0.56))
-                            .overlay { glyph.mask(glyph).mask(glyph) }
                     }
                 }
                 else { Color.clear }
