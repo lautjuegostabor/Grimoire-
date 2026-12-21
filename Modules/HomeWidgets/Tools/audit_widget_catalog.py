@@ -76,6 +76,16 @@ assert 'glyph.colorMultiply(Color(white: 0.56))' in small
 assert '.overlay { glyph.mask(glyph).mask(glyph) }' not in small
 assert 'if config.pastelIcons {' in calendar_year
 assert 'glyph.colorMultiply(Color(white: 0.56))' in calendar_year
+assert 'case normal, simplified, eventsLower' in calendar_year
+assert '@Parameter(title: "Distribución") var layout: CalendarYearLayout?' in calendar_year
+assert '\\.$layout' in calendar_year
+assert 'var simplified = false' in calendar_year and '(layout ?? (simplified ? .simplified : .normal))' in calendar_year
+assert 'config.usesSimplifiedLayout ? 13 : 16' in calendar_year
+assert 'Layout.verticalGap + (config.usesLowerEventsLayout ? 4 : 0)' in calendar_year
+assert 'let calendarY = Layout.innerTop + gap + Layout.gridInkAboveCenter' in calendar_year
+assert 'let eventY = calendarY + Layout.gridInkBelowCenter + gap + Layout.eventHeight / 2' in calendar_year
+assert '.position(x: Layout.center*s, y: calendarY*s)' in calendar_year
+assert '.position(x: Layout.center*s, y: eventY*s)' in calendar_year
 assert 'withTintColor' not in small
 assert '.position(x: 130*s, y: 72*s)' in small
 assert 'Clima no disponible' in small
