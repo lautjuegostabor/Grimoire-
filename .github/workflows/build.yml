@@ -229,3 +229,5 @@ jobs:
 # Build monochrome and Pastel XL appearance variants on the accepted album-opacity base.
 
 # Retry after synchronizing renewal icon regression with theme-aware symbol routing.
+
+# Build after adding the third Hello and Calendar layout variants.
