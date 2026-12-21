@@ -1,9 +1,6 @@
 name: Build Grimoire 1.1.12 (65) · Hello y Calendario simplificados (metadatos actualizados)
 on:
   workflow_dispatch:
-  push:
-    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year, development/grimoire-theme-composition]
-    paths: ['.github/workflows/build.yml', 'Signing/patch_renewal_vendor.py']
 permissions:
   contents: read
 jobs:
@@ -30,7 +27,7 @@ jobs:
               raise SystemExit('Xcode 27 or newer is required for direct application actions')
           selected = max(candidates)[1]
           with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write('DEVELOPER_DIR=' + selected + '\\n')
+              f.write('DEVELOPER_DIR=' + selected + chr(10))
           PY
       - name: Construct a temporary compiler interface from verified firmware exports
         run: |
@@ -58,7 +55,7 @@ jobs:
           s=src.read_text()
           assert "-module-name WidgetKit" in s
           has_native = "disablesControlStateCaching" in s
-          declaration="\\n@available(iOS 18.0, *)\\nextension SwiftUI.ControlWidgetConfiguration {\\n  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration\\n}\\n"
+          declaration = chr(10).join(["", "@available(iOS 18.0, *)", "extension SwiftUI.ControlWidgetConfiguration {", "  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration", "}", ""])
           for name in ["arm64e-apple-ios.swiftinterface","arm64-apple-ios.swiftinterface"]:
               (modules/name).write_text(s if has_native else s+declaration)
               (framework/"Modules/WidgetKit.swiftmodule"/name).write_text(s if has_native else s+declaration)
@@ -71,11 +68,11 @@ jobs:
           t=stub.read_text()
           assert "/System/Library/Frameworks/WidgetKit.framework/WidgetKit" in t
           if fn not in t:
-              t,n=re.subn(r"(symbols:\\s*\\[)",lambda m:m.group(1)+" '"+fn+"', '"+desc+"', ",t,count=1)
+              t,n=re.subn(r"(symbols:\s*\[)",lambda m:m.group(1)+" '"+fn+"', '"+desc+"', ",t,count=1)
               assert n==1
           assert fn in t and desc in t
           stub.write_text(t)
-          (root/"declaration.txt").write_text(declaration+"\\n"+fn+"\\n"+desc+"\\n")
+          (root/"declaration.txt").write_text(declaration + chr(10) + fn + chr(10) + desc + chr(10))
           print("Temporary framework:",framework)
           PY
           cat > native-abi/probe.swift <<'EOF'
