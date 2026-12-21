@@ -35,6 +35,7 @@ enum InfoFinish {
 #if GRIMOIRE_HOST
 // Preview-only values: not registered as App Intents.
 struct SmallInfoConfiguration {
+    var simplified = false
     var showHello: Bool = true
     var japanese: Bool = false
     var pastelWeather: Bool = false
@@ -49,6 +50,7 @@ struct SmallInfoConfiguration {
 #else
 struct SmallInfoConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Hello"
+    @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
     @Parameter(title: "Mostrar Hello", default: true) var showHello: Bool
     @Parameter(title: "Mostrar こんにちは", default: false) var japanese: Bool
     @Parameter(title: "Todos los iconos en colores Grimoire", default: false) var pastelWeather: Bool
@@ -61,6 +63,7 @@ struct SmallInfoConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var weather: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
+            \.$simplified
             \.$showHello
             \.$japanese
             \.$pastelWeather
@@ -141,12 +144,13 @@ private struct SmallInfoView: View {
     }
     private var weatherText: String {
         guard entry.reading.current != nil else { return "Clima no disponible" }
+        if config.simplified { return "\(GlassCondition.description(entry.reading.code)) · \(WeatherReading.degrees(entry.reading.current))C" }
         return "\(GlassCondition.description(entry.reading.code)), con \(WeatherReading.degrees(entry.reading.current))C"
     }
     @ViewBuilder private func image(_ name: String) -> some View {
         if let url = WidgetArtwork.bundle.url(forResource: name, withExtension: "png"),
            let img = UIImage(contentsOfFile: url.path) {
-            Image(uiImage: img).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
+            Image(uiImage: img).renderingMode(.original).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
         } else {
             // No imitation or wrong Plumpy asset; missing resources are caught by the release preflight.
             Color.clear
@@ -180,7 +184,15 @@ private struct SmallInfoView: View {
     private func row(_ asset: String?, _ value: String, _ s: CGFloat) -> some View {
         HStack(spacing: 8*s) {
             Group {
-                if let asset { image((config.pastelWeather ? "HelloGrimoire-" : "HelloWhite-") + asset) }
+                if let asset {
+                    let glyph = image((config.pastelWeather ? "HelloGrimoire-" : "HelloWhite-") + asset)
+                    if config.pastelWeather {
+                        glyph
+                    } else {
+                        glyph.colorMultiply(Color(white: 0.56))
+                            .overlay { glyph.mask(glyph).mask(glyph) }
+                    }
+                }
                 else { Color.clear }
             }
             .frame(width: 16*s, height: 16*s)
@@ -205,7 +217,7 @@ private struct SmallInfoView: View {
                 ContainerRelativeShape().fill(outerColor.opacity(outer))
                 // The approved mockup uses a fixed inner panel, independent of content.
                 RoundedRectangle(cornerRadius: 30*s, style: .continuous)
-                    .fill(innerColor.opacity(inner))
+                    .fill(innerColor.opacity(config.simplified ? 0 : inner))
                     .frame(width: 224*s, height: 193*s)
                     .position(x: 120*s, y: 135.5*s)
                     .allowsHitTesting(false)
@@ -235,7 +247,7 @@ private struct SmallInfoView: View {
                 }
                 .position(x: 130*s, y: 72*s)
                 tap(config.calendar, label: "Abrir Calendario") {
-                    row("SmallInfoCalendar", "Hoy es " + date("EEEE d") + "\n" + date("'de' MMMM"), s)
+                    row("SmallInfoCalendar", config.simplified ? date("EEEE d MMMM") : "Hoy es " + date("EEEE d") + "\n" + date("'de' MMMM"), s)
                 }
                 .position(x: 120*s, y: 116*s)
                 // A previously configured battery action must not open the wrong app.
