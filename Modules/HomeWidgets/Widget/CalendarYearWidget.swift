@@ -33,9 +33,22 @@ enum CalendarYearTodayColor: String, AppEnum {
         }
     }
 }
+enum CalendarYearLayout: String, AppEnum {
+    case normal, simplified, eventsLower
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Distribución"
+    static var caseDisplayRepresentations: [CalendarYearLayout: DisplayRepresentation] = [
+        .normal: "Normal",
+        .simplified: "Simplificado",
+        .eventsLower: "Eventos más abajo"
+    ]
+}
 #if GRIMOIRE_HOST
 struct CalendarYearConfiguration {
+    // Preserve the previous setting for widgets saved before the layout selector.
     var simplified = false
+    var layout: CalendarYearLayout? = nil
+    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    var usesLowerEventsLayout: Bool { layout == .eventsLower }
     var volteMonth = false
     var language: CalendarYearLanguage = .spanish
     var todayColor: CalendarYearTodayColor = .green
@@ -49,7 +62,11 @@ struct CalendarYearConfiguration {
 #else
 struct CalendarYearConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Calendario y progreso anual"
+    // Keep the legacy Bool for decoding existing widget configurations.
     @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
+    @Parameter(title: "Distribución") var layout: CalendarYearLayout?
+    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    var usesLowerEventsLayout: Bool { layout == .eventsLower }
     @Parameter(title: "Usar Volte para el mes", default: false) var volteMonth: Bool
     @Parameter(title: "Idioma del mes", default: .spanish) var language: CalendarYearLanguage
     @Parameter(title: "Color del día actual", default: .green) var todayColor: CalendarYearTodayColor
@@ -61,7 +78,7 @@ struct CalendarYearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Acción progreso del año") var progress: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
-            \.$simplified
+            \.$layout
             \.$volteMonth
             \.$language
             \.$todayColor
@@ -390,9 +407,9 @@ private enum CalendarYearHeading {
                         let past = day < policy.today
                         VStack(spacing: 1*s) {
                             Text("\(policy.calendar.component(.day, from: day))")
-                                .font(InfoTypography.font((config.simplified ? 13 : 16)*s))
+                                .font(InfoTypography.font((config.usesSimplifiedLayout ? 13 : 16)*s))
                                 .foregroundStyle(.white.opacity(past ? 0.40 : 1))
-                                .frame(width: (config.simplified ? 22 : 25)*s, height: 25*s)
+                                .frame(width: (config.usesSimplifiedLayout ? 22 : 25)*s, height: 25*s)
                                 .background {
                                     if current {
                                         RoundedRectangle(cornerRadius: 8*s, style: .continuous)
@@ -446,14 +463,19 @@ private enum CalendarYearHeading {
             .privacySensitive()
     }
     private func calendarPage(_ s: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+        // The new layout adds a small amount to both gaps: the calendar moves down
+        // slightly and the upcoming-event card moves down twice that amount.
+        let gap = Layout.verticalGap + (config.usesLowerEventsLayout ? 4 : 0)
+        let calendarY = Layout.innerTop + gap + Layout.gridInkAboveCenter
+        let eventY = calendarY + Layout.gridInkBelowCenter + gap + Layout.eventHeight / 2
+        return ZStack(alignment: .topLeading) {
             monthHeading(s).position(x: (Layout.textInset + 80)*s, y: InfoHeaderLayout.centerY*s)
             pageButton(true, icon: "CalendarYearCalendar", size: InfoHeaderLayout.calendarIconSize*s)
                 .position(x: Layout.calendarIconX*s, y: Layout.calendarIconY*s)
             action(config.calendar, label: "Abrir Calendario") { calendarGrid(s) }
-                .position(x: Layout.center*s, y: Layout.calendarY*s)
+                .position(x: Layout.center*s, y: calendarY*s)
             action(config.event, label: "Abrir próximo evento") { eventCard(s) }
-                .position(x: Layout.center*s, y: Layout.eventY*s)
+                .position(x: Layout.center*s, y: eventY*s)
         }.frame(width: 240*s, height: 240*s)
     }
     private func star(_ month: Int, _ size: CGFloat) -> some View {
