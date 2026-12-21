@@ -59,7 +59,15 @@ assert 'InfoBattery' not in small and 'SmallInfoBatteryPolicy' not in small
 assert 'HelloCalendarSource.shared.read' in small
 assert 'HelloEventPolicy.refresh' in small
 assert 'config.showHello || config.japanese' in small
-assert 'InfoTypography.font(23*s)' in small and 'InfoTypography.font(11.5*s)' in small
+assert 'case normal, simplified, largerClock' in small
+assert '@Parameter(title: "Diseño") var layout: HelloLayout?' in small
+assert '\\.$layout' in small
+assert 'var simplified = false' in small and '(layout ?? (simplified ? .simplified : .normal))' in small
+assert 'config.usesLargerClock ? 25.5 : 23' in small
+assert 'config.usesLargerClock ? 11.25 : 11.5' in small
+assert 'lineSpacing(config.usesLargerClock ? -0.35*s : 0)' in small
+assert 'tracking(config.usesLargerClock ? -0.04*s : 0)' in small
+assert 'offset(y: config.usesLargerClock ? 1.5*s : 0)' in small
 assert '.frame(width: 224*s, height: 193*s)' in small
 for x in ('y: 116*s','y: 159*s','y: 202*s'):
     assert x in small
