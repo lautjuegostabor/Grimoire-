@@ -226,7 +226,13 @@ private enum CalendarYearHeading {
     @ViewBuilder private func plumpyImage(_ asset: String) -> some View {
         if let url = WidgetArtwork.bundle.url(forResource: asset, withExtension: "png"),
            let image = UIImage(contentsOfFile: url.path) {
-            Image(uiImage: image).renderingMode(.original).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
+            let glyph = Image(uiImage: image).renderingMode(.original).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
+            if config.pastelIcons {
+                glyph
+            } else {
+                // Keep Plumpy's source alpha, but render its monochrome artwork in the same gray as Hello.
+                glyph.colorMultiply(Color(white: 0.56))
+            }
         } else { Color.clear }
     }
     @ViewBuilder private func action<V: View>(_ shortcut: SystemShortcut?, label: String, @ViewBuilder content: () -> V) -> some View {
