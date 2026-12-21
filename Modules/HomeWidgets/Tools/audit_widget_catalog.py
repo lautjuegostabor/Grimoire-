@@ -66,6 +66,8 @@ for x in ('y: 116*s','y: 159*s','y: 202*s'):
 assert '"HelloGrimoire-" : "HelloWhite-"' in small
 assert 'glyph.colorMultiply(Color(white: 0.56))' in small
 assert '.overlay { glyph.mask(glyph).mask(glyph) }' not in small
+assert 'if config.pastelIcons {' in calendar_year
+assert 'glyph.colorMultiply(Color(white: 0.56))' in calendar_year
 assert 'withTintColor' not in small
 assert '.position(x: 130*s, y: 72*s)' in small
 assert 'Clima no disponible' in small
