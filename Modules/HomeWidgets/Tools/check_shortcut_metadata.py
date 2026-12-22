@@ -51,7 +51,7 @@ for directory, is_host in [(host, True), (widget, False)]:
         if True:
             hello = actions["SmallInfoConfiguration"]
             params = {p["name"]:p for p in hello["parameters"]}
-            expected = {"simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
+            expected = {"plumpy","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
             assert set(params) == expected, ("Hello configuration parameters", set(params))
             for key in ("home","clock","calendar","event","weather"):
                 p = params[key]
@@ -66,7 +66,7 @@ for directory, is_host in [(host, True), (widget, False)]:
         assert 'SelectPage' in actions
         assert 'CalendarYearSwitchIntent' in actions
         params = {p['name'] for p in actions['CalendarYearConfiguration']['parameters']}
-        assert params == {'simplified','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}, params
+        assert params == {'plumpy','simplified','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}, params
 print('Host registration, identical external action targets, widget navigation, original identifier verified. Runtime routing still requires device validation.')
 if len(sys.argv)>3:
     controls=pathlib.Path(sys.argv[3])
