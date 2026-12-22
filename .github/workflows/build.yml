@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +30,7 @@ jobs:
               raise SystemExit('Xcode 27 or newer is required for direct application actions')
           selected = max(candidates)[1]
           with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write('DEVELOPER_DIR=' + selected + '\n')
+              f.write('DEVELOPER_DIR=' + selected + chr(10))
           PY
       - name: Construct a temporary compiler interface from verified firmware exports
         run: |
@@ -58,7 +58,7 @@ jobs:
           s=src.read_text()
           assert "-module-name WidgetKit" in s
           has_native = "disablesControlStateCaching" in s
-          declaration="\n@available(iOS 18.0, *)\nextension SwiftUI.ControlWidgetConfiguration {\n  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration\n}\n"
+          declaration = chr(10).join(["", "@available(iOS 18.0, *)", "extension SwiftUI.ControlWidgetConfiguration {", "  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration", "}", ""])
           for name in ["arm64e-apple-ios.swiftinterface","arm64-apple-ios.swiftinterface"]:
               (modules/name).write_text(s if has_native else s+declaration)
               (framework/"Modules/WidgetKit.swiftmodule"/name).write_text(s if has_native else s+declaration)
@@ -75,7 +75,7 @@ jobs:
               assert n==1
           assert fn in t and desc in t
           stub.write_text(t)
-          (root/"declaration.txt").write_text(declaration+"\n"+fn+"\n"+desc+"\n")
+          (root/"declaration.txt").write_text(declaration + chr(10) + fn + chr(10) + desc + chr(10))
           print("Temporary framework:",framework)
           PY
           cat > native-abi/probe.swift <<'EOF'
