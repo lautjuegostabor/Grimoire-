@@ -1,4 +1,4 @@
-name: Build Grimoire 1.1.13 (66) · Paleta Plumpy
+name: Build Grimoire 1.1.13 (66) · Plumpy con metadatos actualizados
 on:
   workflow_dispatch:
   push:
