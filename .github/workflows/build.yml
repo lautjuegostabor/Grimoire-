@@ -8,29 +8,30 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Select newest available Xcode
+      - name: Verify Xcode 27 and iOS 27 SDK
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import glob, re, subprocess, os
-          candidates = []
-          for app in glob.glob('/Applications/Xcode*.app'):
-              developer = app + '/Contents/Developer'
-              env = dict(os.environ, DEVELOPER_DIR=developer)
-              p = subprocess.run(['xcodebuild','-version'], env=env, text=True, capture_output=True)
-              match = re.search(r'Xcode (\d+(?:\.\d+)*)', p.stdout)
-              if match:
-                  candidates.append((tuple(map(int, match.group(1).split('.'))), developer))
-          if not candidates:
-              raise SystemExit('No usable Xcode installation found')
-          selected = max(candidates)[1]
-          with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write('DEVELOPER_DIR=' + selected + chr(10))
+          xcodebuild -version
+          XCODE_VERSION="$(xcodebuild -version | awk '/Xcode/ {print $2; exit}')"
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          python3 - "$XCODE_VERSION" "$SDK_VERSION" <<'PY'
+          import re, sys
+          def major(version, label):
+              match = re.match(r"^(\\d+)", version)
+              if not match:
+                  raise SystemExit(f"Unable to parse {label} version: {version}")
+              return int(match.group(1))
+          xcode, sdk = sys.argv[1], sys.argv[2]
+          if major(xcode, "Xcode") < 27:
+              raise SystemExit(f"Xcode 27 or newer is required; found {xcode}")
+          if major(sdk, "iOS SDK") < 27:
+              raise SystemExit(f"iOS 27 SDK or newer is required; found {sdk}")
+          print(f"Verified Xcode {xcode} with iOS SDK {sdk}")
           PY
       - name: Construct a temporary compiler interface from verified firmware exports
         run: |
