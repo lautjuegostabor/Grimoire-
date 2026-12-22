@@ -1,8 +1,8 @@
-name: Build Grimoire 1.1.12 (65) · Hello y Calendario simplificados (metadatos actualizados)
+name: Build Grimoire · Paleta Plumpy
 on:
   workflow_dispatch:
   push:
-    branches: [development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year, development/grimoire-theme-composition]
+    branches: [feature/widgets-plumpy, development/grimoire-1.0-unified, fix/grimoire-widget-interaction-isolation, fix/grimoire-1.1.1-audit, feature/grimoire-calendar-year, development/grimoire-theme-composition]
     paths: ['.github/workflows/build.yml']
 permissions:
   contents: read
