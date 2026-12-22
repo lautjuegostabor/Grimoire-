@@ -1,4 +1,4 @@
-name: Build Grimoire 1.1.13 (66) · Plumpy
+name: Build Grimoire 1.1.13 (66) · Xcode 27 · Plumpy
 on:
   workflow_dispatch:
   push:
