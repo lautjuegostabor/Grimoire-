@@ -226,6 +226,17 @@ private struct SmallInfoView: View {
                     .frame(width: 224*s, height: 193*s)
                     .position(x: 120*s, y: 135.5*s)
                     .allowsHitTesting(false)
+                // Absorb taps outside the explicitly configured action regions.
+                // Keep this behind all foreground buttons so their actions remain independent.
+                #if !GRIMOIRE_HOST
+                Button(intent: StayOnGlassSmall()) {
+                    Color.clear
+                        .frame(width: side, height: side)
+                        .contentShape(.interaction, Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
+                #endif
                 tap(config.home, label: "Saludo") {
                     HStack(spacing: 4*s) {
                         if config.showHello {
