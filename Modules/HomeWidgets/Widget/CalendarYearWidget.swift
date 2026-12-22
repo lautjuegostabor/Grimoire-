@@ -13,13 +13,14 @@ enum CalendarYearLanguage: String, AppEnum {
     ]
 }
 enum CalendarYearTodayColor: String, AppEnum {
-    case green, red, blue
+    case green, red, blue, graphite
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Color del día actual"
     static var caseDisplayRepresentations: [Self: DisplayRepresentation] = [
-        .green: "Verde pastel", .red: "Rojo pastel", .blue: "Azul pastel"
+        .green: "Verde pastel", .red: "Rojo pastel", .blue: "Azul pastel", .graphite: "Gris oscuro Plumpy"
     ]
     var fill: Color {
         switch self {
+        case .graphite: return Color(white: 0.30)
         case .green: return Color(red: 108/255, green: 175/255, blue: 134/255)
         case .red: return Color(red: 213/255, green: 129/255, blue: 136/255)
         case .blue: return Color(red: 114/255, green: 169/255, blue: 214/255)
@@ -27,6 +28,7 @@ enum CalendarYearTodayColor: String, AppEnum {
     }
     var light: Color {
         switch self {
+        case .graphite: return Color(white: 0.62)
         case .green: return Color(red: 167/255, green: 204/255, blue: 181/255)
         case .red: return Color(red: 227/255, green: 176/255, blue: 180/255)
         case .blue: return Color(red: 169/255, green: 203/255, blue: 229/255)
@@ -35,6 +37,7 @@ enum CalendarYearTodayColor: String, AppEnum {
 }
 #if GRIMOIRE_HOST
 struct CalendarYearConfiguration {
+    var plumpy = false
     var simplified = false
     var volteMonth = false
     var language: CalendarYearLanguage = .spanish
@@ -49,6 +52,7 @@ struct CalendarYearConfiguration {
 #else
 struct CalendarYearConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Calendario y progreso anual"
+    @Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool
     @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
     @Parameter(title: "Usar Volte para el mes", default: false) var volteMonth: Bool
     @Parameter(title: "Idioma del mes", default: .spanish) var language: CalendarYearLanguage
@@ -61,6 +65,7 @@ struct CalendarYearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Acción progreso del año") var progress: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
+            \.$plumpy
             \.$simplified
             \.$volteMonth
             \.$language
@@ -172,6 +177,7 @@ private enum CalendarYearHeading {
     private var finish: InfoFinish { variant.finish }
     private var config: CalendarYearConfiguration { entry.configuration }
     private var policy: CalendarYearPolicy { CalendarYearPolicy(at: entry.date) }
+    private var ink: Color { config.plumpy ? .black : .white }
     private let green = Color(red: 157/255, green: 204/255, blue: 173/255)
     private let violet = Color(red: 190/255, green: 166/255, blue: 238/255)
     // All coordinates are in the same 240-point design space. The header band
@@ -227,6 +233,7 @@ private enum CalendarYearHeading {
         if let url = WidgetArtwork.bundle.url(forResource: asset, withExtension: "png"),
            let image = UIImage(contentsOfFile: url.path) {
             Image(uiImage: image).renderingMode(.original).resizable().widgetAccentedRenderingMode(.fullColor).scaledToFit()
+                .saturation(config.plumpy ? 0 : 1).brightness(config.plumpy ? -0.35 : 0)
         } else { Color.clear }
     }
     @ViewBuilder private func action<V: View>(_ shortcut: SystemShortcut?, label: String, @ViewBuilder content: () -> V) -> some View {
@@ -277,7 +284,7 @@ private enum CalendarYearHeading {
         let font = CTFontCreateWithName(name as CFString, 100, nil)
         let attributes = NSMutableAttributedString(
             string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font,
-                                       NSAttributedString.Key(kCTForegroundColorAttributeName as String): (japanese ? UIColor(red: 157/255, green: 204/255, blue: 173/255, alpha: 1) : UIColor.white).cgColor]
+                                       NSAttributedString.Key(kCTForegroundColorAttributeName as String): (config.plumpy ? UIColor.black : japanese ? UIColor(red: 157/255, green: 204/255, blue: 173/255, alpha: 1) : UIColor.white).cgColor]
         )
         if japanese {
             // The bundled Macintosh face includes digits, but not U+6708.
@@ -372,7 +379,7 @@ private enum CalendarYearHeading {
             HStack(spacing: 0) {
                 ForEach(0..<7, id: \.self) { index in
                     Text(["L","M","M","J","V","S","D"][index])
-                        .font(InfoTypography.font(12*s)).foregroundStyle(.white.opacity(0.62))
+                        .font(InfoTypography.font(12*s)).foregroundStyle(ink.opacity(0.62))
                         .frame(width: 28.5*s, height: 21*s)
                 }
             }
@@ -385,7 +392,7 @@ private enum CalendarYearHeading {
                         VStack(spacing: 1*s) {
                             Text("\(policy.calendar.component(.day, from: day))")
                                 .font(InfoTypography.font((config.simplified ? 13 : 16)*s))
-                                .foregroundStyle(.white.opacity(past ? 0.40 : 1))
+                                .foregroundStyle((current ? Color.white : ink).opacity(past ? 0.40 : 1))
                                 .frame(width: (config.simplified ? 22 : 25)*s, height: 25*s)
                                 .background {
                                     if current {
@@ -397,7 +404,7 @@ private enum CalendarYearHeading {
                                             }
                                     }
                                 }
-                            Circle().fill(violet).frame(width: 4.2*s, height: 4.2*s)
+                            Circle().fill(config.plumpy ? .gray : violet).frame(width: 4.2*s, height: 4.2*s)
                                 .opacity(entry.reading.daysWithEvents.contains(day) ? (past ? 0.45 : 1) : 0)
                                 .privacySensitive()
                         }
@@ -422,20 +429,20 @@ private enum CalendarYearHeading {
     }
     private func eventCard(_ s: CGFloat) -> some View {
         HStack(spacing: 8*s) {
-            RoundedRectangle(cornerRadius: 2.5*s).fill(green).frame(width: 4*s, height: 30*s)
+            RoundedRectangle(cornerRadius: 2.5*s).fill(config.plumpy ? .gray : green).frame(width: 4*s, height: 30*s)
             VStack(alignment: .leading, spacing: 3*s) {
-                Text("Próximo evento").font(InfoTypography.font(10*s)).foregroundStyle(.white.opacity(0.66))
+                Text("Próximo evento").font(InfoTypography.font(10*s)).foregroundStyle(ink.opacity(0.66))
                 Text(eventTitle).font(InfoTypography.font(13*s)).lineLimit(1).minimumScaleFactor(0.68)
             }
             Spacer(minLength: 3*s)
             if !eventTime.isEmpty {
-                Text(eventTime).font(InfoTypography.font(11.5*s)).foregroundStyle(.white.opacity(0.72)).lineLimit(1)
+                Text(eventTime).font(InfoTypography.font(11.5*s)).foregroundStyle(ink.opacity(0.72)).lineLimit(1)
             }
         }.padding(.horizontal, 10*s)
             .frame(width: Layout.eventWidth*s, height: Layout.eventHeight*s)
             .background {
                 RoundedRectangle(cornerRadius: 14*s, style: .continuous)
-                    .fill(.white.opacity(finish == .pastel ? 0.055 : 0.10))
+                    .fill(ink.opacity(finish == .pastel ? 0.055 : 0.10))
             }
             .privacySensitive()
     }
@@ -481,7 +488,7 @@ private enum CalendarYearHeading {
                         .position(x: Layout.center*s, y: Layout.headerY*s)
                     HStack(alignment: .firstTextBaseline, spacing: 2*s) {
                         Text(percentage).font(InfoTypography.font(25*s))
-                        Text("%").font(InfoTypography.font(15*s)).foregroundStyle(green)
+                        Text("%").font(InfoTypography.font(15*s)).foregroundStyle(config.plumpy ? .gray : green)
                     }
                     .frame(width: 160*s, height: 32*s, alignment: .leading)
                     .position(x: (Layout.progressInset + 80)*s, y: 62*s)
@@ -499,7 +506,7 @@ private enum CalendarYearHeading {
                 }.frame(width: Layout.side*s, height: 190*s)
             }.position(x: Layout.center*s, y: 95*s)
             Text(policy.remaining == 1 ? "1 día restante" : "\(policy.remaining) días restantes")
-                .font(InfoTypography.font(11*s)).foregroundStyle(.white.opacity(0.72))
+                .font(InfoTypography.font(11*s)).foregroundStyle(ink.opacity(0.72))
                 .frame(width: 160*s, height: 19*s, alignment: .leading)
                 .position(x: (Layout.progressInset + 80)*s, y: Layout.footerY*s)
             pageButton(false, icon: "CalendarYearBack", size: 21*s)
@@ -514,10 +521,10 @@ private enum CalendarYearHeading {
         GeometryReader { geometry in
             let s = min(geometry.size.width, geometry.size.height) / 240
             ZStack {
-                if finish == .crystal { WidgetSurfaceLayer(surface: .crystal, alpha: outer) }
-                ContainerRelativeShape().fill(finish.outerColor.opacity(outer))
+                if finish == .crystal && !config.plumpy { WidgetSurfaceLayer(surface: .crystal, alpha: outer) }
+                ContainerRelativeShape().fill(config.plumpy ? Color(white: 0.78).opacity(config.outer?.fraction ?? 1) : finish.outerColor.opacity(outer))
                 RoundedRectangle(cornerRadius: 30*s, style: .continuous)
-                    .fill(finish.innerColor.opacity(inner))
+                    .fill(config.plumpy ? Color.white.opacity(config.inner?.fraction ?? 1) : finish.innerColor.opacity(inner))
                     .frame(width: 224*s, height: 193*s)
                     .position(x: 120*s, y: 135.5*s)
                     .allowsHitTesting(false)
@@ -534,7 +541,7 @@ private enum CalendarYearHeading {
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: entry.progress)
             }
             .frame(width: 240*s, height: 240*s)
-            .foregroundStyle(.white)
+            .foregroundStyle(config.plumpy ? Color.black : Color.white)
             .clipShape(ContainerRelativeShape())
             .frame(width: geometry.size.width, height: geometry.size.height)
         }.containerBackground(for: .widget) { Color.clear }
