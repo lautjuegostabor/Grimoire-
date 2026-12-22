@@ -8,11 +8,11 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Select iOS 27 SDK or newer
+      - name: Select newest available Xcode
         shell: bash
         run: |
           set -euo pipefail
@@ -24,10 +24,10 @@ jobs:
               env = dict(os.environ, DEVELOPER_DIR=developer)
               p = subprocess.run(['xcodebuild','-version'], env=env, text=True, capture_output=True)
               match = re.search(r'Xcode (\d+(?:\.\d+)*)', p.stdout)
-              if match and int(match.group(1).split('.')[0]) >= 27:
+              if match:
                   candidates.append((tuple(map(int, match.group(1).split('.'))), developer))
           if not candidates:
-              raise SystemExit('Xcode 27 or newer is required for direct application actions')
+              raise SystemExit('No usable Xcode installation found')
           selected = max(candidates)[1]
           with open(os.environ['GITHUB_ENV'], 'a') as f:
               f.write('DEVELOPER_DIR=' + selected + chr(10))
