@@ -35,6 +35,7 @@ enum InfoFinish {
 #if GRIMOIRE_HOST
 // Preview-only values: not registered as App Intents.
 struct SmallInfoConfiguration {
+    var plumpy = false
     var simplified = false
     var showHello: Bool = true
     var japanese: Bool = false
@@ -50,6 +51,7 @@ struct SmallInfoConfiguration {
 #else
 struct SmallInfoConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Hello"
+    @Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool
     @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
     @Parameter(title: "Mostrar Hello", default: true) var showHello: Bool
     @Parameter(title: "Mostrar こんにちは", default: false) var japanese: Bool
@@ -63,6 +65,7 @@ struct SmallInfoConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir Clima") var weather: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
         Summary {
+            \.$plumpy
             \.$simplified
             \.$showHello
             \.$japanese
@@ -130,12 +133,12 @@ private struct SmallInfoView: View {
     private let locale = Locale(identifier: "es_AR")
     // New palette sampled from the supplied icon screenshot: outer border
     // RGB 45/44/50, central panel RGB 51/51/63. Preserve the old palette.
-    private var outerColor: Color { finish.outerColor }
-    private var innerColor: Color { finish.innerColor }
+    private var outerColor: Color { config.plumpy ? Color(white: 0.78) : finish.outerColor }
+    private var innerColor: Color { config.plumpy ? .white : finish.innerColor }
     private let japaneseColor = Color(red: 157/255, green: 204/255, blue: 173/255)
     private var config: SmallInfoConfiguration { entry.configuration }
-    private var outer: Double { config.outer?.fraction ?? finish.defaultOuter }
-    private var inner: Double { config.inner?.fraction ?? finish.defaultInner }
+    private var outer: Double { config.outer?.fraction ?? (config.plumpy ? 1 : finish.defaultOuter) }
+    private var inner: Double { config.inner?.fraction ?? (config.plumpy ? 1 : finish.defaultInner) }
     private func date(_ pattern: String) -> String {
         let f = DateFormatter()
         f.locale = locale; f.calendar = .autoupdatingCurrent; f.timeZone = .autoupdatingCurrent
@@ -186,7 +189,9 @@ private struct SmallInfoView: View {
             Group {
                 if let asset {
                     let glyph = image((config.pastelWeather ? "HelloGrimoire-" : "HelloWhite-") + asset)
-                    if config.pastelWeather {
+                    if config.plumpy {
+                        image("HelloGrimoire-" + asset).saturation(0).brightness(-0.24)
+                    } else if config.pastelWeather {
                         glyph
                     } else {
                         glyph.colorMultiply(Color(white: 0.56))
@@ -211,7 +216,7 @@ private struct SmallInfoView: View {
             let s = min(g.size.width, g.size.height)/240
             let side = 240*s
             ZStack(alignment: .topLeading) {
-                if finish == .crystal {
+                if finish == .crystal && !config.plumpy {
                     WidgetSurfaceLayer(surface: .crystal, alpha: outer)
                 }
                 ContainerRelativeShape().fill(outerColor.opacity(outer))
@@ -224,12 +229,12 @@ private struct SmallInfoView: View {
                 tap(config.home, label: "Saludo") {
                     HStack(spacing: 4*s) {
                         if config.showHello {
-                            image("Medium04-Info").frame(width: InfoHeaderLayout.helloWidth*s, height: InfoHeaderLayout.helloHeight*s)
+                            image("Medium04-Info").colorMultiply(config.plumpy ? .black : .white).frame(width: InfoHeaderLayout.helloWidth*s, height: InfoHeaderLayout.helloHeight*s)
                         }
                         if config.japanese {
                             Text(config.showHello ? "- こんにちは" : "こんにちは")
                                 .font(.system(size: 12*s, weight: .bold, design: .rounded))
-                                .foregroundStyle(japaneseColor).lineLimit(1)
+                                .foregroundStyle(config.plumpy ? .black : japaneseColor).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
@@ -264,7 +269,7 @@ private struct SmallInfoView: View {
                 .position(x: 120*s, y: 202*s)
             }
             .frame(width: side, height: side)
-            .foregroundStyle(.white)
+            .foregroundStyle(config.plumpy ? Color.black : Color.white)
             .clipShape(ContainerRelativeShape())
             .frame(width: g.size.width, height: g.size.height)
         }
