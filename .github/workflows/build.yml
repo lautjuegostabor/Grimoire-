@@ -1,4 +1,4 @@
-name: Build Grimoire · Paleta Plumpy
+name: Build Grimoire 1.1.12 (65) · Paleta Plumpy
 on:
   workflow_dispatch:
   push:
