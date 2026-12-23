@@ -60,9 +60,9 @@ assert 'HelloCalendarSource.shared.read' in small
 assert 'HelloEventPolicy.refresh' in small
 assert 'config.showHello || config.japanese' in small
 assert 'case normal, simplified, largerClock' in small
-assert '@Parameter(title: "Diseño") var layout: HelloLayout?' in small
-assert '\\.$layout' in small
-assert 'var simplified = false' in small and '(layout ?? (simplified ? .simplified : .normal))' in small
+assert '@Parameter(title: "Diseño", default: .normal) var layout: HelloLayout' in small
+assert '\\.$layout' in small and 'When(\\.$simplified, .equalTo, true)' in small
+assert 'var simplified = false' in small and 'layout == .simplified || (layout == .normal && simplified)' in small
 assert 'config.usesLargerClock ? 25.5 : 23' in small
 assert 'config.usesLargerClock ? 11.25 : 11.5' in small
 assert 'lineSpacing(config.usesLargerClock ? -0.35*s : 0)' in small
@@ -77,9 +77,9 @@ assert '.overlay { glyph.mask(glyph).mask(glyph) }' not in small
 assert 'if config.pastelIcons {' in calendar_year
 assert 'glyph.colorMultiply(Color(white: 0.56))' in calendar_year
 assert 'case normal, simplified, eventsLower' in calendar_year
-assert '@Parameter(title: "Distribución") var layout: CalendarYearLayout?' in calendar_year
-assert '\\.$layout' in calendar_year
-assert 'var simplified = false' in calendar_year and '(layout ?? (simplified ? .simplified : .normal))' in calendar_year
+assert '@Parameter(title: "Distribución", default: .normal) var layout: CalendarYearLayout' in calendar_year
+assert '\\.$layout' in calendar_year and 'When(\\.$simplified, .equalTo, true)' in calendar_year
+assert 'var simplified = false' in calendar_year and 'layout == .simplified || (layout == .normal && simplified)' in calendar_year
 assert 'config.usesSimplifiedLayout ? 13 : 16' in calendar_year
 assert 'Layout.verticalGap + (config.usesLowerEventsLayout ? 4 : 0)' in calendar_year
 assert 'let calendarY = Layout.innerTop + gap + Layout.gridInkAboveCenter' in calendar_year
