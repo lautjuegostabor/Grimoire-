@@ -51,7 +51,7 @@ for directory, is_host in [(host, True), (widget, False)]:
         hello = actions["SmallInfoConfiguration"]
         params = {p["name"]:p for p in hello["parameters"]}
         # layout is the three-way selector; simplified remains for legacy configurations.
-        expected = {"layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
+        expected = {"plumpy","layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
         assert set(params) == expected, ("Hello configuration parameters", set(params))
         assert params["layout"].get("isOptional") is False, params["layout"]
         assert params["simplified"].get("isOptional") is False, params["simplified"]
@@ -68,7 +68,7 @@ for directory, is_host in [(host, True), (widget, False)]:
         assert 'SelectPage' in actions
         assert 'CalendarYearSwitchIntent' in actions
         calendar_params = {p["name"]: p for p in actions["CalendarYearConfiguration"]["parameters"]}
-        expected_calendar = {'simplified','layout','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}
+        expected_calendar = {'plumpy','simplified','layout','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}
         assert set(calendar_params) == expected_calendar, ("Calendar configuration parameters", set(calendar_params))
         assert calendar_params["layout"].get("isOptional") is False, calendar_params["layout"]
         assert calendar_params["simplified"].get("isOptional") is False, calendar_params["simplified"]
