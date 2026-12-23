@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VERSION="1.14"
-BUILD_NUMBER="66"
+BUILD_NUMBER="67"
 
 echo "=== Grimoire $VERSION ($BUILD_NUMBER) ==="
 grep -Fq "MARKETING_VERSION: '$VERSION'" project.yml
