@@ -4,8 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-VERSION="1.14"
-BUILD_NUMBER="67"
+VERSION="1.15"
+BUILD_NUMBER="68"
 
 echo "=== Grimoire $VERSION ($BUILD_NUMBER) ==="
 grep -Fq "MARKETING_VERSION: '$VERSION'" project.yml
