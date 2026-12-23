@@ -230,3 +230,5 @@ jobs:
 # Build monochrome and Pastel XL appearance variants on the accepted album-opacity base.
 
 # Retry after synchronizing renewal icon regression with theme-aware symbol routing.
+
+# Retry build after confirming macOS ARM64 runner configuration
