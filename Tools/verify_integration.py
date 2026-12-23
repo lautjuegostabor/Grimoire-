@@ -89,6 +89,20 @@ def check_source():
     year=read("Modules/HomeWidgets/Widget/CalendarYearWidget.swift")
     assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','AnyTransition.asymmetric','NavigationPressStyle','Layout.calendarIconX','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
     hello=read("Modules/HomeWidgets/Widget/SmallInfoWidget.swift")
+    assert '@Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool' in hello
+    assert "var plumpy = false" in hello
+    assert "config.plumpy ? Color(white: 0.78) : finish.outerColor" in hello
+    assert "config.plumpy ? .white : finish.innerColor" in hello
+    assert 'image("HelloGrimoire-" + asset).saturation(0).brightness(-0.24)' in hello
+    assert "config.plumpy ? Color.black : Color.white" in hello
+    assert '@Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool' in year
+    assert "var plumpy = false" in year
+    assert '.graphite: "Gris oscuro Plumpy"' in year
+    assert "private var ink: Color { config.plumpy ? .black : .white }" in year
+    assert "config.plumpy ? Color(white: 0.78).opacity(config.outer?.fraction ?? 1)" in year
+    assert "config.plumpy ? Color.white.opacity(config.inner?.fraction ?? 1)" in year
+    assert ".saturation(config.plumpy ? 0 : 1).brightness(config.plumpy ? -0.35 : 0)" in year
+    assert "config.plumpy ? Color.black : Color.white" in year
     assert "enum InfoHeaderLayout" in hello
     assert "InfoHeaderLayout.titleCenterX*s, y: InfoHeaderLayout.centerY*s" in hello
     assert "static let textInset = InfoHeaderLayout.leading" in year
