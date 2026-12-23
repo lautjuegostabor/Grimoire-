@@ -101,8 +101,8 @@ def check_source():
     # Fail before xcodebuild if App Intents source parameters drift from the
     # metadata contract checked against the compiled bundles after the build.
     def intent_parameters(source, marker):
-        block = source.split(marker, 1)[1].split("\\n}\\n", 1)[0]
-        return set(re.findall(r"^\\s*@Parameter[^\\n]*?\\bvar\\s+(\\w+)\\s*:", block, re.M))
+        block = source.split(marker, 1)[1].split("\n}\n", 1)[0]
+        return set(re.findall(r"^\s*@Parameter[^\n]*?\bvar\s+(\w+)\s*:", block, re.M))
     expected_hello = {"plumpy","layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
     expected_calendar = {"plumpy","simplified","layout","volteMonth","language","todayColor","pastelIcons","outer","inner","calendar","event","progress"}
     assert intent_parameters(hello, "struct SmallInfoConfiguration: WidgetConfigurationIntent") == expected_hello
