@@ -1,0 +1,45 @@
+workflows:
+  grimoire-ios:
+    name: Grimoire iOS 1.14 (build 66)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    environment:
+      xcode: "27.2"
+      vars:
+        DEVELOPER_DIR: /Applications/Xcode-27.2.app/Contents/Developer
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: development/grimoire-theme-composition
+      cancel_previous_builds: true
+
+    when:
+      changeset:
+        includes:
+          - codemagic.yaml
+          - project.yml
+          - Tools/**
+          - Modules/**
+          - App/**
+          - Shared/**
+          - Widget/**
+          - Signing/**
+          - Artwork/**
+          - controls.json
+          - theme-assets.json
+
+    scripts:
+      - name: Build and verify Grimoire 1.14
+        script: |
+          set -euo pipefail
+          bash Tools/build_release.sh
+
+    artifacts:
+      - Grimoire-v1.14.ipa
+      - build.log
+      - build-result.xcresult/**
+      - native-abi/*.txt
+      - native-abi/*.log
