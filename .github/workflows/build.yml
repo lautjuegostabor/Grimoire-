@@ -1,4 +1,4 @@
-name: Build Grimoire 1.14 (67) · Xcode 27 and widget configuration regression fixes
+name: Build Grimoire 1.15 (68) · Xcode 27 and widget configuration regression fixes
 on:
   workflow_dispatch:
   push:
@@ -19,14 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build, test, verify, and package Grimoire 1.14
+      - name: Build, test, verify, and package Grimoire 1.15
         run: bash Tools/build_release.sh
 
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-1.14-build-diagnostics
+          name: Grimoire-1.15-build-diagnostics
           path: |
             build.log
             build-result.xcresult
@@ -37,6 +37,6 @@ jobs:
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-v1.14
-          path: Grimoire-v1.14.ipa
+          name: Grimoire-v1.15
+          path: Grimoire-v1.15.ipa
           if-no-files-found: error
