@@ -53,6 +53,8 @@ for directory, is_host in [(host, True), (widget, False)]:
         # layout is the three-way selector; simplified remains for legacy configurations.
         expected = {"layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
         assert set(params) == expected, ("Hello configuration parameters", set(params))
+        assert params["layout"].get("isOptional") is False, params["layout"]
+        assert params["simplified"].get("isOptional") is False, params["simplified"]
         for key in ("home","clock","calendar","event","weather"):
             p = params[key]
             assert p["isOptional"] is True, key
@@ -65,9 +67,11 @@ for directory, is_host in [(host, True), (widget, False)]:
         assert actions['AdvanceSmall21'].get('isDiscoverable') is True
         assert 'SelectPage' in actions
         assert 'CalendarYearSwitchIntent' in actions
-        params = {p['name'] for p in actions['CalendarYearConfiguration']['parameters']}
+        calendar_params = {p["name"]: p for p in actions["CalendarYearConfiguration"]["parameters"]}
         expected_calendar = {'simplified','layout','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}
-        assert params == expected_calendar, ("Calendar configuration parameters", params)
+        assert set(calendar_params) == expected_calendar, ("Calendar configuration parameters", set(calendar_params))
+        assert calendar_params["layout"].get("isOptional") is False, calendar_params["layout"]
+        assert calendar_params["simplified"].get("isOptional") is False, calendar_params["simplified"]
 print('Host registration, identical external action targets, widget navigation, original identifier verified. Runtime routing still requires device validation.')
 if len(sys.argv)>3:
     controls=pathlib.Path(sys.argv[3])
