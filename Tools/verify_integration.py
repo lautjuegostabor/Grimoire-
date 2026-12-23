@@ -90,12 +90,14 @@ def check_source():
     assert all(x in year for x in ('CalendarYearHeading.postScriptName','CTLineGetBoundsWithOptions','Layout.monthInkHeight','Layout.progressInkHeight','AnyTransition.asymmetric','NavigationPressStyle','Layout.calendarIconX','InfoTypography.font','CalendarYearCalendar','CalendarYearBack','CalendarYearWhiteStar','finish.outerColor','finish.innerColor','config.calendar','config.event','config.progress'))
     hello=read("Modules/HomeWidgets/Widget/SmallInfoWidget.swift")
     assert '@Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool' in hello
+    assert hello.count(r'\.$plumpy') == 2
     assert "var plumpy = false" in hello
     assert "config.plumpy ? Color(white: 0.78) : finish.outerColor" in hello
     assert "config.plumpy ? .white : finish.innerColor" in hello
     assert 'image("HelloGrimoire-" + asset).saturation(0).brightness(-0.24)' in hello
     assert "config.plumpy ? Color.black : Color.white" in hello
     assert '@Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool' in year
+    assert year.count(r'\.$plumpy') == 2
     assert "var plumpy = false" in year
     assert '.graphite: "Gris oscuro Plumpy"' in year
     assert "private var ink: Color { config.plumpy ? .black : .white }" in year

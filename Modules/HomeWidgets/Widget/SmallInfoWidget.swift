@@ -100,6 +100,7 @@ struct SmallInfoConfiguration: WidgetConfigurationIntent {
             }
         } otherwise: {
             Summary {
+                \.$plumpy
                 \.$layout
                 \.$showHello
                 \.$japanese

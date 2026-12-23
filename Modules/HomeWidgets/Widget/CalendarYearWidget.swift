@@ -98,6 +98,7 @@ struct CalendarYearConfiguration: WidgetConfigurationIntent {
             }
         } otherwise: {
             Summary {
+                \.$plumpy
                 \.$layout
                 \.$volteMonth
                 \.$language
