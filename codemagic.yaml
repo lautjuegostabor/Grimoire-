@@ -33,6 +33,8 @@ workflows:
           - Artwork/**
           - controls.json
           - theme-assets.json
+          - Resources/**
+          - .github/**
 
     scripts:
       - name: Build and verify Grimoire 1.15
