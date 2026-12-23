@@ -1,6 +1,6 @@
 workflows:
   grimoire-ios:
-    name: Grimoire iOS 1.14 (build 67)
+    name: Grimoire iOS 1.15 (build 68)
     max_build_duration: 120
     instance_type: mac_mini_m2
 
@@ -34,13 +34,13 @@ workflows:
           - theme-assets.json
 
     scripts:
-      - name: Build and verify Grimoire 1.14
+      - name: Build and verify Grimoire 1.15
         script: |
           set -euo pipefail
           bash Tools/build_release.sh
 
     artifacts:
-      - Grimoire-v1.14.ipa
+      - Grimoire-v1.15.ipa
       - build.log
       - build-result.xcresult/**
       - native-abi/*.txt
