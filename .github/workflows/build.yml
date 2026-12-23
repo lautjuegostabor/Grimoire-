@@ -1,234 +1,38 @@
-name: Build Grimoire 1.1.12 (65) · Hello y Calendario simplificados (metadatos actualizados)
+name: Build Grimoire 1.14 (66) · Xcode 27 and widget configuration regression fixes
 on:
   workflow_dispatch:
   push:
     branches: [development/grimoire-theme-composition]
     paths: ['.github/workflows/build.yml']
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Select iOS 27 SDK or newer
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import glob, re, subprocess, os
-          candidates = []
-          for app in glob.glob('/Applications/Xcode*.app'):
-              developer = app + '/Contents/Developer'
-              env = dict(os.environ, DEVELOPER_DIR=developer)
-              p = subprocess.run(['xcodebuild','-version'], env=env, text=True, capture_output=True)
-              match = re.search(r'Xcode (\d+(?:\.\d+)*)', p.stdout)
-              if match and int(match.group(1).split('.')[0]) >= 27:
-                  candidates.append((tuple(map(int, match.group(1).split('.'))), developer))
-          if not candidates:
-              raise SystemExit('Xcode 27 or newer is required for direct application actions')
-          selected = max(candidates)[1]
-          with open(os.environ['GITHUB_ENV'], 'a') as f:
-              f.write('DEVELOPER_DIR=' + selected + chr(10))
-          PY
-      - name: Construct a temporary compiler interface from verified firmware exports
-        run: |
-          set -euo pipefail
-          mkdir -p native-abi
-          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-          export SDK
-          # No changes to Apple's installed SDK or to any system file on the phone.
-          # The two symbols below are present in iOS 27.2 WidgetKit.tbd
-          # Git blob a0c9497f08422cd85f5e1e5856119b39f4d03501.
-          # Function also verified in the exact 24B156 firmware, 0x18bb0d33c.
-          # The return constraint is an experimental declaration, not an Apple-published header.
-          python3 - <<'PY'
-          import os,pathlib,shutil,re,json
-          root=pathlib.Path("native-abi").resolve()
-          original=pathlib.Path(os.environ["SDK"])/"System/Library/Frameworks/WidgetKit.framework"
-          frameworks=root/"frameworks"
-          framework=frameworks/"WidgetKit.framework"
-          shutil.copytree(original,framework,symlinks=False)
-          modules=root/"modules"/"WidgetKit.swiftmodule"
-          modules.mkdir(parents=True)
-          src=original/"Modules/WidgetKit.swiftmodule/arm64e-apple-ios.swiftinterface"
-          if not src.exists():
-              src=original/"Modules/WidgetKit.swiftmodule/arm64-apple-ios.swiftinterface"
-          s=src.read_text()
-          assert "-module-name WidgetKit" in s
-          has_native = "disablesControlStateCaching" in s
-          declaration = chr(10).join(["", "@available(iOS 18.0, *)", "extension SwiftUI.ControlWidgetConfiguration {", "  @_Concurrency.MainActor @preconcurrency public func disablesControlStateCaching() -> some SwiftUI.ControlWidgetConfiguration", "}", ""])
-          for name in ["arm64e-apple-ios.swiftinterface","arm64-apple-ios.swiftinterface"]:
-              (modules/name).write_text(s if has_native else s+declaration)
-              (framework/"Modules/WidgetKit.swiftmodule"/name).write_text(s if has_native else s+declaration)
-          # Do not let a serialized prebuilt module override the experimental declaration.
-          for p in (framework/"Modules/WidgetKit.swiftmodule").glob("*.swiftmodule"):
-              if p.is_file(): p.unlink()
-          fn="_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryF"
-          desc=fn+"QOMQ"
-          stub=framework/"WidgetKit.tbd"
-          t=stub.read_text()
-          assert "/System/Library/Frameworks/WidgetKit.framework/WidgetKit" in t
-          if fn not in t:
-              t,n=re.subn(r"(symbols:\s*\[)",lambda m:m.group(1)+" '"+fn+"', '"+desc+"', ",t,count=1)
-              assert n==1
-          assert fn in t and desc in t
-          stub.write_text(t)
-          (root/"declaration.txt").write_text(declaration + chr(10) + fn + chr(10) + desc + chr(10))
-          print("Temporary framework:",framework)
-          PY
-          cat > native-abi/probe.swift <<'EOF'
-          import SwiftUI
-          import WidgetKit
-          @MainActor public func probe<C:ControlWidgetConfiguration>(_ c:C) -> some ControlWidgetConfiguration {
-              c.disablesControlStateCaching()
-          }
-          EOF
-          # Build the actual module from the reconstructed interface explicitly, rather than relying on module filename discovery.
-          xcrun --sdk iphoneos swiftc -frontend -compile-module-from-interface native-abi/modules/WidgetKit.swiftmodule/arm64-apple-ios.swiftinterface -module-name WidgetKit -target arm64-apple-ios27.0 -sdk "$SDK" -module-cache-path "$PWD/native-abi/ios-module-cache" -o native-abi/modules/WidgetKit.swiftmodule/arm64-apple-ios.swiftmodule 2>&1 | tee native-abi/module.log
-          # Verify both compiler-generated references before packaging the application.
-          xcrun --sdk iphoneos swiftc -emit-library -module-name LabNativeProbe -target arm64-apple-ios27.0 -sdk "$SDK" -I "$PWD/native-abi/modules" -F "$PWD/native-abi/frameworks" -module-cache-path "$PWD/native-abi/ios-module-cache" native-abi/probe.swift -o native-abi/probe.dylib 2>&1 | tee native-abi/probe.log
-          nm -u native-abi/probe.dylib | tee native-abi/probe-symbols.txt
-          grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryF' native-abi/probe-symbols.txt
-          grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryFQOMQ' native-abi/probe-symbols.txt
-          otool -L native-abi/probe.dylib | tee native-abi/probe-loads.txt
-          grep -F '/System/Library/Frameworks/WidgetKit.framework/WidgetKit' native-abi/probe-loads.txt
-      - name: Stage and verify canonical artwork
-        run: python3 Tools/approved_artwork.py stage
-      - name: Verify source and widget regression suites
-        run: |
-          python3 Tools/verify_integration.py
-          python3 Tools/recovery_gate.py
-          bash Tools/test_widgets.sh
-      - name: Generate and audit symbols
-        run: |
-          command -v xcodegen || brew install xcodegen
-          command -v swiftdraw || brew install swiftdraw
-          if command -v inkscape >/dev/null 2>&1; then
-            export GRIMOIRE_INKSCAPE="$(command -v inkscape)"
-          else
-            test -x /Applications/Inkscape.app/Contents/MacOS/inkscape || brew install --cask inkscape
-            export GRIMOIRE_INKSCAPE=/Applications/Inkscape.app/Contents/MacOS/inkscape
-          fi
-          test -x "$GRIMOIRE_INKSCAPE"
-          python3 -m venv "$RUNNER_TEMP/grimoire-symbol-tools"
-          "$RUNNER_TEMP/grimoire-symbol-tools/bin/python" -m pip install --disable-pip-version-check fonttools
-          "$RUNNER_TEMP/grimoire-symbol-tools/bin/python" Tools/symbols.py
-      - name: Audit bundled design resources and compatibility
-        run: |
-          set -euo pipefail
-          for image in header-home.jpg header-controls.jpg header-signature.jpg preview-pastel.png preview-negro.png preview-colorido-small.png preview-favorites-green.png preview-colorido-small-green.png; do
-            test -s "App/$image"
-            sips -g pixelWidth -g pixelHeight "App/$image"
-          done
-      - name: Install native Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-      - name: Build pinned Grimoire signing profile renewal library
-        run: bash Tools/build_signing.sh
-      - name: Stage Calendar and Year Progress assets
-        run: python3 Tools/stage_calendar_year_assets.py
-      - name: Generate Xcode project
-        run: xcodegen generate
-      - name: Compile Swift and link application
-        timeout-minutes: 10
-        run: |
-          set -o pipefail
-          xcodebuild -project Grimoire.xcodeproj -scheme Grimoire -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO SWIFT_ENABLE_EXPLICIT_MODULES=NO "OTHER_SWIFT_FLAGS=-I $PWD/native-abi/modules -F $PWD/native-abi/frameworks" "FRAMEWORK_SEARCH_PATHS=$PWD/native-abi/frameworks" -resultBundlePath build-result.xcresult build 2>&1 | tee build.log
+
+      - name: Build, test, verify, and package Grimoire 1.14
+        run: bash Tools/build_release.sh
+
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-build-diagnostics
+          name: Grimoire-1.14-build-diagnostics
           path: |
             build.log
             build-result.xcresult
             native-abi/*.txt
             native-abi/*.log
           if-no-files-found: warn
-      - name: Package
-        run: |
-          set -euo pipefail
-          app=build/Build/Products/Release-iphoneos/Grimoire.app
-          ext="$app/PlugIns/GrimoireControlsExtension.appex"
-          test -s "$app/Grimoire"
-          test -s "$app/Assets.car"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$app/Info.plist" | grep -Fx AppIcon
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$app/Info.plist" | grep -Fx Grimoire
-          widgets="$app/PlugIns/GrimoireWidgetsExtension.appex"
-          test -s "$widgets/GrimoireWidgetsExtension"
-          test -s "$widgets/Metadata.appintents/extract.actionsdata"
-          python3 Modules/HomeWidgets/Tools/check_shortcut_metadata.py "$app" "$widgets" "$ext"
-          python3 Tools/verify_integration.py --bundle "$app"
-          test -s "$app/ui-icons-audit.json"
-          test -s "$widgets/CalendarYearHeader.otf"
-          test -s "$widgets/CalendarYearCalendar.png"
-          test -s "$widgets/CalendarYearBack.png"
-          python3 Tools/approved_artwork.py verify "$app"
-          test -s "$ext/GrimoireControlsExtension"
-          nm -u "$ext/GrimoireControlsExtension" > build/native-cache-symbols.txt
-          grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryF' build/native-cache-symbols.txt
-          grep -F '_$s7SwiftUI26ControlWidgetConfigurationP0D3KitE08disablesC12StateCachingQryFQOMQ' build/native-cache-symbols.txt
-          otool -L "$ext/GrimoireControlsExtension" | grep -F '/System/Library/Frameworks/WidgetKit.framework/WidgetKit'
-          test -z "$(find "$app" -name WidgetKit.framework -o -name probe.dylib)"
-          for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do
-            /usr/libexec/PlistBuddy -c 'Set :MinimumOSVersion 27.2.1' "$plist"
-          done
-          test -s "$ext/Assets.car"
-          xcrun assetutil --info "$ext/Assets.car" > build/control-assets.json
-          python3 Tools/sye_symbols.py --verify-assets build/control-assets.json
-          python3 Tools/muted_symbols.py --verify-assets build/control-assets.json
-          python3 -c 'import json; c=json.load(open("controls.json")); e={s["asset"] for x in c for s in [x.get("on"),x.get("off"),x.get("charging")] if s}; a={x.get("Name") for x in json.load(open("build/control-assets.json"))}; assert len(e)==55; t=json.load(open("theme-assets.json")); x={s["asset"] for s in list(t["overrides"].values())+t["additional"]}; expected=e|{n+"_xl" for n in e if not n.startswith("cc_glummy_")}|x|{n+"_xl" for n in x}; assert len(expected)==147 and expected<=a, expected-a'
-          /usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$ext/Info.plist" | grep -Fx com.apple.widgetkit-extension
-          for plist in "$app/Info.plist" "$ext/Info.plist" "$widgets/Info.plist"; do
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" | grep -Fx 1.1.12
-            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" | grep -Fx 65
-          done
-          /usr/libexec/PlistBuddy -c 'Print :BGTaskSchedulerPermittedIdentifiers:0' "$app/Info.plist" | grep -Fx com.grimoire.app.signing
-          test -s Signing/Native/libgrimoire_signing.a
-          /usr/libexec/PlistBuddy -c 'Print :NSBonjourServices:0' "$app/Info.plist" | grep -Fx _remotepairing-pairable-host._tcp
-          python3 - <<'PY'
-          import json, pathlib, xml.etree.ElementTree as ET
-          c=json.load(open('controls.json'))
-          d=next(x for x in c if x['id']=='datos')
-          a,b=(ET.parse(d[k]['file']).getroot() for k in ('on','off'))
-          assert [p.attrib['d'] for p in a.findall('{*}path')]==[p.attrib['d'] for p in b.findall('{*}path')]
-          assert [p.attrib['fill'] for p in b.findall('{*}path')]==['#666666','#FFFFFF']
-          assert next(x for x in c if x['id']=='rotacion')['name']=='Bloquear rotación'
-          w=next(x for x in c if x['id']=='wifi')
-          assert w['on']['colors']==['#202020','#A6A6A6','#A6A6A6']
-          assert [p.attrib['fill'] for p in ET.parse(w['on']['file']).getroot().findall('{*}path')]==w['on']['colors']
-          PY
-          nm -g "$app/Grimoire" > build/native-symbols.txt
-          for sym in grimoire_signing_setup_pair grimoire_signing_setup_verify grimoire_signing_setup_auth grimoire_signing_setup_code grimoire_signing_refresh grimoire_diagnose_states; do
-            grep -q "_$sym$" build/native-symbols.txt
-          done
-          test -s "$app/Metadata.appintents/extract.actionsdata"
-          test -s "$ext/Metadata.appintents/extract.actionsdata"
-          # All artwork is already part of the verified Xcode product.
-          mkdir -p Payload
-          cp -R "$app" Payload/
-          zip -qry Grimoire-v1.1.12.ipa Payload
-          unzip -t Grimoire-v1.1.12.ipa
-          shasum -a 256 Grimoire-v1.1.12.ipa
-      - uses: actions/upload-artifact@v4
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
         with:
-          name: Grimoire-v1.1.12
-          path: Grimoire-v1.1.12.ipa
+          name: Grimoire-v1.14
+          path: Grimoire-v1.14.ipa
           if-no-files-found: error
-# Authorized compilation of renewal and native album routing corrections.
-# Retry after scoping dispatch ordering regression check.
-# Authorized build: album cleanup and renewal corrections 87d185ee8fac
-
-# Build after catalog and appearance regression checks.
-
-# Build after synchronizing all three bundle version declarations.
-
-# Build monochrome and Pastel XL appearance variants on the accepted album-opacity base.
-
-# Retry after synchronizing renewal icon regression with theme-aware symbol routing.
-
-# Build after adding the third Hello and Calendar layout variants.
-# Build after synchronizing metadata audit with the new layout parameters.
