@@ -1,6 +1,6 @@
 workflows:
   grimoire-ios:
-    name: Grimoire iOS 1.14 (build 66)
+    name: Grimoire iOS 1.14 (build 67)
     max_build_duration: 120
     instance_type: mac_mini_m2
 
