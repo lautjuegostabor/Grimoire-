@@ -1,4 +1,4 @@
-name: Build Grimoire 1.14 (66) · Xcode 27 and widget configuration regression fixes
+name: Build Grimoire 1.14 (67) · Xcode 27 and widget configuration regression fixes
 on:
   workflow_dispatch:
   push:
