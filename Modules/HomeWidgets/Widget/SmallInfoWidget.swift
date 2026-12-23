@@ -47,7 +47,7 @@ enum HelloLayout: String, AppEnum {
 struct SmallInfoConfiguration {
     // Keep the old stored flag so widgets configured before this update retain their mode.
     var simplified = false
-    var layout: HelloLayout? = nil
+    var layout: HelloLayout = .normal
     var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
     var usesLargerClock: Bool { layout == .largerClock }
     var showHello: Bool = true
@@ -65,9 +65,9 @@ struct SmallInfoConfiguration {
 struct SmallInfoConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Hello"
     // Legacy value remains stored for compatibility with existing widget configurations.
-    @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
-    @Parameter(title: "Diseño") var layout: HelloLayout?
-    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    @Parameter(title: "Compatibilidad: diseño simplificado anterior", default: false) var simplified: Bool
+    @Parameter(title: "Diseño", default: .normal) var layout: HelloLayout
+    var usesSimplifiedLayout: Bool { layout == .simplified || (layout == .normal && simplified) }
     var usesLargerClock: Bool { layout == .largerClock }
     @Parameter(title: "Mostrar Hello", default: true) var showHello: Bool
     @Parameter(title: "Mostrar こんにちは", default: false) var japanese: Bool
@@ -80,18 +80,35 @@ struct SmallInfoConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir próximo evento") var event: SystemShortcut?
     @Parameter(title: "Abrir Clima") var weather: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
-        Summary {
-            \.$layout
-            \.$showHello
-            \.$japanese
-            \.$pastelWeather
-            \.$outer
-            \.$inner
-            \.$home
-            \.$clock
-            \.$calendar
-            \.$event
-            \.$weather
+        When(\.$simplified, .equalTo, true) {
+            Summary {
+                \.$layout
+                \.$simplified
+                \.$showHello
+                \.$japanese
+                \.$pastelWeather
+                \.$outer
+                \.$inner
+                \.$home
+                \.$clock
+                \.$calendar
+                \.$event
+                \.$weather
+            }
+        } otherwise: {
+            Summary {
+                \.$layout
+                \.$showHello
+                \.$japanese
+                \.$pastelWeather
+                \.$outer
+                \.$inner
+                \.$home
+                \.$clock
+                \.$calendar
+                \.$event
+                \.$weather
+            }
         }
     }
 }
