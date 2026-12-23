@@ -46,7 +46,7 @@ enum CalendarYearLayout: String, AppEnum {
 struct CalendarYearConfiguration {
     // Preserve the previous setting for widgets saved before the layout selector.
     var simplified = false
-    var layout: CalendarYearLayout? = nil
+    var layout: CalendarYearLayout = .normal
     var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
     var usesLowerEventsLayout: Bool { layout == .eventsLower }
     var volteMonth = false
@@ -63,9 +63,9 @@ struct CalendarYearConfiguration {
 struct CalendarYearConfiguration: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Calendario y progreso anual"
     // Keep the legacy Bool for decoding existing widget configurations.
-    @Parameter(title: "Diseño simplificado", default: false) var simplified: Bool
-    @Parameter(title: "Distribución") var layout: CalendarYearLayout?
-    var usesSimplifiedLayout: Bool { (layout ?? (simplified ? .simplified : .normal)) == .simplified }
+    @Parameter(title: "Compatibilidad: diseño simplificado anterior", default: false) var simplified: Bool
+    @Parameter(title: "Distribución", default: .normal) var layout: CalendarYearLayout
+    var usesSimplifiedLayout: Bool { layout == .simplified || (layout == .normal && simplified) }
     var usesLowerEventsLayout: Bool { layout == .eventsLower }
     @Parameter(title: "Usar Volte para el mes", default: false) var volteMonth: Bool
     @Parameter(title: "Idioma del mes", default: .spanish) var language: CalendarYearLanguage
@@ -77,17 +77,33 @@ struct CalendarYearConfiguration: WidgetConfigurationIntent {
     @Parameter(title: "Abrir próximo evento") var event: SystemShortcut?
     @Parameter(title: "Acción progreso del año") var progress: SystemShortcut?
     static var parameterSummary: some ParameterSummary {
-        Summary {
-            \.$layout
-            \.$volteMonth
-            \.$language
-            \.$todayColor
-            \.$pastelIcons
-            \.$outer
-            \.$inner
-            \.$calendar
-            \.$event
-            \.$progress
+        When(\.$simplified, .equalTo, true) {
+            Summary {
+                \.$layout
+                \.$simplified
+                \.$volteMonth
+                \.$language
+                \.$todayColor
+                \.$pastelIcons
+                \.$outer
+                \.$inner
+                \.$calendar
+                \.$event
+                \.$progress
+            }
+        } otherwise: {
+            Summary {
+                \.$layout
+                \.$volteMonth
+                \.$language
+                \.$todayColor
+                \.$pastelIcons
+                \.$outer
+                \.$inner
+                \.$calendar
+                \.$event
+                \.$progress
+            }
         }
     }
 }
