@@ -29,9 +29,11 @@ def check_source():
     assert re.findall(r"CFBundleShortVersionString: '([^']+)'", project) == [version]*3
     assert re.findall(r"CFBundleVersion: '([^']+)'", project) == [build]*3
     workflow = read(".github/workflows/build.yml")
+    release_script = read("Tools/build_release.sh")
     assert f"name: Build Grimoire {version} ({build})" in workflow
-    assert f"grep -Fx {version}" in workflow and f"grep -Fx {build}" in workflow
-    assert f'info["CFBundleShortVersionString"]=="{version}" and info["CFBundleVersion"]=="{build}"' in read("Tools/verify_integration.py")
+    assert f'VERSION="{version}"' in release_script
+    assert f'BUILD_NUMBER="{build}"' in release_script
+    assert 'info["CFBundleShortVersionString"]==version and info["CFBundleVersion"]==build' in read("Tools/verify_integration.py")
     assert "libgrimoire_signing.a" in project
     assert "GrimoireControlsExtension.appex" in read("App/GrimoireSigning.swift")
     assert "GrimoireWidgetsExtension.appex" in read("App/GrimoireSigning.swift")
@@ -165,7 +167,10 @@ def check_bundle(app):
         info=plistlib.loads((bundle/"Info.plist").read_bytes())
         assert info["CFBundleIdentifier"]==identifier
         assert info["CFBundleName"]=="Grimoire"
-        assert info["CFBundleShortVersionString"]=="1.1.12" and info["CFBundleVersion"]=="65"
+        project = read("project.yml")
+        version = re.search(r"MARKETING_VERSION: '([^']+)'", project).group(1)
+        build = re.search(r"CURRENT_PROJECT_VERSION: '([^']+)'", project).group(1)
+        assert info["CFBundleShortVersionString"]==version and info["CFBundleVersion"]==build
         assert info["CFBundleExecutable"]==name
         assert (bundle/name).is_file()
         if name!="Grimoire":
