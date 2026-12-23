@@ -98,6 +98,18 @@ def check_source():
     assert "config.plumpy ? Color.black : Color.white" in hello
     assert '@Parameter(title: "Paleta Plumpy", default: false) var plumpy: Bool' in year
     assert year.count(r'\.$plumpy') == 2
+    # Fail before xcodebuild if App Intents source parameters drift from the
+    # metadata contract checked against the compiled bundles after the build.
+    def intent_parameters(source, marker):
+        block = source.split(marker, 1)[1].split("\\n}\\n", 1)[0]
+        return set(re.findall(r"^\\s*@Parameter[^\\n]*?\\bvar\\s+(\\w+)\\s*:", block, re.M))
+    expected_hello = {"plumpy","layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}
+    expected_calendar = {"plumpy","simplified","layout","volteMonth","language","todayColor","pastelIcons","outer","inner","calendar","event","progress"}
+    assert intent_parameters(hello, "struct SmallInfoConfiguration: WidgetConfigurationIntent") == expected_hello
+    assert intent_parameters(year, "struct CalendarYearConfiguration: WidgetConfigurationIntent") == expected_calendar
+    metadata_gate = read("Modules/HomeWidgets/Tools/check_shortcut_metadata.py")
+    assert 'expected = {"plumpy","layout","simplified","showHello","japanese","pastelWeather","outer","inner","home","clock","calendar","event","weather"}' in metadata_gate
+    assert "expected_calendar = {'plumpy','simplified','layout','volteMonth','language','todayColor','pastelIcons','outer','inner','calendar','event','progress'}" in metadata_gate
     assert "var plumpy = false" in year
     assert '.graphite: "Gris oscuro Plumpy"' in year
     assert "private var ink: Color { config.plumpy ? .black : .white }" in year
