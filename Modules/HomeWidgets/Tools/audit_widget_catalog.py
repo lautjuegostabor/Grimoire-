@@ -74,8 +74,10 @@ for x in ('y: 116*s','y: 159*s','y: 202*s'):
 assert '"HelloGrimoire-" : "HelloWhite-"' in small
 assert 'glyph.colorMultiply(Color(white: 0.56))' in small
 assert '.overlay { glyph.mask(glyph).mask(glyph) }' not in small
-assert 'if config.pastelIcons {' in calendar_year
-assert 'glyph.colorMultiply(Color(white: 0.56))' in calendar_year
+assert 'let theme = config.pastelIcons ? "Grimoire" : "White"' in calendar_year
+assert 'let asset = name == "CalendarYearCalendar" ? "Hello\\(theme)-SmallInfoCalendar" : "CalendarYear\\(theme)Back"' in calendar_year
+assert 'plumpyImage(asset).opacity(name == "CalendarYearCalendar" ? 0.75 : 1)' in calendar_year
+assert '.saturation(config.plumpy ? 0 : 1).brightness(config.plumpy ? -0.35 : 0)' in calendar_year
 assert 'case normal, simplified, eventsLower' in calendar_year
 assert '@Parameter(title: "Distribución", default: .normal) var layout: CalendarYearLayout' in calendar_year
 assert '\\.$layout' in calendar_year and 'When(\\.$simplified, .equalTo, true)' in calendar_year
